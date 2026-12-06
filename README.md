@@ -8,7 +8,7 @@ services.
 | App | Patch | What it does |
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#google-maps-automotive) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
-| YouTube Music | [Assistant autoplay](#youtube-music) | Plays the top result when the BYD Gemini assistant asks for a song, instead of only showing the search results. |
+| YouTube Music | [Assistant autoplay](#youtube-music) | Plays the top result when the BYD Gemini Destroyer assistant asks for a song, instead of only showing the search results. |
 
 ## Install
 
