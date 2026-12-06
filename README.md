@@ -21,12 +21,14 @@ answered, and any other engine counts as failed and is never asked to speak. On 
 2. Patch Google Maps Automotive in **expert mode** with fangkampanat's patches, **except Navigation speech**, and
    **Navigation voice engine** from this source. Morphe Manager warns that patches come from several sources:
    continue.
-3. Install, then open the **Maps voice** tile in the app list (it has Maps' icon) to check or change the engine.
+3. Install, then open Maps' **Settings → Voice engine** to check or change the engine.
 
-## The "Maps voice" tile
+## Settings → Voice engine
+
+A row in Maps' Settings, just before "About & help":
 
 - **Choose the engine**: the system default (on units without one, the only or first installed engine), any installed
-  TTS app, or Maps' default (Google's TTS app). Maps closes to apply the choice.
+  TTS app, or Maps' default (Google's TTS app). Maps restarts to apply the choice.
 - **Test voice**: speaks a sentence with the chosen engine and shows which engine answered.
 - **Status**: the engine Maps' voice uses, its language, and how many prompts it made.
 
@@ -34,7 +36,7 @@ answered, and any other engine counts as failed and is never asked to speak. On 
 
 | Option | Default | |
 |---|---|---|
-| Voice engine | system | `system`, `maps`, or an engine's package name such as `org.woheller69.ttsengine` (SherpaTTS). The tile can change it. |
+| Voice engine | system | `system`, `maps`, or an engine's package name such as `org.woheller69.ttsengine` (SherpaTTS). Settings → Voice engine can change it. |
 
 ## How it works
 
@@ -42,14 +44,17 @@ answered, and any other engine counts as failed and is never asked to speak. On 
   binds that engine and its start-up check accepts it.
 - If the engine doesn't have Maps' exact language, Maps is given the closest one it has (or the engine's default
   voice), so Maps keeps using it.
+- Maps chooses from its server settings whether directions come from Google's online voice, the device voice, or both.
+  While another engine is chosen, the patch makes that choice "device voice only", so the chosen engine speaks every
+  prompt. This part is ported from fangkampanat's Navigation speech patch (GPLv3).
 
 ## Limits
 
-- **Don't combine it with fangkampanat's Navigation speech patch.** That patch has Maps prepare Google's online
-  voice next to the device voice; with both patches, directions don't come from the chosen engine reliably. Tested
-  on a BYD head unit: with Navigation speech off, the chosen engine (SherpaTTS) speaks the directions.
-- Maps still decides when to use its device voice from its own settings.
-- Tested with Google Maps Automotive 26.10.120003.E.
+- **Turn off fangkampanat's Navigation speech patch.** Both change the same code in Maps, so with both selected one
+  of them fails to patch. This patch takes over its job.
+- The voice-choice part recognizes the Maps layouts that fangkampanat's patch knows (26.36 to 26.43, checked against
+  26.10.120003.E). If Google changes that code, patching stops with "Unrecognized navigation TTS layout" until this
+  patch is updated.
 
 ## Updating
 

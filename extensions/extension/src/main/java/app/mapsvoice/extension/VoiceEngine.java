@@ -20,7 +20,7 @@ import java.util.List;
  * never asks it for a prompt); a version check; and an analytics list. Each of those names now comes from
  * {@link #mapsEnginePackage}: the chosen engine's package, so Maps binds it and accepts it.
  * <p>
- * The choice (the patch option, or the "Maps voice" tile) is read once per process: a new one applies after Maps
+ * The choice (the patch option, or Settings → Voice engine) is read once per process: a new one applies after Maps
  * restarts. "Maps' default" keeps Google's name.
  * <p>
  * Logcat tag: {@code MapsVoiceEngine}.
@@ -41,11 +41,14 @@ public final class VoiceEngine {
     // For Status.
     static volatile String givenEngine, initResult = "-", language = "-";
     static volatile int nameRedirects, prompts, refused, done, failed, lastError;
+    /** Maps' last voice choice (0 device only, 1 online only, else by its flags), -1 before; whether it was forced. */
+    static volatile int mapsChoice = -1;
+    static volatile boolean deviceOnly;
 
     private VoiceEngine() {
     }
 
-    /** The patch's "Voice engine" option: maps, system or an engine package. The tile overrides it. */
+    /** The patch's "Voice engine" option: maps, system or an engine package. Settings → Voice engine overrides it. */
     private static String patchedEngine() {
         return SYSTEM;
     }
@@ -60,6 +63,22 @@ public final class VoiceEngine {
             return packageFor(context, applied(context));
         } catch (Throwable error) {
             return GOOGLE_TTS;
+        }
+    }
+
+    /**
+     * Injection point: Maps' voice choice in its TTS provider factory, its setting minus one (0 device voice only,
+     * 1 online voice only, else its flags). Returns 0 while another engine is chosen, so only that engine speaks.
+     */
+    public static int mapsChoice(int choice) {
+        try {
+            mapsChoice = choice;
+            boolean force = choice != 0 && redirecting();
+            if (force != deviceOnly) Log.i(TAG, force ? "device voice only (Google's online voice skipped)" : "Maps' own voice choice");
+            deviceOnly = force;
+            return force ? 0 : choice;
+        } catch (Throwable error) {
+            return choice;
         }
     }
 
@@ -251,7 +270,7 @@ public final class VoiceEngine {
         return null;
     }
 
-    /** Maps' application context: remembered from the tile, else Android's current application. */
+    /** Maps' application context: remembered from Settings, else Android's current application. */
     static Context context() {
         Context context = appContext;
         if (context != null) return context;
