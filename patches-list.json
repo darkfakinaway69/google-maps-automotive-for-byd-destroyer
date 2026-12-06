@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "Navigation voice engine",
-      "description": "Speaks directions with the text-to-speech app you pick, such as SherpaTTS, instead of Google's TTS app, which Maps otherwise requires. Adds a \"Maps voice\" tile to choose and test it.",
+      "description": "Speaks directions with the text-to-speech app you pick, such as SherpaTTS, instead of Google's TTS app, which Maps otherwise requires. Adds Settings → Voice engine to choose and test it. Replaces fangkampanat's \"Navigation speech\": turn that one off.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -34,7 +34,7 @@
         {
           "key": "voiceEngine",
           "title": "Voice engine",
-          "description": "The text-to-speech app that speaks directions: \"system\" for Android's default engine (or the first installed one where the head unit sets none), or the package name of any installed TTS app. The \"Maps voice\" tile can change it later.",
+          "description": "The text-to-speech app that speaks directions: \"system\" for Android's default engine (or the first installed one where the head unit sets none), or the package name of any installed TTS app. Maps' Settings → Voice engine can change it later.",
           "required": true,
           "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "system",
