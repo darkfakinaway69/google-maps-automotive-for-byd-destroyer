@@ -1,4 +1,4 @@
-# Maps voice engine
+# Google Maps (Automotive) voice engine
 
 A patch for [Morphe](https://morphe.software) that makes **Google Maps Automotive** speak directions with the
 text-to-speech app you choose, such as **SherpaTTS**, RHVoice or eSpeak NG, instead of requiring Google's TTS app.
