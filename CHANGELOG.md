@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- The repository is now **byd-app-morphe-patches**, a collection of patches for apps on BYD head units. No patch
+  changes.
+
 ## 1.1.0
 
 - Makes Maps use the device voice only while another engine is chosen, so the chosen engine speaks every prompt

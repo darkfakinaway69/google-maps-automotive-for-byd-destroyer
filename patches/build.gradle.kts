@@ -14,12 +14,12 @@ group = "app.mapsvoice"
 
 patches {
     about {
-        name = "Maps voice engine"
-        description = "Google Maps Automotive speaks directions with any text-to-speech app"
-        source = "git@github.com:darkfakinaway69/maps-voice-engine.git"
+        name = "BYD app Morphe patches"
+        description = "Morphe patches for apps on BYD head units"
+        source = "git@github.com:darkfakinaway69/byd-app-morphe-patches.git"
         author = "darkfakinaway69"
-        contact = "https://github.com/darkfakinaway69/maps-voice-engine/issues"
-        website = "https://github.com/darkfakinaway69/maps-voice-engine"
+        contact = "https://github.com/darkfakinaway69/byd-app-morphe-patches/issues"
+        website = "https://github.com/darkfakinaway69/byd-app-morphe-patches"
         license = "GPLv3"
     }
 }

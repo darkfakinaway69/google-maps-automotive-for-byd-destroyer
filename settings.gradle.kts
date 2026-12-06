@@ -1,4 +1,4 @@
-rootProject.name = "maps-voice-engine"
+rootProject.name = "byd-app-morphe-patches"
 
 pluginManagement {
     repositories {
