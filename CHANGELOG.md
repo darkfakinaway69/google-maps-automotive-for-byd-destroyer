@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- New: **Assistant autoplay** for YouTube Music. Plays the top result when the BYD Gemini assistant asks for a song,
+  instead of only showing the search results.
+
 ## 1.1.1
 
 - The repository is now **byd-app-morphe-patches**, a collection of patches for apps on BYD head units. No patch
