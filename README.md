@@ -8,6 +8,7 @@ services.
 | App | Patch | What it does |
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#google-maps-automotive) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
+| Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work, instead of searching for places called "Home". |
 | YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). |
 
 ## Install
@@ -78,6 +79,31 @@ A row in Maps' Settings, just before "About & help":
 - The voice-choice part recognizes the Maps layouts that fangkampanat's patch knows (26.36 to 26.43, checked against
   26.10.120003.E). If Google changes that code, patching stops with "Unrecognized navigation TTS layout" until this
   patch is updated.
+
+### Saved Home and Work
+
+When another app, such as the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant),
+asks Maps to "navigate home" or "navigate to work", Maps goes to your saved Home or Work.
+
+Works with or without the other Maps patches; select it in the same patching run.
+
+**Why it's needed**
+
+Apps ask for your saved place with `google.navigation:place=home` (or `work`). Maps looks it up in a list of saved
+places it keeps in memory, which is filled a moment after Maps starts. A request that arrives before then (for
+example when the assistant opens Maps) finds no Home, and Maps searches for places called "Home" instead.
+
+**How it works**
+
+- At the start of Maps' navigation-intent handler, the patch checks whether a home / work request's saved place is
+  loaded yet. If not, the request waits and is handed to Maps again every 0.4 s until it is, up to 8 seconds.
+- After 8 seconds (no saved place at all, or not signed in), Maps handles it as before.
+
+**Limits**
+
+- Home and Work must be set in Maps (signed in).
+- Checked against Maps 26.10.120003.E. If Google changes that code, patching stops with a "Saved Home and Work"
+  message until this patch is updated.
 
 ## YouTube Music
 

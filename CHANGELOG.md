@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- New: **Saved Home and Work** for Google Maps Automotive. "Navigate home" / "Navigate to work" from other apps
+  (such as the BYD Destroyer Assistant) goes to your saved Home or Work, instead of searching for places called
+  "Home" or "Work" when Maps hasn't loaded your saved places yet.
+
 ## 1.4.0
 
 - **Assistant autoplay**: YouTube Music's player now accepts BYD Destroyer Assistant, like Google Assistant. Songs
