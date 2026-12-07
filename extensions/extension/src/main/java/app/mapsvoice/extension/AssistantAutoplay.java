@@ -52,6 +52,22 @@ public final class AssistantAutoplay {
     private AssistantAutoplay() {
     }
 
+    /** The assistant's package name. */
+    private static final String ASSISTANT = "com.overlay.byd.destroyer.assistant";
+
+    /**
+     * Injection point: the start of YouTube Music's player allowlist check. True = let this app connect to the
+     * player (like Google Assistant), so it can play songs in the background without opening YouTube Music.
+     * [caller] is YouTube Music's own "calling app" object; its toString() is the package name.
+     */
+    public static boolean allowCaller(Object caller) {
+        try {
+            return caller != null && ASSISTANT.equals(caller.toString());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** Changed by the patch when "Every request" is chosen. */
     private static boolean everyRequest() {
         return false;

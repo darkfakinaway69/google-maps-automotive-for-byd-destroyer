@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- **Assistant autoplay**: YouTube Music's player now accepts BYD Destroyer Assistant, like Google Assistant. Songs
+  play in the background with no YouTube Music screen at all.
+
 ## 1.3.0
 
 - **Assistant autoplay** now works with the renamed app, **BYD Destroyer Assistant** (its new `AUTOPLAY` extra name).

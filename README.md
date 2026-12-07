@@ -8,7 +8,7 @@ services.
 | App | Patch | What it does |
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#google-maps-automotive) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
-| YouTube Music | [Assistant autoplay](#youtube-music) | Plays the top result when the BYD Destroyer Assistant asks for a song, instead of only showing the search results. |
+| YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). |
 
 ## Install
 
@@ -84,7 +84,7 @@ A row in Maps' Settings, just before "About & help":
 ### Assistant autoplay
 
 When the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) is asked to play
-something, YouTube Music starts the top result instead of only showing the search results.
+something, YouTube Music plays it in the background, like with Google Assistant: no YouTube Music screen.
 
 Use it **together with** Morphe's own YouTube Music patches (the default Morphe source).
 
@@ -107,20 +107,18 @@ for Google's own apps (Google Assistant, Android Auto); for every other app it o
 
 **How it works**
 
-- YouTube Music's own player takes "play from search" from apps on its allowlist, and YouTube Music itself is always
-  on it. So when the request asks for autoplay, the patch passes the search to YouTube Music's player from inside the
-  app, and skips the search page.
-- If the player can't be reached, YouTube Music opens the search as before.
-- If the request also has the assistant's `BACKGROUND` extra, YouTube Music moves its screen to the back as soon as
-  the song plays: the music keeps going behind whatever was open before.
+- **Background play (main way):** YouTube Music's player only lets apps on its allowlist connect (Google Assistant,
+  Android Auto). The patch adds BYD Destroyer Assistant to that list, so the assistant connects to the player and asks
+  for the song directly. Nothing opens on screen. (Hook: the start of `AllowlistManager.isAllowlistedForMediaBrowser`.)
+- **Backup:** if that doesn't work, the assistant sends a "play from search" request with `AUTOPLAY` and `BACKGROUND`.
+  The patch then plays the top result from inside YouTube Music, skips the search page, and moves YouTube Music's
+  screen to the back once the song plays.
+- If the player can't be reached at all, YouTube Music opens the search as before.
 
 **Limits**
 
-- YouTube Music still opens for about a second before it steps aside: a patch can't start the song with no screen at all.
-- The very first request after YouTube Music starts may stay on screen (the patch hasn't seen its screen yet). The
-  assistant then presses Back itself, so the music still ends up in the background.
-- Needs BYD Destroyer Assistant from after this update: it checks whether YouTube Music has this patch and then sends
-  the "play from search" request with `AUTOPLAY` and `BACKGROUND`.
+- Needs BYD Destroyer Assistant from after this update.
+- In the backup way, YouTube Music shows for about a second before it steps aside.
 
 ---
 

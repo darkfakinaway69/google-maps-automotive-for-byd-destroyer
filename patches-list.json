@@ -4,7 +4,7 @@
   "patches": [
     {
       "name": "Assistant autoplay",
-      "description": "Plays the top result when the BYD Destroyer Assistant (or, optionally, any app) asks YouTube Music to play something, instead of only showing the search results.",
+      "description": "Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Also plays the top result for its (or, optionally, any app's) play-from-search requests instead of only showing the search results.",
       "default": true,
       "category": null,
       "compatiblePackages": [

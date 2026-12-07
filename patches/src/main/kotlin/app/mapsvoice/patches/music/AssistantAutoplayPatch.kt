@@ -30,6 +30,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 //   plays it instead and skips the search page. If the player can't be reached, the extension opens the search.
 // - If the request also has the assistant's BACKGROUND extra, YouTube Music moves its screen to the back once the
 //   song plays, so the music keeps going behind whatever was open before.
+// - YouTube Music's player allowlist (AllowlistManager.isAllowlistedForMediaBrowser) also accepts BYD Destroyer
+//   Assistant, so it can play songs in the background with no YouTube Music screen at all, like Google Assistant.
 
 private const val EXTENSION_CLASS = "Lapp/mapsvoice/extension/AssistantAutoplay;"
 private const val PLAY_FROM_SEARCH = "android.media.action.MEDIA_PLAY_FROM_SEARCH"
@@ -59,6 +61,17 @@ internal object MusicIntentFingerprint : Fingerprint(
     ),
 )
 
+/**
+ * AllowlistManager.isAllowlistedForMediaBrowser(caller, client, uid): decides which apps may connect to YouTube
+ * Music's player (MusicBrowserService), like Android Auto and Google Assistant do. Not allowed = connection refused.
+ */
+internal object MediaBrowserAllowlistFingerprint : Fingerprint(
+    returnType = "Z",
+    filters = listOf(
+        string("isAllowlistedForMediaBrowser"),
+    ),
+)
+
 private val everyRequestOption = booleanOption(
     key = "everyRequest",
     default = false,
@@ -70,8 +83,9 @@ private val everyRequestOption = booleanOption(
 @Suppress("unused")
 val assistantAutoplayPatch = patch(
     name = "Assistant autoplay",
-    description = "Plays the top result when the BYD Destroyer Assistant (or, optionally, any app) asks YouTube Music " +
-        "to play something, instead of only showing the search results.",
+    description = "Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube " +
+        "Music screen). Also plays the top result for its (or, optionally, any app's) play-from-search requests " +
+        "instead of only showing the search results.",
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
     extendWith("extensions/extension.mpe")
@@ -112,6 +126,21 @@ val assistantAutoplayPatch = patch(
                     if-nez t0, :played
                 """,
                 ExternalLabel("played", getInstruction(at + 3)),
+            )
+        }
+
+        // Let BYD Destroyer Assistant connect to YouTube Music's player, like Google Assistant: it then plays songs
+        // in the background (play from URI / search) without opening YouTube Music. p1 = the calling app.
+        MediaBrowserAllowlistFingerprint.method.apply {
+            addInstructionsAtControlFlowLabel(
+                0,
+                """
+                    invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->allowCaller(Ljava/lang/Object;)Z
+                    move-result t0
+                    if-eqz t0, :check
+                    return t0
+                """,
+                ExternalLabel("check", getInstruction(0)),
             )
         }
     }
