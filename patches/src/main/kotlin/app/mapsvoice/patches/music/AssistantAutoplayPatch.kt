@@ -25,9 +25,11 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 // media session instead. This patch makes MusicActivity hand the request to its own media session (YouTube Music is
 // always allowed there), so the top result starts playing:
 // - At the start of the method that handles MusicActivity's intent, AssistantAutoplay.onIntent(intent) notes whether
-//   this request asks for autoplay (the BYD Gemini assistant's AUTOPLAY extra, or every request if chosen).
+//   this request asks for autoplay (the BYD Destroyer Assistant's AUTOPLAY extra, or every request if chosen).
 // - Where the play-from-search branch is about to open the search for the query, AssistantAutoplay.playInstead(query)
 //   plays it instead and skips the search page. If the player can't be reached, the extension opens the search.
+// - If the request also has the assistant's BACKGROUND extra, YouTube Music moves its screen to the back once the
+//   song plays, so the music keeps going behind whatever was open before.
 
 private const val EXTENSION_CLASS = "Lapp/mapsvoice/extension/AssistantAutoplay;"
 private const val PLAY_FROM_SEARCH = "android.media.action.MEDIA_PLAY_FROM_SEARCH"
@@ -61,14 +63,14 @@ private val everyRequestOption = booleanOption(
     key = "everyRequest",
     default = false,
     title = "Every request",
-    description = "Play the top result for every \"play from search\" request, not only the BYD Gemini " +
-        "assistant's (which asks for it with its AUTOPLAY extra).",
+    description = "Play the top result for every \"play from search\" request, not only the BYD Destroyer " +
+        "Assistant's (which asks for it with its AUTOPLAY extra).",
 )
 
 @Suppress("unused")
 val assistantAutoplayPatch = patch(
     name = "Assistant autoplay",
-    description = "Plays the top result when the BYD Gemini assistant (or, optionally, any app) asks YouTube Music " +
+    description = "Plays the top result when the BYD Destroyer Assistant (or, optionally, any app) asks YouTube Music " +
         "to play something, instead of only showing the search results.",
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)

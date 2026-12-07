@@ -1,8 +1,15 @@
 # Changelog
 
+## 1.3.0
+
+- **Assistant autoplay** now works with the renamed app, **BYD Destroyer Assistant** (its new `AUTOPLAY` extra name).
+- New: when the assistant asks for `BACKGROUND`, YouTube Music steps aside as soon as the song plays, so the music
+  keeps going behind whatever was open.
+- Waits for the new song to start, instead of stopping at a song that was already playing.
+
 ## 1.2.0
 
-- New: **Assistant autoplay** for YouTube Music. Plays the top result when the BYD Gemini assistant asks for a song,
+- New: **Assistant autoplay** for YouTube Music. Plays the top result when the BYD Destroyer Assistant asks for a song,
   instead of only showing the search results.
 
 ## 1.1.1

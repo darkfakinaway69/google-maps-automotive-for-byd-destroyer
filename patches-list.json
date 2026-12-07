@@ -4,7 +4,7 @@
   "patches": [
     {
       "name": "Assistant autoplay",
-      "description": "Plays the top result when the BYD Gemini assistant (or, optionally, any app) asks YouTube Music to play something, instead of only showing the search results.",
+      "description": "Plays the top result when the BYD Destroyer Assistant (or, optionally, any app) asks YouTube Music to play something, instead of only showing the search results.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -34,7 +34,7 @@
         {
           "key": "everyRequest",
           "title": "Every request",
-          "description": "Play the top result for every \"play from search\" request, not only the BYD Gemini assistant's (which asks for it with its AUTOPLAY extra).",
+          "description": "Play the top result for every \"play from search\" request, not only the BYD Destroyer Assistant's (which asks for it with its AUTOPLAY extra).",
           "required": false,
           "type": "boolean (Kotlin reflection is not available)",
           "default": false,

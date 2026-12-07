@@ -8,7 +8,7 @@ services.
 | App | Patch | What it does |
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#google-maps-automotive) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
-| YouTube Music | [Assistant autoplay](#youtube-music) | Plays the top result when the BYD Gemini Destroyer assistant asks for a song, instead of only showing the search results. |
+| YouTube Music | [Assistant autoplay](#youtube-music) | Plays the top result when the BYD Destroyer Assistant asks for a song, instead of only showing the search results. |
 
 ## Install
 
@@ -83,7 +83,7 @@ A row in Maps' Settings, just before "About & help":
 
 ### Assistant autoplay
 
-When the [BYD Gemini assistant](https://github.com/darkfakinaway69/BYD-Gemini-Destroyer) is asked to play
+When the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) is asked to play
 something, YouTube Music starts the top result instead of only showing the search results.
 
 Use it **together with** Morphe's own YouTube Music patches (the default Morphe source).
@@ -103,7 +103,7 @@ for Google's own apps (Google Assistant, Android Auto); for every other app it o
 
 | Option | Default | |
 |---|---|---|
-| Every request | off | Off: only requests from the BYD Gemini assistant (its `AUTOPLAY` extra) play straight away. On: every app's "play from search" request does. |
+| Every request | off | Off: only requests from the BYD Destroyer Assistant (its `AUTOPLAY` extra) play straight away. On: every app's "play from search" request does. |
 
 **How it works**
 
@@ -111,12 +111,16 @@ for Google's own apps (Google Assistant, Android Auto); for every other app it o
   on it. So when the request asks for autoplay, the patch passes the search to YouTube Music's player from inside the
   app, and skips the search page.
 - If the player can't be reached, YouTube Music opens the search as before.
+- If the request also has the assistant's `BACKGROUND` extra, YouTube Music moves its screen to the back as soon as
+  the song plays: the music keeps going behind whatever was open before.
 
 **Limits**
 
-- The assistant first tries YouTube Music's player directly, the way Android Auto does. Unless YouTube Music is also
-  patched with Morphe's **Android Auto third-party apps**, YouTube Music refuses that, and the assistant sends the
-  "play from search" request that this patch handles.
+- YouTube Music still opens for about a second before it steps aside: a patch can't start the song with no screen at all.
+- The very first request after YouTube Music starts may stay on screen (the patch hasn't seen its screen yet). The
+  assistant then presses Back itself, so the music still ends up in the background.
+- Needs BYD Destroyer Assistant from after this update: it checks whether YouTube Music has this patch and then sends
+  the "play from search" request with `AUTOPLAY` and `BACKGROUND`.
 
 ---
 
