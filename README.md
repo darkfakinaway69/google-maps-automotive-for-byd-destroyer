@@ -9,7 +9,7 @@ services.
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#google-maps-automotive) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work, instead of searching for places called "Home". |
-| Google Maps Automotive | [Rounded window corners](#rounded-window-corners) | When a launcher such as Drive shows Maps inside one of its screens, Maps' window gets rounded corners. Full display under the launcher's rail: no grey bar, buttons next to the rail. |
+| Google Maps Automotive + YouTube Music | [Now playing card](#now-playing-card) | Maps shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and a small lyrics bar. |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
 | YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Use in tandem with other morphe patches.|
@@ -109,18 +109,49 @@ example when the assistant opens Maps) finds no Home, and Maps searches for plac
 - Checked against Maps 26.10.120003.E. If Google changes that code, patching stops with a "Saved Home and Work"
   message until this patch is updated.
 
-### Rounded window corners
+### Now playing card
 
-When a launcher places Maps inside one of its screens (a floating window), Android 10 draws the window square. With
-this patch Maps rounds its own window, so it matches the launcher's rounded screens. Full screen, nothing changes.
+Google Maps shows a card on the map with the song YouTube Music is playing:
 
-- Works with or without the other Maps patches.
-- The Drive launcher sends the corner size and stops drawing its own corner pieces over a patched Maps.
-- Other launchers can send the corner size in dp as the float extra `ph.drive.launcher.extra.CORNER_RADIUS`;
-  without it the corners are 28 dp.
-- When Maps fills the whole display (Drive's one-screen mode, rail on top): square corners, no grey bar, and Maps'
-  buttons and cards move next to the rail. Extras: `ph.drive.launcher.extra.RAIL_SIDE` (`left`, `right` or `none`;
-  default `left`) and `ph.drive.launcher.extra.RAIL_INSET` (float, dp covered from that edge; default 92).
+- the song's picture, title and artist,
+- **previous**, **play/pause** and **next**,
+- a **seek bar** (drag it to jump in the song),
+- a small **lyrics bar** with the line being sung.
+
+Select **Now playing card** for **both apps**: when patching Maps (it adds the card) and when patching YouTube Music
+(it lets Maps connect to YouTube Music's player). Works with or without the other patches.
+
+**Using it**
+
+- The card shows while a song is playing or paused, and hides when nothing is.
+- **Drag** it by its picture or title to move it; Maps keeps the place.
+- **Tap** its picture or title to make it small (picture, title and play/pause) or big again.
+
+**Patch options** (Maps)
+
+| Option | Default | |
+|---|---|---|
+| Lyrics bar | on | Off: no lyrics bar, and nothing is looked up. |
+| Card position | Top right | Where the card starts: top right, top left, bottom right or bottom left. |
+| Music app | empty | Empty: YouTube Music (a renamed, patched one first). Or the package name of another music app whose player accepts Maps. |
+
+**How it works**
+
+- Maps connects to YouTube Music's player the way Android Auto does (its media browser service) while Maps is on
+  screen, and lets it go 10 seconds after Maps leaves the screen.
+- YouTube Music only accepts apps on its allowlist. Google's Maps is on it by Google's signature, which a patched Maps
+  no longer has, so the YouTube Music half of the patch accepts Maps again. (Hook: the start of
+  `AllowlistManager.isAllowlistedForMediaBrowser`, like Assistant autoplay.)
+- Lyrics: when a song starts, Maps looks it up in [LRCLIB](https://lrclib.net), a free public lyrics database, and
+  shows the timed line being sung. LRCLIB is sent the song's title, artist, album and length.
+
+**Limits**
+
+- Lyrics need an internet connection, and only songs with **timed** lyrics on LRCLIB follow the song; others show
+  "No lyrics found" or "Lyrics for this song aren't timed". They aren't YouTube Music's own lyrics.
+- Music videos use the video's title and channel, so their lyrics are found less often.
+- If the card never shows, turn on [Patch log](#patch-log) for Maps: look for `MapsNowPlaying` (for example
+  "refused the connection": YouTube Music was not patched with Now playing card).
 
 ## Files by Google
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.0
+
+- New: **Now playing card** for Google Maps Automotive and YouTube Music. Maps shows a card with the song YouTube
+  Music is playing: its picture, title and artist, previous / play-pause / next, a seek bar, and a small lyrics bar
+  with the line being sung (timed lyrics from LRCLIB). Drag it to move it, tap it to make it small. Select it for
+  both apps.
+- Removed: **Rounded window corners** for Maps (it was made for the Drive launcher, which is no longer developed).
+
 ## 1.9.1
 
 - Fixed: **Rounded window corners**: with Maps over the whole display, the zoom buttons at the bottom were hidden
