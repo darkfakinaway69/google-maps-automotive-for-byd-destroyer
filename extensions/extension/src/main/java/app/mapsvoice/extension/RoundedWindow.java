@@ -120,8 +120,11 @@ public final class RoundedWindow extends ContentProvider {
     private static void readExtras(Intent intent) {
         if (intent == null) return;
         try {
+            // 0 ("square") is what a launcher sends for a window that fills the display; that is found from the
+            // window's size instead, so it isn't kept: the same window made smaller later (one screen -> two screens,
+            // without opening Maps again) must still be rounded.
             float r = intent.getFloatExtra(EXTRA_RADIUS, -1f);
-            if (r >= 0f) radiusDp = r;
+            if (r > 0f) radiusDp = r;
             String side = intent.getStringExtra(EXTRA_RAIL_SIDE);
             if ("left".equals(side)) railSide = -1;
             else if ("right".equals(side)) railSide = 1;

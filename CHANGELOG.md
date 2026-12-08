@@ -4,6 +4,8 @@
 
 - Fixed: **Rounded window corners**: with Maps over the whole display, the zoom buttons at the bottom were hidden
   behind the bottom bar. Maps' buttons and cards now stay inside the visible part of the screen.
+- Fixed: **Rounded window corners**: going from Drive's one screen to two screens left Maps with square corners
+  until Maps was opened again.
 
 ## 1.9.0
 
