@@ -81,5 +81,7 @@ jobs:
           git add patches-bundle.json patches-list.json
           if ! git diff --cached --quiet; then
             git commit -m "Publish $tag [skip ci]"
+            # main may have moved on while this ran (for example a README edit on GitHub).
+            git pull --rebase origin main
             git push origin HEAD:main
           fi
