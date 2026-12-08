@@ -1,7 +1,8 @@
-package app.mapsvoice.patches
+package app.mapsvoice.patches.patchlog
 
 import app.mapsvoice.patches.files.COMPATIBILITY_FILES
 import app.mapsvoice.patches.music.COMPATIBILITY_YOUTUBE_MUSIC
+import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 
@@ -12,8 +13,11 @@ import app.morphe.patcher.patch.resourceXml
 //   recording on or off, shows the log, saves it to the Download folder, shares or clears it. In Maps, the Voice
 //   engine settings' Status dialog opens it too.
 // Nothing is recorded until it is turned on.
+//
+// Temporary. To remove it: delete this folder and extensions/.../extension/patchlog, and its README / table rows.
+// Nothing else uses it (Maps' Voice engine Status only shows its button when the log screen is in the app).
 
-private const val EXTENSION = "app.mapsvoice.extension"
+private const val EXTENSION = "app.mapsvoice.extension.patchlog"
 
 @Suppress("unused")
 val patchLogPatch = patch(

@@ -1,4 +1,4 @@
-package app.mapsvoice.extension;
+package app.mapsvoice.extension.patchlog;
 
 import android.app.Activity;
 import android.os.Bundle;

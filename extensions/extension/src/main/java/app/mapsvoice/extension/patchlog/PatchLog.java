@@ -1,4 +1,4 @@
-package app.mapsvoice.extension;
+package app.mapsvoice.extension.patchlog;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -392,17 +392,6 @@ public final class PatchLog {
         }
         return context.getPackageName() + " " + version + " started (Android " + Build.VERSION.RELEASE
                 + ", SDK " + Build.VERSION.SDK_INT + ", " + Build.MANUFACTURER + " " + Build.MODEL + ")";
-    }
-
-    /** True when the "Patch log" patch is in this app (its log screen is in the manifest). */
-    static boolean installed(Context context) {
-        try {
-            context.getPackageManager().getActivityInfo(
-                    new android.content.ComponentName(context, PatchLogActivity.class), 0);
-            return true;
-        } catch (Throwable error) {
-            return false;
-        }
     }
 
     static String appName(Context context) {

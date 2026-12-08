@@ -145,9 +145,17 @@ public final class VoiceEngineSettings {
                 .setMessage(text.toString())
                 .setPositiveButton("Back", (dialog, which) -> showChooser(host))
                 .setNeutralButton("Refresh", (dialog, which) -> showStatus(host));
-        // The "Patch log" patch's log screen, when that patch is in Maps too.
-        if (PatchLog.installed(host)) {
-            status.setNegativeButton("Patch log", (dialog, which) -> PatchLog.showMenu(host, () -> showStatus(host)));
+        // The "Patch log" patch's log screen, when that patch is in Maps too (named, not linked, so that patch can be
+        // removed on its own).
+        Intent log = new Intent().setClassName(host, "app.mapsvoice.extension.patchlog.PatchLogActivity");
+        if (host.getPackageManager().resolveActivity(log, 0) != null) {
+            status.setNegativeButton("Patch log", (dialog, which) -> {
+                try {
+                    host.startActivity(log);
+                } catch (Throwable error) {
+                    Log.w(VoiceEngine.TAG, "Patch log screen failed", error);
+                }
+            });
         }
         status.show();
     }
