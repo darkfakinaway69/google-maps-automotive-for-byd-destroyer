@@ -126,6 +126,8 @@ SD card entry, so they show up nowhere. This patch removes that Android 12 check
 **USB storage**. Files asks once for access to the drive (the system's folder-access screen). It refreshes when a
 drive is plugged in or pulled out.
 
+If the drive still doesn't show, turn on [Patch log](#patch-log): it records which drives Android reports.
+
 **Limits**
 
 - No eject button: only system apps can unmount a drive. Eject it from the car's own settings, or just unplug it.

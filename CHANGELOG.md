@@ -2,6 +2,8 @@
 
 ## 1.7.1
 
+- Fixed: **USB drives** still hid the drive: four more places in Files only handled USB drives on Android 12 and
+  newer. With **Patch log** on, Files now also logs what its USB lookup found and which drives Android reports.
 - Fixed: **Patch log** stopped recording after a short while on the car ("read: unexpected EOF!"). It now starts
   again by itself and picks up where it stopped.
 
