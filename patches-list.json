@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "Assistant autoplay",
@@ -41,6 +41,35 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Lets Files by Google run without Google Play services, using MicroG-RE (app.revanced.android.gms) instead. MicroG-RE must be installed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.nbu.files",
+          "name": "Files by Google",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Navigation voice engine",
@@ -111,6 +140,35 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "USB drives",
+      "description": "Shows USB drives in Files by Google on Android 10 and 11 (such as BYD head units), not only on Android 12 and newer.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.nbu.files",
+          "name": "Files by Google",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
