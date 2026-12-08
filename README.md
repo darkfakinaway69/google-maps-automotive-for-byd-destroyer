@@ -12,6 +12,7 @@ services.
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
 | YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Use in tandem with other morphe patches.|
+| All three | [Patch log](#patch-log) | Adds a "log" icon to record what the app and its patches do, to check problems. |
 
 ## Install
 
@@ -170,6 +171,22 @@ for Google's own apps (Google Assistant, Android Auto); for every other app it o
 
 - Needs BYD Destroyer Assistant from after this update.
 - In the backup way, YouTube Music shows for about a second before it steps aside.
+
+## Patch log
+
+For Google Maps Automotive, YouTube Music and Files by Google: select it in the same patching run as the app's other
+patches.
+
+It adds an icon to the app list, named **Maps log**, **YT Music log** or **Files log**, with the app's own icon. In
+Maps, the Voice engine settings' **Status** screen has a **Patch log** button too.
+
+1. Open the log icon and tap **Recording** to turn it on.
+2. Close and reopen the app, and do what goes wrong.
+3. Open the log icon again: **View log**, or **Save to Download folder** to get a text file, or **Share** it.
+
+While on, it records everything the app writes to Android's log (including the patches' own messages and crashes)
+into the app's storage, up to about 4 MB (the oldest part is dropped). Nothing is recorded while it is off. Turn it
+off when you are done.
 
 ---
 

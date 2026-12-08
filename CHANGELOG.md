@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- New: **Patch log** for Google Maps Automotive, YouTube Music and Files by Google. Adds a "log" icon that turns
+  recording of the app's log on or off, shows it, and saves it to the Download folder, to check problems. In Maps,
+  the Voice engine Status screen opens it too.
+
 ## 1.6.1
 
 - Fixed: **MicroG-RE support** failed to patch Files by Google 1.13298 ("Failed to match the fingerprint").

@@ -140,12 +140,16 @@ public final class VoiceEngineSettings {
         for (String[] engine : VoiceEngine.installedEngines(host)) {
             text.append("\n· ").append(engine[1]).append(" (").append(engine[0]).append(")");
         }
-        new AlertDialog.Builder(host, THEME)
+        AlertDialog.Builder status = new AlertDialog.Builder(host, THEME)
                 .setTitle("Voice engine status")
                 .setMessage(text.toString())
                 .setPositiveButton("Back", (dialog, which) -> showChooser(host))
-                .setNeutralButton("Refresh", (dialog, which) -> showStatus(host))
-                .show();
+                .setNeutralButton("Refresh", (dialog, which) -> showStatus(host));
+        // The "Patch log" patch's log screen, when that patch is in Maps too.
+        if (PatchLog.installed(host)) {
+            status.setNegativeButton("Patch log", (dialog, which) -> PatchLog.showMenu(host, () -> showStatus(host)));
+        }
+        status.show();
     }
 
     /** Speaks a sentence with the engine Maps' voice gets for the saved choice, and shows which engine answered. */
