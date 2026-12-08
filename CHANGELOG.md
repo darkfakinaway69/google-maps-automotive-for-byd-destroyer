@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1
+
+- Fixed: **Patch log** stopped recording after a short while on the car ("read: unexpected EOF!"). It now starts
+  again by itself and picks up where it stopped.
+
 ## 1.7.0
 
 - New: **Patch log** for Google Maps Automotive, YouTube Music and Files by Google. Adds a "log" icon that turns

@@ -98,10 +98,30 @@ public final class PatchLog {
      * continues from the last line in the file, so lines written just before a crash are still picked up.
      */
     private static void record(Context app) {
+        dir(app).mkdirs();
+        String first = lastTime(current(app));
+        write(app, stamp() + " ----- " + about(app) + " -----");
+        // Android sometimes cuts the log reader off ("read: unexpected EOF!"): start it again, from the last line.
+        long pause = 1_000;
+        boolean firstRun = true;
+        while (reader == Thread.currentThread()) {
+            long started = System.currentTimeMillis();
+            // The first run starts from the file's last line before this start (or the whole buffer).
+            readLog(app, firstRun ? first : lastTime(current(app)));
+            firstRun = false;
+            if (reader != Thread.currentThread()) break;
+            pause = System.currentTimeMillis() - started > 60_000 ? 1_000 : Math.min(pause * 2, 60_000);
+            try {
+                Thread.sleep(pause);
+            } catch (InterruptedException stop) {
+                break;
+            }
+        }
+    }
+
+    private static void readLog(Context app, String since) {
+        Process process = null;
         try {
-            dir(app).mkdirs();
-            String since = lastTime(current(app));
-            write(app, stamp() + " ----- " + about(app) + " -----");
             List<String> command = new ArrayList<>();
             command.add("logcat");
             command.add("-v");
@@ -110,7 +130,7 @@ public final class PatchLog {
                 command.add("-T");
                 command.add(since);
             }
-            Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+            process = new ProcessBuilder(command).redirectErrorStream(true).start();
             synchronized (PatchLog.class) {
                 if (reader != Thread.currentThread()) {
                     process.destroy();
@@ -125,8 +145,11 @@ public final class PatchLog {
                 write(app, line);
             }
         } catch (Throwable error) {
-            Log.w(TAG, "recording stopped", error);
-            write(app, stamp() + " ----- Patch log recording stopped: " + error + " -----");
+            Log.w(TAG, "log reader stopped", error);
+            // No time at the start: the restart continues from the last real log line.
+            write(app, "----- Patch log reader stopped: " + error + " (restarting) -----");
+        } finally {
+            if (process != null) process.destroy();
         }
     }
 
