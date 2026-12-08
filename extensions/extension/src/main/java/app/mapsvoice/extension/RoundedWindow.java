@@ -73,7 +73,9 @@ public final class RoundedWindow extends ContentProvider {
         boolean captionHidden;
         WeakReference<View> ui;
         WeakReference<View> buttons;
-        int baseLeft, baseRight, addLeft, addRight;
+        /** Maps' own padding of its UI layer, and what we added (left, top, right, bottom). */
+        final int[] base = new int[4];
+        final int[] add = new int[4];
         boolean uiMissingLogged;
         boolean pending;
     }
@@ -176,7 +178,33 @@ public final class RoundedWindow extends ContentProvider {
         caption(decor, win, fills, floating);
         int inset = fills && railSide != 0
             ? Math.round(railInsetDp * decor.getResources().getDisplayMetrics().density) : 0;
-        clearRail(activity, decor, win, railSide < 0 ? inset : 0, railSide > 0 ? inset : 0);
+        int[] hidden = fills ? hiddenTopBottom(activity, decor) : new int[2];
+        clearRail(activity, decor, win, new int[] {
+            railSide < 0 ? inset : 0, hidden[0], railSide > 0 ? inset : 0, hidden[1] });
+    }
+
+    /**
+     * How much of the window's top and bottom is behind Android's status bar and navigation bar. Android gives a
+     * floating window no insets, so a window as tall as the display has its bottom (Maps' zoom buttons) hidden.
+     */
+    private static int[] hiddenTopBottom(Activity activity, View decor) {
+        int[] out = new int[2];
+        try {
+            Point app = new Point();
+            activity.getWindowManager().getDefaultDisplay().getSize(app);   // display without the navigation bar
+            int statusId = decor.getResources().getIdentifier("status_bar_height", "dimen", "android");
+            int status = statusId == 0 ? 0 : decor.getResources().getDimensionPixelSize(statusId);
+            int[] at = new int[2];
+            decor.getLocationOnScreen(at);
+            out[0] = Math.max(0, status - at[1]);
+            out[1] = Math.max(0, at[1] + decor.getHeight() - app.y);
+            int max = decor.getHeight() / 4;
+            if (out[0] > max) out[0] = 0;
+            if (out[1] > max) out[1] = 0;
+        } catch (Throwable error) {
+            Log.w(TAG, "could not measure the hidden edges", error);
+        }
+        return out;
     }
 
     /** The window is as big as the whole display (where it sits doesn't matter). */
@@ -237,11 +265,14 @@ public final class RoundedWindow extends ContentProvider {
         }
     }
 
-    /** Moves Maps' buttons and cards (not the map) out from under the launcher's rail. */
-    private static void clearRail(Activity activity, View decor, Win win, int left, int right) {
+    /**
+     * Moves Maps' buttons and cards (not the map) out from under the launcher's rail and Android's bars.
+     * {@code want} = left, top, right, bottom in px.
+     */
+    private static void clearRail(Activity activity, View decor, Win win, int[] want) {
         View ui = win.ui == null ? null : win.ui.get();
         if (ui == null || !ui.isAttachedToWindow()) {
-            if (left == 0 && right == 0) return;
+            if (want[0] == 0 && want[1] == 0 && want[2] == 0 && want[3] == 0) return;
             ui = find(decor, MAPS_UI);
             if (ui == null) {
                 if (!win.uiMissingLogged) {
@@ -251,31 +282,34 @@ public final class RoundedWindow extends ContentProvider {
                 return;
             }
             win.ui = new WeakReference<>(ui);
-            win.baseLeft = ui.getPaddingLeft();
-            win.baseRight = ui.getPaddingRight();
-            win.addLeft = 0;
-            win.addRight = 0;
+            int[] now = padding(ui);
+            for (int i = 0; i < 4; i++) {
+                win.base[i] = now[i];
+                win.add[i] = 0;
+            }
         }
         // Maps changed its own padding since: that is the new starting point.
-        int nowLeft = ui.getPaddingLeft();
-        int nowRight = ui.getPaddingRight();
-        if (nowLeft != win.baseLeft + win.addLeft) {
-            win.baseLeft = nowLeft;
-            win.addLeft = 0;
-        }
-        if (nowRight != win.baseRight + win.addRight) {
-            win.baseRight = nowRight;
-            win.addRight = 0;
+        int[] now = padding(ui);
+        for (int i = 0; i < 4; i++) {
+            if (now[i] != win.base[i] + win.add[i]) {
+                win.base[i] = now[i];
+                win.add[i] = 0;
+            }
         }
 
         // The button column has its own margin; it counts as part of the gap after the rail.
-        if (left > 0) left = Math.max(0, left - buttonMargin(decor, win, ui));
+        int[] add = want.clone();
+        if (add[0] > 0) add[0] = Math.max(0, add[0] - buttonMargin(decor, win, ui));
 
-        if (left == win.addLeft && right == win.addRight) return;
-        win.addLeft = left;
-        win.addRight = right;
-        ui.setPadding(win.baseLeft + left, ui.getPaddingTop(), win.baseRight + right, ui.getPaddingBottom());
-        Log.i(TAG, "Maps' buttons moved for the rail: left " + left + " px, right " + right + " px");
+        if (java.util.Arrays.equals(add, win.add)) return;
+        System.arraycopy(add, 0, win.add, 0, 4);
+        ui.setPadding(win.base[0] + add[0], win.base[1] + add[1], win.base[2] + add[2], win.base[3] + add[3]);
+        Log.i(TAG, "Maps' buttons moved: left " + add[0] + ", top " + add[1] + ", right " + add[2]
+            + ", bottom " + add[3] + " px");
+    }
+
+    private static int[] padding(View view) {
+        return new int[] { view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), view.getPaddingBottom() };
     }
 
     /** How far Maps' button column sits in from the edge of its layer, without our padding (0 if unknown). */

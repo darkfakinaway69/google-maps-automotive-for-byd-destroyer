@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1
+
+- Fixed: **Rounded window corners**: with Maps over the whole display, the zoom buttons at the bottom were hidden
+  behind the bottom bar. Maps' buttons and cards now stay inside the visible part of the screen.
+
 ## 1.9.0
 
 - **Rounded window corners**: when a launcher such as Drive shows Maps over the whole display with its app rail on
