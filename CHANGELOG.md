@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0
+
+- **Rounded window corners**: when a launcher such as Drive shows Maps over the whole display with its app rail on
+  top (Drive's one-screen mode), the corners are square, Android's grey bar with maximize/close is hidden, and Maps'
+  buttons and cards move next to the rail (left, or right for right-hand drive) instead of under it.
+
 ## 1.8.0
 
 - New: **Rounded window corners** for Google Maps Automotive. When a launcher such as Drive shows Maps inside one

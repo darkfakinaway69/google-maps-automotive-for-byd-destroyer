@@ -9,13 +9,17 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Outline;
 import android.graphics.PixelFormat;
+import android.graphics.Point;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewParent;
 import android.view.Window;
 
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -27,6 +31,12 @@ import java.util.WeakHashMap;
  * <p>
  * A launcher can choose the corner size with the float extra {@link #EXTRA_RADIUS} (in dp) on the intent that opens
  * the app; without it the corners are {@link #DEFAULT_RADIUS_DP} dp.
+ * <p>
+ * A floating window that covers the whole display (the Drive launcher's one-screen mode: Maps is the main app and the
+ * launcher's rail is drawn on top of it) gets square corners, no Android caption bar (the grey strip with maximize /
+ * close), and Maps' own buttons and cards move out from under the rail; the map itself stays full size. The rail's
+ * side comes from the string extra {@link #EXTRA_RAIL_SIDE} ("left", "right" or "none"; default left) and the space it
+ * covers from the float extra {@link #EXTRA_RAIL_INSET} (dp from that edge; default {@link #DEFAULT_RAIL_INSET_DP}).
  */
 public final class RoundedWindow extends ContentProvider {
     static final String TAG = "RoundedWindow";
@@ -35,10 +45,38 @@ public final class RoundedWindow extends ContentProvider {
     public static final String EXTRA_RADIUS = "ph.drive.launcher.extra.CORNER_RADIUS";
     public static final float DEFAULT_RADIUS_DP = 28f;
 
-    private static volatile float radiusDp = DEFAULT_RADIUS_DP;
+    /** Which edge the launcher's rail covers when the window fills the display: "left", "right" or "none" (String). */
+    public static final String EXTRA_RAIL_SIDE = "ph.drive.launcher.extra.RAIL_SIDE";
+    /** How far (dp, float) the rail reaches in from that edge, gaps included. */
+    public static final String EXTRA_RAIL_INSET = "ph.drive.launcher.extra.RAIL_INSET";
+    /** 10 dp gap + 72 dp rail + 10 dp gap. */
+    public static final float DEFAULT_RAIL_INSET_DP = 92f;
 
-    /** Each screen's window we watch, and whether it is rounded now. */
-    private static final Map<View, Boolean> rounded = new WeakHashMap<>();
+    /** Maps' layer with its buttons, cards and messages (the map itself is beside it, so it stays put). */
+    private static final String MAPS_UI = "snackbar_coordinator_container_view";
+    /** Maps' left button column; its own margin counts as part of the gap next to the rail. */
+    private static final String MAPS_BUTTONS = "map_buttons_view_container";
+
+    private static volatile float radiusDp = DEFAULT_RADIUS_DP;
+    /** -1 = left, 1 = right, 0 = none. */
+    private static volatile int railSide = -1;
+    private static volatile float railInsetDp = DEFAULT_RAIL_INSET_DP;
+    /** Android's id of the caption bar (-1 = not looked up yet). */
+    private static int captionId = -1;
+
+    /** What we did to each screen's window. */
+    private static final Map<View, Win> windows = new WeakHashMap<>();
+
+    private static final class Win {
+        Boolean rounded;
+        Boolean filled;
+        boolean captionHidden;
+        WeakReference<View> ui;
+        WeakReference<View> buttons;
+        int baseLeft, baseRight, addLeft, addRight;
+        boolean uiMissingLogged;
+        boolean pending;
+    }
 
     @Override
     public boolean onCreate() {
@@ -57,13 +95,13 @@ public final class RoundedWindow extends ContentProvider {
     private static final class Watcher implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
-            readRadius(activity.getIntent());
+            readExtras(activity.getIntent());
         }
 
         @Override
         public void onActivityResumed(Activity activity) {
             try {
-                readRadius(activity.getIntent());
+                readExtras(activity.getIntent());
                 watch(activity);
             } catch (Throwable error) {
                 Log.w(TAG, "could not watch " + activity, error);
@@ -77,32 +115,83 @@ public final class RoundedWindow extends ContentProvider {
         @Override public void onActivityDestroyed(Activity activity) {}
     }
 
-    private static void readRadius(Intent intent) {
+    private static void readExtras(Intent intent) {
         if (intent == null) return;
-        float r = intent.getFloatExtra(EXTRA_RADIUS, -1f);
-        if (r >= 0f) radiusDp = r;
+        try {
+            float r = intent.getFloatExtra(EXTRA_RADIUS, -1f);
+            if (r >= 0f) radiusDp = r;
+            String side = intent.getStringExtra(EXTRA_RAIL_SIDE);
+            if ("left".equals(side)) railSide = -1;
+            else if ("right".equals(side)) railSide = 1;
+            else if ("none".equals(side)) railSide = 0;
+            float inset = intent.getFloatExtra(EXTRA_RAIL_INSET, -1f);
+            if (inset >= 0f) railInsetDp = inset;
+        } catch (Throwable error) {
+            Log.w(TAG, "could not read the launcher's extras", error);
+        }
     }
 
-    /** Rounds the window now if needed, and again whenever it changes (moved, maximized, made floating). */
+    /** Updates the window now, and again after every layout (moved, resized, maximized, caption shown again). */
     private static void watch(final Activity activity) {
         final Window window = activity.getWindow();
         final View decor = window == null ? null : window.peekDecorView();
         if (decor == null) return;
-        synchronized (rounded) {
-            if (!rounded.containsKey(decor)) {
-                rounded.put(decor, Boolean.FALSE);
-                decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> update(activity, window, v));
+        final Win win;
+        synchronized (windows) {
+            Win known = windows.get(decor);
+            if (known != null) {
+                win = known;
+            } else {
+                win = new Win();
+                windows.put(decor, win);
+                decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> later(activity, window, decor, win));
             }
         }
-        update(activity, window, decor);
+        update(activity, window, decor, win);
     }
 
-    private static void update(Activity activity, Window window, View decor) {
-        boolean round = activity.isInMultiWindowMode() && radiusDp > 0f;
-        synchronized (rounded) {
-            if (Boolean.valueOf(round).equals(rounded.get(decor))) return;
-            rounded.put(decor, round);
+    /** Changes made during a layout wait for it to end. */
+    private static void later(final Activity activity, final Window window, final View decor, final Win win) {
+        if (win.pending) return;
+        win.pending = true;
+        decor.post(() -> {
+            win.pending = false;
+            try {
+                update(activity, window, decor, win);
+            } catch (Throwable error) {
+                Log.w(TAG, "update failed", error);
+            }
+        });
+    }
+
+    private static void update(Activity activity, Window window, View decor, Win win) {
+        boolean floating = activity.isInMultiWindowMode();
+        boolean fills = floating && fillsDisplay(activity, decor);
+        if (!Boolean.valueOf(fills).equals(win.filled)) {
+            win.filled = fills;
+            Log.i(TAG, "window " + decor.getWidth() + "x" + decor.getHeight()
+                + (fills ? " fills the display" : " doesn't fill the display"));
         }
+        corners(activity, window, decor, win, floating && !fills && radiusDp > 0f);
+        caption(decor, win, fills, floating);
+        int inset = fills && railSide != 0
+            ? Math.round(railInsetDp * decor.getResources().getDisplayMetrics().density) : 0;
+        clearRail(activity, decor, win, railSide < 0 ? inset : 0, railSide > 0 ? inset : 0);
+    }
+
+    /** The window is as big as the whole display (where it sits doesn't matter). */
+    private static boolean fillsDisplay(Activity activity, View decor) {
+        int w = decor.getWidth();
+        int h = decor.getHeight();
+        if (w <= 0 || h <= 0) return false;
+        Point size = new Point();
+        activity.getWindowManager().getDefaultDisplay().getRealSize(size);
+        return w >= size.x - 2 && h >= size.y - 2;
+    }
+
+    private static void corners(Activity activity, Window window, View decor, Win win, boolean round) {
+        if (Boolean.valueOf(round).equals(win.rounded)) return;
+        win.rounded = round;
         if (round) {
             final float px = radiusDp * decor.getResources().getDisplayMetrics().density;
             // See-through outside the rounded shape.
@@ -121,6 +210,119 @@ public final class RoundedWindow extends ContentProvider {
             Log.i(TAG, "rounded corners off for " + activity.getComponentName().getShortClassName());
         }
         decor.invalidateOutline();
+    }
+
+    /**
+     * Android 10 always gives a floating window a caption bar (inside DecorCaptionView, which shows it again on every
+     * configuration change). While the window fills the display it is hidden; the app's content then moves up into
+     * its place.
+     */
+    private static void caption(View decor, Win win, boolean hide, boolean floating) {
+        if (captionId == -1) captionId = decor.getResources().getIdentifier("caption", "id", "android");
+        View caption = captionId == 0 ? null : decor.findViewById(captionId);
+        if (caption == null) return;
+        ViewParent parent = caption.getParent();
+        if (parent == null || !parent.getClass().getName().endsWith("DecorCaptionView")) return;
+        if (hide) {
+            if (caption.getVisibility() != View.GONE) {
+                caption.setVisibility(View.GONE);
+                if (!win.captionHidden) Log.i(TAG, "caption bar hidden");
+                win.captionHidden = true;
+            }
+        } else if (win.captionHidden) {
+            win.captionHidden = false;
+            // Android shows it again by itself on a resize; this covers a window that just got smaller.
+            if (floating && caption.getVisibility() != View.VISIBLE) caption.setVisibility(View.VISIBLE);
+            Log.i(TAG, "caption bar back");
+        }
+    }
+
+    /** Moves Maps' buttons and cards (not the map) out from under the launcher's rail. */
+    private static void clearRail(Activity activity, View decor, Win win, int left, int right) {
+        View ui = win.ui == null ? null : win.ui.get();
+        if (ui == null || !ui.isAttachedToWindow()) {
+            if (left == 0 && right == 0) return;
+            ui = find(decor, MAPS_UI);
+            if (ui == null) {
+                if (!win.uiMissingLogged) {
+                    win.uiMissingLogged = true;
+                    Log.i(TAG, "no " + MAPS_UI + " in " + activity.getComponentName().getShortClassName());
+                }
+                return;
+            }
+            win.ui = new WeakReference<>(ui);
+            win.baseLeft = ui.getPaddingLeft();
+            win.baseRight = ui.getPaddingRight();
+            win.addLeft = 0;
+            win.addRight = 0;
+        }
+        // Maps changed its own padding since: that is the new starting point.
+        int nowLeft = ui.getPaddingLeft();
+        int nowRight = ui.getPaddingRight();
+        if (nowLeft != win.baseLeft + win.addLeft) {
+            win.baseLeft = nowLeft;
+            win.addLeft = 0;
+        }
+        if (nowRight != win.baseRight + win.addRight) {
+            win.baseRight = nowRight;
+            win.addRight = 0;
+        }
+
+        // The button column has its own margin; it counts as part of the gap after the rail.
+        if (left > 0) left = Math.max(0, left - buttonMargin(decor, win, ui));
+
+        if (left == win.addLeft && right == win.addRight) return;
+        win.addLeft = left;
+        win.addRight = right;
+        ui.setPadding(win.baseLeft + left, ui.getPaddingTop(), win.baseRight + right, ui.getPaddingBottom());
+        Log.i(TAG, "Maps' buttons moved for the rail: left " + left + " px, right " + right + " px");
+    }
+
+    /** How far Maps' button column sits in from the edge of its layer, without our padding (0 if unknown). */
+    private static int buttonMargin(View decor, Win win, View ui) {
+        View buttons = win.buttons == null ? null : win.buttons.get();
+        if (buttons == null || !buttons.isAttachedToWindow()) {
+            buttons = find(decor, MAPS_BUTTONS);
+            if (buttons == null) return 0;
+            win.buttons = new WeakReference<>(buttons);
+        }
+        if (buttons.getWidth() <= 0 || buttons.getVisibility() != View.VISIBLE) return 0;
+        int[] b = new int[2];
+        int[] u = new int[2];
+        buttons.getLocationInWindow(b);
+        ui.getLocationInWindow(u);
+        int margin = b[0] - u[0] - ui.getPaddingLeft();
+        int max = Math.round(24 * decor.getResources().getDisplayMetrics().density);
+        return margin < 0 || margin > max ? 0 : margin;
+    }
+
+    /** Finds a view of the app by its id's name. */
+    private static View find(View root, String name) {
+        int id = root.getResources().getIdentifier(name, "id", root.getContext().getPackageName());
+        if (id != 0) {
+            View found = root.findViewById(id);
+            if (found != null) return found;
+        }
+        return findByName(root, name);
+    }
+
+    private static View findByName(View view, String name) {
+        int id = view.getId();
+        if (id != View.NO_ID && (id >>> 24) == 0x7f) {
+            try {
+                if (name.equals(view.getResources().getResourceEntryName(id))) return view;
+            } catch (Throwable ignored) {
+                // Not a named id.
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findByName(group.getChildAt(i), name);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     @Override

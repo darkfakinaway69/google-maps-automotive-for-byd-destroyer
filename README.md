@@ -9,7 +9,7 @@ services.
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#google-maps-automotive) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work, instead of searching for places called "Home". |
-| Google Maps Automotive | [Rounded window corners](#rounded-window-corners) | When a launcher such as Drive shows Maps inside one of its screens, Maps' window gets rounded corners. |
+| Google Maps Automotive | [Rounded window corners](#rounded-window-corners) | When a launcher such as Drive shows Maps inside one of its screens, Maps' window gets rounded corners. Full display under the launcher's rail: no grey bar, buttons next to the rail. |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
 | YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Use in tandem with other morphe patches.|
@@ -118,6 +118,9 @@ this patch Maps rounds its own window, so it matches the launcher's rounded scre
 - The Drive launcher sends the corner size and stops drawing its own corner pieces over a patched Maps.
 - Other launchers can send the corner size in dp as the float extra `ph.drive.launcher.extra.CORNER_RADIUS`;
   without it the corners are 28 dp.
+- When Maps fills the whole display (Drive's one-screen mode, rail on top): square corners, no grey bar, and Maps'
+  buttons and cards move next to the rail. Extras: `ph.drive.launcher.extra.RAIL_SIDE` (`left`, `right` or `none`;
+  default `left`) and `ph.drive.launcher.extra.RAIL_INSET` (float, dp covered from that edge; default 92).
 
 ## Files by Google
 
