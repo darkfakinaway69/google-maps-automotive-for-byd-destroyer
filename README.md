@@ -11,7 +11,7 @@ services.
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work, instead of searching for places called "Home". |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
-| YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). |
+| YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Use in tandem with other morphe patches.|
 
 ## Install
 
