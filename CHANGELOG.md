@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+
+- Fixed: **MicroG-RE support** failed to patch Files by Google 1.13298 ("Failed to match the fingerprint").
+
 ## 1.6.0
 
 - New: **MicroG-RE support** for Files by Google. Runs without Google Play services, using MicroG-RE

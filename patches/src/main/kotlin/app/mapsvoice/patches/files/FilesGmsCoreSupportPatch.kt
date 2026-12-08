@@ -51,8 +51,9 @@ internal object PlayServicesAvailableFingerprint : Fingerprint(
     returnType = "I",
     parameters = listOf("Landroid/content/Context;", "I"),
     filters = listOf(
-        string("This should never happen."),
+        // In this order in the app (Morphe checks the order).
         string("MetadataValueReader"),
+        string("This should never happen."),
     ),
 )
 
