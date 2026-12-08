@@ -177,6 +177,9 @@ for Google's own apps (Google Assistant, Android Auto); for every other app it o
 For Google Maps Automotive, YouTube Music and Files by Google: select it in the same patching run as the app's other
 patches.
 
+**Temporary:** this patch is only here for checking problems while the patches are new. It, and its log icon, will
+be removed in a later update.
+
 It adds an icon to the app list, named **Maps log**, **YT Music log** or **Files log**, with the app's own icon. In
 Maps, the Voice engine settings' **Status** screen has a **Patch log** button too.
 
