@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- New: **MicroG-RE support** for Files by Google. Runs without Google Play services, using MicroG-RE
+  (`app.revanced.android.gms`).
+- New: **USB drives** for Files by Google. Shows USB drives on Android 10 and 11 (BYD head units), not only on
+  Android 12 and newer.
+
 ## 1.5.0
 
 - New: **Saved Home and Work** for Google Maps Automotive. "Navigate home" / "Navigate to work" from other apps

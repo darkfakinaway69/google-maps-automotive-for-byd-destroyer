@@ -9,6 +9,8 @@ services.
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#google-maps-automotive) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work, instead of searching for places called "Home". |
+| Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
+| Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
 | YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). |
 
 ## Install
@@ -104,6 +106,29 @@ example when the assistant opens Maps) finds no Home, and Maps searches for plac
 - Home and Work must be set in Maps (signed in).
 - Checked against Maps 26.10.120003.E. If Google changes that code, patching stops with a "Saved Home and Work"
   message until this patch is updated.
+
+## Files by Google
+
+Patch Files by Google with both patches. Install **MicroG-RE**
+([MorpheApp/MicroG-RE](https://github.com/MorpheApp/MicroG-RE)) first.
+
+### MicroG-RE support
+
+Files by Google stops at start-up without Google Play services. This patch points it at MicroG-RE
+(`app.revanced.android.gms`) instead. The app keeps its own name, so the patched app replaces the original
+(uninstall the original first if Android refuses the update).
+
+### USB drives
+
+Files by Google only lists USB drives on Android 12 and newer, and on older Android it also leaves them out of the
+SD card entry, so they show up nowhere. This patch removes that Android 12 check: the drive appears under
+**USB storage**. Files asks once for access to the drive (the system's folder-access screen). It refreshes when a
+drive is plugged in or pulled out.
+
+**Limits**
+
+- No eject button: only system apps can unmount a drive. Eject it from the car's own settings, or just unplug it.
+- Checked against Files by Google 1.13298.
 
 ## YouTube Music
 
