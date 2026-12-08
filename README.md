@@ -9,6 +9,7 @@ services.
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#google-maps-automotive) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work, instead of searching for places called "Home". |
+| Google Maps Automotive | [Rounded window corners](#rounded-window-corners) | When a launcher such as Drive shows Maps inside one of its screens, Maps' window gets rounded corners. |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
 | YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Use in tandem with other morphe patches.|
@@ -107,6 +108,16 @@ example when the assistant opens Maps) finds no Home, and Maps searches for plac
 - Home and Work must be set in Maps (signed in).
 - Checked against Maps 26.10.120003.E. If Google changes that code, patching stops with a "Saved Home and Work"
   message until this patch is updated.
+
+### Rounded window corners
+
+When a launcher places Maps inside one of its screens (a floating window), Android 10 draws the window square. With
+this patch Maps rounds its own window, so it matches the launcher's rounded screens. Full screen, nothing changes.
+
+- Works with or without the other Maps patches.
+- The Drive launcher sends the corner size and stops drawing its own corner pieces over a patched Maps.
+- Other launchers can send the corner size in dp as the float extra `ph.drive.launcher.extra.CORNER_RADIUS`;
+  without it the corners are 28 dp.
 
 ## Files by Google
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0
+
+- New: **Rounded window corners** for Google Maps Automotive. When a launcher such as Drive shows Maps inside one
+  of its screens (a floating window), Maps' window gets rounded corners. Full screen, nothing changes.
+
 ## 1.7.1
 
 - Fixed: **USB drives** still hid the drive: four more places in Files only handled USB drives on Android 12 and
