@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.0
+
+- New: **Assistant button** (Google Maps Automotive): a round Gemini button above the zoom buttons that opens the
+  [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). It matches Maps' settings, speaker and compass buttons (size, shadow, spacing, day and
+  night colour), shows the app's spark image, and only shows while that app is installed.
+
 ## 1.11.4
 
 - **Now playing card** now stays at the right of the map and only moves up and down: drag it up or down from

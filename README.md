@@ -9,6 +9,7 @@ services.
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#google-maps-automotive) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work, instead of searching for places called "Home". |
+| Google Maps Automotive | [Assistant button](#assistant-button) | A round Gemini button above the zoom buttons that opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). Shows only when that app is installed. |
 | Google Maps Automotive + YouTube Music | [Now playing card](#now-playing-card) | Maps shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and the song's lyrics, scrolling as it plays. **In YouTube Music, it only works together with Google Maps Automotive patched with these patches** (Now playing card selected there too). |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
@@ -108,6 +109,27 @@ example when the assistant opens Maps) finds no Home, and Maps searches for plac
 - Home and Work must be set in Maps (signed in).
 - Checked against Maps 26.10.120003.E. If Google changes that code, patching stops with a "Saved Home and Work"
   message until this patch is updated.
+
+### Assistant button
+
+A round **Gemini** button on the map, just above the zoom buttons (+ / -), that opens the
+[BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) (BYD Gemini Destroyer) on its
+assistant screen, like the car's assistant button does.
+
+- It is the same circle as Maps' settings, speaker and compass buttons: same size, shadow, spacing and colour, so it
+  turns dark with Maps' night look and light again by day.
+- It shows the assistant app's own spark image.
+- It only shows while the assistant app is installed (checked each time you come back to Maps).
+
+**How it works**
+
+- A starter (a content provider Android creates when Maps starts) adds the button to the screen that has Maps' zoom
+  buttons, found by their ids (`map_buttons_view_zoom_in` / `_zoom_out`), and keeps it above them as Maps' layout
+  changes.
+- Size, shadow and spacing come from Maps' settings button (`map_buttons_view_settings_button`) and the speaker
+  button under it; the colour is read from the settings button as it draws (again after a day / night change).
+- A tap sends `ACTION_ASSIST` to `com.overlay.byd.destroyer.assistant`, or opens the app if that fails. Maps'
+  manifest declares that package so Android 11+ lets Maps see it.
 
 ### Now playing card
 
