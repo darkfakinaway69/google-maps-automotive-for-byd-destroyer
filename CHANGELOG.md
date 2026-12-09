@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.3
+
+- **Now playing card**: after you scroll the lyrics by hand, they go back to the line being sung 1.5 seconds after
+  you let go (it could take much longer).
+- **Now playing card**: the closed card's round button now shows YouTube Music's own icon.
+- **Now playing card**: the small card is now as wide as the big one (both a little wider, 440 dp), a little taller,
+  and has previous and next; its X is at the top right.
+- **Now playing card**: long song titles and artists scroll sideways instead of ending in "…".
+
 ## 1.11.2
 
 - **Now playing card** can now be closed and opened: its X closes it to a round music button on the map, and a tap

@@ -72,7 +72,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final View lyricsSpace;
     private final WavyProgress progress;
     private final MorphButton play, smallPlay;
-    private final ImageView previous, next;
+    private final ImageView previous, next, smallPrevious, smallNext;
     private final Icon previousIcon, nextIcon;
 
     private MediaMetadata metadata;
@@ -87,6 +87,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private int litLine = -1;
     /** When the lyrics were last scrolled by hand (they don't follow the song for a moment after). */
     private long scrolledAt;
+    /** How long after a scroll by hand the lyrics go back to the line being sung. */
+    private static final long READ_MS = 1500;
+    private final Runnable backToLine = () -> follow(true);
     private ArtColors colors = ArtColors.DEFAULT, colorsFrom = ArtColors.DEFAULT;
     private final ArgbEvaluator mix = new ArgbEvaluator();
 
@@ -191,7 +194,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         handle.addView(lyricsScroll, lyricsParams);
         lyricsScroll.setVisibility(GONE);
         lyricsScroll.setOnTouchListener((v, e) -> {
-            if (e.getActionMasked() == MotionEvent.ACTION_MOVE) scrolledAt = SystemClock.uptimeMillis();
+            int action = e.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                scrolledAt = SystemClock.uptimeMillis();
+                main.removeCallbacks(backToLine);
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                // Back to the line being sung shortly after the finger lifts (a fling has ended by then).
+                scrolledAt = SystemClock.uptimeMillis();
+                if (lyricsSynced) main.postDelayed(backToLine, READ_MS);
+            }
             return false;
         });
         lyricsScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -201,8 +212,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             }
         });
 
-        title = text(context, 24, TEXT, true);
-        artist = text(context, 16, TEXT_DIM, false);
+        title = scrolling(context, 24, TEXT, true);
+        artist = scrolling(context, 16, TEXT_DIM, false);
         handle.addView(title);
         handle.addView(artist);
 
@@ -252,33 +263,54 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // Small: title, artist and play/pause.
         LinearLayout smallLayout = new LinearLayout(context);
         smallLayout.setOrientation(LinearLayout.HORIZONTAL);
-        smallLayout.setGravity(Gravity.CENTER_VERTICAL);
-        smallLayout.setPadding(dp(20), dp(14), dp(14), dp(14));
+        smallLayout.setOrientation(LinearLayout.VERTICAL);
+        smallLayout.setPadding(dp(20), dp(12), dp(10), dp(14));
         addView(smallLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         small = smallLayout;
+        LinearLayout smallTop = new LinearLayout(context);
+        smallTop.setOrientation(LinearLayout.HORIZONTAL);
+        smallTop.setGravity(Gravity.CENTER_VERTICAL);
+        smallLayout.addView(smallTop, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
         LinearLayout smallTexts = new LinearLayout(context);
         smallTexts.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams smallTextsParams = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        smallTextsParams.rightMargin = dp(12);
-        smallLayout.addView(smallTexts, smallTextsParams);
-        smallTitle = text(context, 18, TEXT, true);
-        smallArtist = text(context, 14, TEXT_DIM, false);
+        smallTextsParams.rightMargin = dp(4);
+        smallTop.addView(smallTexts, smallTextsParams);
+        smallTitle = scrolling(context, 20, TEXT, true);
+        smallArtist = scrolling(context, 15, TEXT_DIM, false);
         smallTexts.addView(smallTitle);
         smallTexts.addView(smallArtist);
+        smallTop.addView(closeButton(context), new LinearLayout.LayoutParams(dp(48), dp(48)));
+
+        LinearLayout smallControls = new LinearLayout(context);
+        smallControls.setOrientation(LinearLayout.HORIZONTAL);
+        smallControls.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams smallControlsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(60));
+        smallControlsParams.topMargin = dp(8);
+        smallControlsParams.rightMargin = dp(10);
+        smallLayout.addView(smallControls, smallControlsParams);
         smallPlay = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
-        smallPlay.setPadding(dp(16), dp(16), dp(16), dp(16));
+        smallPlay.setPadding(dp(18), dp(18), dp(18), dp(18));
         smallPlay.setOnClickListener(v -> player.playPause());
-        smallLayout.addView(smallPlay, new LinearLayout.LayoutParams(dp(80), dp(56)));
-        LinearLayout.LayoutParams smallCloseParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        smallCloseParams.leftMargin = dp(4);
-        smallLayout.addView(closeButton(context), smallCloseParams);
+        smallControls.addView(smallPlay, new LinearLayout.LayoutParams(dp(112), dp(60)));
+        smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        smallPrevious = iconButton(context, new Icon(Icon.PREVIOUS, TEXT), "Previous");
+        smallPrevious.setOnClickListener(v -> player.previous());
+        smallControls.addView(smallPrevious, new LinearLayout.LayoutParams(dp(60), dp(60)));
+        smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        smallNext = iconButton(context, new Icon(Icon.NEXT, TEXT), "Next");
+        smallNext.setOnClickListener(v -> player.next());
+        smallControls.addView(smallNext, new LinearLayout.LayoutParams(dp(60), dp(60)));
 
         // Closed: a round music button (drag to move, tap to open the card).
         bubble = new ImageView(context);
         bubbleBackground.setShape(GradientDrawable.OVAL);
         bubble.setBackground(bubbleBackground);
-        bubble.setImageDrawable(bubbleIcon);
+        bubble.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        bubble.setImageDrawable(bubbleIcon);   // until the music app's icon is known
         int bubblePad = dp(16);
         bubble.setPadding(bubblePad, bubblePad, bubblePad, bubblePad);
         bubble.setContentDescription("Open the music card");
@@ -342,6 +374,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallPlay.setPlaying(playing);
         enable(previous, Player.can(s, PlaybackState.ACTION_SKIP_TO_PREVIOUS));
         enable(next, Player.can(s, PlaybackState.ACTION_SKIP_TO_NEXT));
+        enable(smallPrevious, Player.can(s, PlaybackState.ACTION_SKIP_TO_PREVIOUS));
+        enable(smallNext, Player.can(s, PlaybackState.ACTION_SKIP_TO_NEXT));
 
         showAppIcon();
         showArt(m);
@@ -367,8 +401,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             Drawable icon = getContext().getPackageManager().getApplicationIcon(pkg);
             appIcon.setImageDrawable(icon);
             appIcon.setVisibility(VISIBLE);
+            // The round button (card closed) shows the music app's icon as it is now.
+            Drawable bubbleImage = getContext().getPackageManager().getApplicationIcon(pkg);
+            bubble.setImageDrawable(bubbleImage);
+            bubble.setPadding(0, 0, 0, 0);
         } catch (Throwable t) {
             appIcon.setVisibility(INVISIBLE);
+            bubble.setImageDrawable(bubbleIcon);
+            int pad = dp(16);
+            bubble.setPadding(pad, pad, pad, pad);
         }
     }
 
@@ -530,7 +571,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     private void follow(boolean smooth) {
-        if (SystemClock.uptimeMillis() - scrolledAt < 4000) return;   // the user is reading by hand
+        if (SystemClock.uptimeMillis() - scrolledAt < READ_MS - 50) return;   // the user is reading by hand
         if (lyricsScroll.getHeight() == 0) return;
         int y = 0;
         if (litLine >= 0 && litLine < lyricsList.getChildCount()) {
@@ -604,10 +645,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
     }
 
-    /** 400 dp big, 320 dp small, at most 60% of Maps' screen. Closed: a 64 dp circle. */
+    /** 440 dp, big or small, at most 60% of Maps' screen. Closed: a 64 dp circle. */
     int width() {
         if (closed) return dp(64);
-        int want = dp(compact ? 320 : 400);
+        int want = dp(440);
         View parent = (View) getParent();
         if (parent != null && parent.getWidth() > 0) want = Math.min(want, (int) (parent.getWidth() * 0.6f));
         return want;
@@ -717,6 +758,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     protected void onDetachedFromWindow() {
         player.removeListener(this);
         main.removeCallbacks(tick);
+        main.removeCallbacks(backToLine);
         for (Spring spring : new Spring[]{colorSpring, artAlpha, appear}) spring.stop();
         super.onDetachedFromWindow();
     }
@@ -753,6 +795,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         long s = ms / 1000;
         if (s >= 3600) return String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
         return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
+    }
+
+    /** A line that scrolls sideways when it is too long (song titles and artists), instead of ending in "…". */
+    private TextView scrolling(Context context, int sp, int color, boolean bold) {
+        TextView t = text(context, sp, color, bold);
+        t.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        t.setMarqueeRepeatLimit(-1);
+        t.setHorizontalFadingEdgeEnabled(true);
+        t.setFadingEdgeLength(dp(16));
+        t.setSelected(true);   // marquee runs while selected
+        return t;
     }
 
     private TextView text(Context context, int sp, int color, boolean bold) {
