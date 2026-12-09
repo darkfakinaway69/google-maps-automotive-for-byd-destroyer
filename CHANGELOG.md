@@ -3,7 +3,12 @@
 ## 1.11.3
 
 - **Now playing card**: after you scroll the lyrics by hand, they go back to the line being sung 1.5 seconds after
-  you let go (it could take much longer).
+  you let go, or when the next line starts if that is sooner (it could take much longer).
+- **Now playing card**: opening, closing and big/small now morph the card's shape from one size to the other, with
+  the new contents fading in.
+- **Now playing card**: drag it from anywhere on it (not the seek bar; up and down on the lyrics still scrolls
+  them). It lifts a little while held, stretches a little past its area and springs into place when let go.
+- **Now playing card** stays in about the right half of the map (from 40% across).
 - **Now playing card**: the closed card's round button now shows YouTube Music's own icon.
 - **Now playing card**: the small card is now as wide as the big one (both a little wider, 440 dp), a little taller,
   and has previous and next; its X is at the top right.

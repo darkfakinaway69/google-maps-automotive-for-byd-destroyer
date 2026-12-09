@@ -135,7 +135,8 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 **Using it**
 
 - The card shows while a song is playing or paused, and hides when nothing is.
-- **Drag** it by its picture or title to move it; Maps keeps the place.
+- **Drag** it from anywhere on it to move it (not the seek bar; up and down on the lyrics scrolls them). It stays in
+  about the right half of the map, springs into place when you let go, and Maps keeps the place.
 - **Tap** its picture or title to make it small (title, artist, play/pause, previous and next) or big again. Both
   are as wide.
 - Long titles and artists scroll sideways instead of being cut off.
@@ -147,7 +148,7 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 | Option | Default | |
 |---|---|---|
 | Lyrics | on | Off: no lyrics on the card. |
-| Card position | Top right | Where the card starts: top right, top left, bottom right or bottom left. |
+| Card position | Top right | Where the card starts: top right, top left, bottom right or bottom left (left: the left of its area, the right half of the map). |
 | Music app | empty | Empty: YouTube Music (a renamed, patched one first). Or the package name of another music app whose player accepts Maps. |
 
 **How it works**

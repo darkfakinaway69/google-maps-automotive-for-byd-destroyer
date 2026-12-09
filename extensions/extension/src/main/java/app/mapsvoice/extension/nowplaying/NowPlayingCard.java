@@ -90,6 +90,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** How long after a scroll by hand the lyrics go back to the line being sung. */
     private static final long READ_MS = 1500;
     private final Runnable backToLine = () -> follow(true);
+    private boolean touchingLyrics;
     private ArtColors colors = ArtColors.DEFAULT, colorsFrom = ArtColors.DEFAULT;
     private final ArgbEvaluator mix = new ArgbEvaluator();
 
@@ -99,10 +100,45 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final Spring artAlpha;
     /** The card growing in when a song starts. */
     private final Spring appear = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, v -> {
-        setScaleX(0.9f + 0.1f * v);
-        setScaleY(0.9f + 0.1f * v);
+        appearV = v;
+        applyScale();
         setAlpha(clamp(v));
     });
+    private float appearV = 1f, liftV;
+    /** Held to be moved: a little bigger and higher. */
+    private final Spring lift = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, v -> {
+        liftV = v;
+        applyScale();
+        setElevation(dp(8) + dp(10) * Math.max(0f, v));
+    });
+    /** Springing into place after a drag. */
+    private final Spring posX = new Spring(Spring.SPATIAL_DEFAULT, 0.5f, this::setTranslationX);
+    private final Spring posY = new Spring(Spring.SPATIAL_DEFAULT, 0.5f, this::setTranslationY);
+    /** 0..1 from the size before a morph (small / big / closed) to the new one. */
+    private float sizeFromW = -1, sizeFromH = -1, sizeT = 1f;
+    private final Spring sizeSpring = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, t -> {
+        sizeT = t;
+        if (!sizeSpringRunning()) sizeFromW = sizeFromH = -1;   // at rest: the plain size again
+        place();
+        invalidateOutline();
+    });
+    private View content;
+    private final Spring contentAlpha = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, a -> {
+        if (content != null) content.setAlpha(clamp(a));
+    });
+    private final int slop;
+    private float downX, downY, startTX, startTY;
+    private boolean dragging, downOnSeek, downOnLyrics;
+
+    private boolean sizeSpringRunning() {
+        return sizeSpring != null && sizeSpring.running();
+    }
+
+    private void applyScale() {
+        float scale = (0.9f + 0.1f * appearV) * (1f + 0.04f * liftV);
+        setScaleX(scale);
+        setScaleY(scale);
+    }
 
     /** Where the card is, 0..1 across the room left beside it (-1 = not placed yet: the option's corner). */
     private float fx, fy;
@@ -120,6 +156,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         this.player = player;
         this.lyricsOn = NowPlaying.lyricsEnabled();
         this.preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+        this.slop = ViewConfiguration.get(context).getScaledTouchSlop();
         compact = preferences.getBoolean("compact", false);
         closed = preferences.getBoolean("closed", false);
         fx = preferences.getFloat("x", -1);
@@ -131,7 +168,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             @Override
             public void getOutline(View view, Outline outline) {
                 // Closed: a circle.
-                float radius = closed ? Math.min(view.getWidth(), view.getHeight()) / 2f : dp(CORNER_DP);
+                float radius = closed ? Math.min(view.getWidth(), view.getHeight()) / 2f
+                        : Math.min(dp(CORNER_DP), Math.min(view.getWidth(), view.getHeight()) / 2f);
                 outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
             }
         });
@@ -196,10 +234,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsScroll.setOnTouchListener((v, e) -> {
             int action = e.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                touchingLyrics = true;
                 scrolledAt = SystemClock.uptimeMillis();
                 main.removeCallbacks(backToLine);
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                // Back to the line being sung shortly after the finger lifts (a fling has ended by then).
+                // Back to the line being sung 1.5 s after the finger lifts, or when the next line starts if sooner.
+                touchingLyrics = false;
                 scrolledAt = SystemClock.uptimeMillis();
                 if (lyricsSynced) main.postDelayed(backToLine, READ_MS);
             }
@@ -316,9 +356,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         bubble.setContentDescription("Open the music card");
         addView(bubble, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        dragAndTap(handle, this::toggleCompact);
-        dragAndTap(smallTexts, this::toggleCompact);
-        dragAndTap(bubble, () -> setClosed(false));
+        // Taps (drags anywhere on the card move it: onInterceptTouchEvent).
+        handle.setOnClickListener(v -> toggleCompact());
+        smallTexts.setOnClickListener(v -> toggleCompact());
+        bubble.setOnClickListener(v -> setClosed(false));
         applyColors(ArtColors.DEFAULT, false);
         applyCompact();
         addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -567,6 +608,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (index >= 0 && index < lyricsList.getChildCount()) {
             ((TextView) lyricsList.getChildAt(index)).setTextColor(TEXT);
         }
+        if (!touchingLyrics) {   // a new line ends reading by hand
+            scrolledAt = 0;
+            main.removeCallbacks(backToLine);
+        }
         lyricsScroll.post(() -> follow(true));
     }
 
@@ -616,19 +661,46 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     // Small / big, moving.
 
+    // Small / big / closed: the card's shape morphs from one size to the other while the new contents fade in.
+
     private void toggleCompact() {
-        compact = !compact;
-        preferences.edit().putBoolean("compact", compact).apply();
-        applyCompact();
+        morph(() -> {
+            compact = !compact;
+            preferences.edit().putBoolean("compact", compact).apply();
+        });
     }
 
     private void setClosed(boolean close) {
-        closed = close;
-        preferences.edit().putBoolean("closed", closed).apply();
-        applyCompact();
-        appear.snapTo(0.6f);   // a small pop, like the card appearing
-        appear.animateTo(1f);
+        if (closed == close) return;
+        morph(() -> {
+            closed = close;
+            preferences.edit().putBoolean("closed", closed).apply();
+        });
     }
+
+    private void morph(Runnable change) {
+        int fromW = getWidth(), fromH = getHeight();
+        change.run();
+        applyCompact();
+        if (fromW <= 0 || fromH <= 0 || getVisibility() != VISIBLE || !isAttachedToWindow()) {
+            place();
+            return;
+        }
+        sizeSpring.snapTo(0f);
+        sizeFromW = fromW;
+        sizeFromH = fromH;
+        sizeT = 0f;
+        place();
+        sizeSpring.animateTo(1f);
+        // The new contents fade in once the shape is most of the way there.
+        content = closed ? bubble : compact ? small : big;
+        content.setAlpha(0f);
+        contentAlpha.snapTo(0f);
+        main.removeCallbacks(fadeIn);
+        main.postDelayed(fadeIn, 110);
+    }
+
+    private final Runnable fadeIn = () -> contentAlpha.animateTo(1f);
 
     private void applyCompact() {
         big.setVisibility(!closed && !compact ? VISIBLE : GONE);
@@ -636,17 +708,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         art0.setVisibility(closed ? GONE : VISIBLE);
         scrim0.setVisibility(closed ? GONE : VISIBLE);
         bubble.setVisibility(closed ? VISIBLE : GONE);
+        for (View v : new View[]{big, small, bubble}) v.setAlpha(1f);
         invalidateOutline();
-        ViewGroup.LayoutParams p = getLayoutParams();
-        if (p != null) {
-            p.width = width();
-            p.height = height();
-            setLayoutParams(p);
-        }
+        place();
     }
 
-    /** 440 dp, big or small, at most 60% of Maps' screen. Closed: a 64 dp circle. */
-    int width() {
+    /** The width the card is heading to: 440 dp, big or small, at most 60% of Maps' screen. Closed: 64 dp. */
+    private int targetWidth() {
         if (closed) return dp(64);
         int want = dp(440);
         View parent = (View) getParent();
@@ -654,61 +722,137 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return want;
     }
 
-    /** Big: 440 dp tall with lyrics (380 without), at most 85% of Maps' screen. Small: as tall as its row. */
-    int height() {
+    /** Big: 440 dp tall with lyrics (380 without), at most 85% of Maps' screen. Small: as tall as its rows. */
+    private int targetHeight() {
         if (closed) return dp(64);
-        if (compact) return ViewGroup.LayoutParams.WRAP_CONTENT;
+        if (compact) {
+            small.measure(MeasureSpec.makeMeasureSpec(targetWidth(), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            return small.getMeasuredHeight();
+        }
         int want = dp(lyricsOn ? 440 : 380);
         View parent = (View) getParent();
         if (parent != null && parent.getHeight() > 0) want = Math.min(want, (int) (parent.getHeight() * 0.85f));
         return want;
     }
 
+    /** The card's width now (part of the way there while it morphs). */
+    int width() {
+        int to = targetWidth();
+        return sizeFromW < 0 ? to : Math.max(1, Math.round(sizeFromW + (to - sizeFromW) * sizeT));
+    }
+
+    /** The card's height now; small and at rest: as tall as its rows. */
+    int height() {
+        if (sizeFromH < 0) return compact && !closed ? ViewGroup.LayoutParams.WRAP_CONTENT : targetHeight();
+        int to = targetHeight();
+        return Math.max(1, Math.round(sizeFromH + (to - sizeFromH) * sizeT));
+    }
+
+    // Moving: drag the card from anywhere on it (not the seek bar, and up/down on the lyrics scrolls them). It lifts a
+    // little while held, stretches a little past its area, and springs into place when let go. Its area is about the
+    // right half of Maps' screen.
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                touchDown(e);
+                downOnSeek = !closed && !compact && inside(progress, e);
+                downOnLyrics = !closed && !compact && lyricsScroll.getVisibility() == VISIBLE
+                        && inside(lyricsScroll, e);
+                return false;
+            case MotionEvent.ACTION_MOVE:
+                if (dragging) return true;
+                float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+                if (Math.hypot(dx, dy) <= slop || downOnSeek) return false;
+                if (downOnLyrics && Math.abs(dy) > Math.abs(dx)) return false;
+                startDrag(e);
+                return true;
+            default:
+                return dragging;
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
-    private void dragAndTap(View handle, Runnable onTap) {
-        final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
-        final float[] down = new float[4];
-        final boolean[] dragging = new boolean[1];
-        handle.setOnTouchListener((v, e) -> {
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    down[0] = e.getRawX();
-                    down[1] = e.getRawY();
-                    down[2] = getTranslationX();
-                    down[3] = getTranslationY();
-                    dragging[0] = false;
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
-                    if (!dragging[0] && Math.hypot(dx, dy) > slop) dragging[0] = true;
-                    if (dragging[0]) moveTo(down[2] + dx, down[3] + dy);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                    if (dragging[0]) {
-                        preferences.edit().putFloat("x", fx).putFloat("y", fy).apply();
-                    } else {
-                        onTap.run();
-                        v.performClick();
-                    }
-                    return true;
-                case MotionEvent.ACTION_CANCEL:
-                    return true;
-                default:
-                    return false;
-            }
-        });
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                touchDown(e);
+                downOnSeek = downOnLyrics = false;
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (!dragging && Math.hypot(e.getRawX() - downX, e.getRawY() - downY) > slop) startDrag(e);
+                if (dragging) dragTo(startTX + e.getRawX() - downX, startTY + e.getRawY() - downY);
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (dragging) endDrag();
+                return true;
+            default:
+                return true;
+        }
     }
 
-    private void moveTo(float x, float y) {
-        int[] room = room();
-        if (room == null) return;
-        int m = dp(16);
-        fx = room[0] <= 0 ? 0 : clamp((x - m) / room[0]);
-        fy = room[1] <= 0 ? 0 : clamp((y - m) / room[1]);
-        place();
+    private void touchDown(MotionEvent e) {
+        downX = e.getRawX();
+        downY = e.getRawY();
+        dragging = false;
     }
 
-    /** Puts the card at its place, inside Maps' screen. Called again when Maps' screen or the card changes size. */
+    private void startDrag(MotionEvent e) {
+        dragging = true;
+        // Start from where the finger is now, so the card doesn't jump by the touch slop.
+        downX = e.getRawX();
+        downY = e.getRawY();
+        posX.stop();
+        posY.stop();
+        startTX = getTranslationX();
+        startTY = getTranslationY();
+        lift.animateTo(1f, Spring.SPATIAL_FAST);
+        getParent().requestDisallowInterceptTouchEvent(true);
+    }
+
+    /** Follows the finger; past the card's area it only goes a third as far (it stretches). */
+    private void dragTo(float x, float y) {
+        float[] b = bounds();
+        if (b == null) return;
+        setTranslationX(resist(x, b[0], b[1]));
+        setTranslationY(resist(y, b[2], b[3]));
+    }
+
+    private static float resist(float v, float min, float max) {
+        if (v < min) return min - (min - v) / 3f;
+        if (v > max) return max + (v - max) / 3f;
+        return v;
+    }
+
+    private void endDrag() {
+        dragging = false;
+        lift.animateTo(0f);
+        float[] b = bounds();
+        if (b == null) return;
+        float x = Math.max(b[0], Math.min(b[1], getTranslationX()));
+        float y = Math.max(b[2], Math.min(b[3], getTranslationY()));
+        fx = b[1] > b[0] ? (x - b[0]) / (b[1] - b[0]) : 1f;
+        fy = b[3] > b[2] ? (y - b[2]) / (b[3] - b[2]) : 0f;
+        preferences.edit().putFloat("x", fx).putFloat("y", fy).apply();
+        posX.snapTo(getTranslationX());
+        posY.snapTo(getTranslationY());
+        posX.animateTo(x);
+        posY.animateTo(y);
+    }
+
+    private boolean inside(View v, MotionEvent e) {
+        if (v.getVisibility() != VISIBLE || v.getWidth() == 0) return false;
+        android.graphics.Rect r = new android.graphics.Rect();
+        v.getDrawingRect(r);
+        offsetDescendantRectToMyCoords(v, r);
+        return r.contains((int) e.getX(), (int) e.getY());
+    }
+
+    /** Puts the card at its place, inside its area. Called again when Maps' screen or the card changes size. */
     void place() {
         ViewGroup.LayoutParams p = getLayoutParams();
         if (p != null && (p.width != width() || p.height != height())) {
@@ -716,30 +860,42 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             p.height = height();
             setLayoutParams(p);
         }
-        int[] room = room();
-        if (room == null) return;
+        if (dragging || posX.running() || posY.running()) return;
+        float[] b = bounds();
+        if (b == null) return;
         if (fx < 0 || fy < 0) {
             String corner = NowPlaying.position();
             fx = corner.endsWith("left") ? 0f : 1f;
             fy = corner.startsWith("bottom") ? 1f : 0f;
         }
-        int m = dp(16);
-        setTranslationX(m + fx * Math.max(0, room[0]));
-        setTranslationY(m + fy * Math.max(0, room[1]));
+        setTranslationX(b[0] + clamp(fx) * (b[1] - b[0]));
+        setTranslationY(b[2] + clamp(fy) * (b[3] - b[2]));
     }
 
-    /** The free space beside the card (width, height), margins left out. */
-    private int[] room() {
+    /**
+     * Where the card's top left can be (min x, max x, min y, max y): about the right half of Maps' screen (from 40%
+     * across), 16 dp from its edges.
+     */
+    private float[] bounds() {
         View parent = (View) getParent();
-        if (parent == null || parent.getWidth() == 0 || getWidth() == 0) return null;
+        if (parent == null || parent.getWidth() == 0) return null;
+        ViewGroup.LayoutParams p = getLayoutParams();
+        int w = p != null && p.width > 0 ? p.width : getWidth();
+        int h = p != null && p.height > 0 ? p.height : getHeight();
+        if (w <= 0 || h <= 0) return null;
         int m = dp(16);
-        return new int[]{parent.getWidth() - getWidth() - 2 * m, parent.getHeight() - getHeight() - 2 * m};
+        float maxX = Math.max(m, parent.getWidth() - w - m);
+        float minX = Math.min(maxX, Math.max(m, parent.getWidth() * 0.4f));
+        float maxY = Math.max(m, parent.getHeight() - h - m);
+        return new float[]{minX, maxX, m, maxY};
     }
 
     /** Small: as tall as its row (the picture behind it must not make the card grow to its own height). */
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        if (compact && !closed && MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
+        ViewGroup.LayoutParams p = getLayoutParams();
+        boolean wrap = p != null && p.height == ViewGroup.LayoutParams.WRAP_CONTENT;
+        if (wrap && compact && !closed && MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
             small.measure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
             heightSpec = MeasureSpec.makeMeasureSpec(small.getMeasuredHeight(), MeasureSpec.EXACTLY);
         }
@@ -759,7 +915,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         player.removeListener(this);
         main.removeCallbacks(tick);
         main.removeCallbacks(backToLine);
-        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear}) spring.stop();
+        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, sizeSpring, contentAlpha}) {
+            spring.stop();
+        }
+        main.removeCallbacks(fadeIn);
+        main.removeCallbacks(backToLine);
+        sizeFromW = sizeFromH = -1;
         super.onDetachedFromWindow();
     }
 

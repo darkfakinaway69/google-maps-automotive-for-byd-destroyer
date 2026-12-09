@@ -76,6 +76,10 @@ final class Spring implements Choreographer.FrameCallback {
         }
     }
 
+    boolean running() {
+        return running;
+    }
+
     void stop() {
         if (running) Choreographer.getInstance().removeFrameCallback(this);
         running = false;
