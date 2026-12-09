@@ -2,6 +2,8 @@
 
 ## 1.11.1
 
+- **Now playing card** can now be closed and opened: its X closes it to a round music button on the map, and a tap
+  on that button opens it again (Maps remembers which).
 - **Now playing card**: the lyrics are now the whole song, like Morphe's lyrics screen in YouTube Music: they scroll
   with the song, the line being sung is lit, and a tap on a line goes to it. Long lines wrap instead of being cut
   off with "…". Lyrics that aren't timed now show in full (scroll them by hand).

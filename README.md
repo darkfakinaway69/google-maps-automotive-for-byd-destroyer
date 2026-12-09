@@ -137,6 +137,8 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 - The card shows while a song is playing or paused, and hides when nothing is.
 - **Drag** it by its picture or title to move it; Maps keeps the place.
 - **Tap** its picture or title to make it small (title, artist and play/pause) or big again.
+- **Close** it with its **X**: it becomes a round music button on the map (drag it to move it). **Tap** the button
+  to open the card again. Maps remembers whether it is closed.
 
 **Patch options** (Maps)
 

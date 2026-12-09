@@ -40,7 +40,8 @@ import java.util.Objects;
  * a wavy progress line (drag to seek); a shape-morphing play/pause button, previous and next.
  * <p>
  * Drag it by its picture or title to move it (the place is kept). Tap the picture or title to make it small (title,
- * artist and play/pause) or big again. It hides itself while nothing is playing or paused.
+ * artist and play/pause) or big again. Its X closes it to a round music button (drag it too; tap it to open the card
+ * again). It hides itself while nothing is playing or paused.
  */
 @SuppressLint("ViewConstructor")
 final class NowPlayingCard extends FrameLayout implements Player.Listener {
@@ -61,7 +62,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private final ImageView art, appIcon;
     private final GradientDrawable scrim = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[3]);
-    private final View big, small;
+    private final View big, small, art0, scrim0;
+    private final ImageView bubble;
+    private final GradientDrawable bubbleBackground = new GradientDrawable();
+    private final Icon bubbleIcon = new Icon(Icon.NOTE, Color.WHITE);
     private final TextView title, artist, smallTitle, smallArtist, elapsed, total;
     private final ScrollView lyricsScroll;
     private final LinearLayout lyricsList;
@@ -75,7 +79,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private PlaybackState state;
     private Bundle extras;
     private long duration;
-    private boolean compact;
+    private boolean compact, closed;
     private String artKey;
     private String iconPackage;
     private String lyricsId;
@@ -114,6 +118,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         this.lyricsOn = NowPlaying.lyricsEnabled();
         this.preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
         compact = preferences.getBoolean("compact", false);
+        closed = preferences.getBoolean("closed", false);
         fx = preferences.getFloat("x", -1);
         fy = preferences.getFloat("y", -1);
 
@@ -122,7 +127,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(CORNER_DP));
+                // Closed: a circle.
+                float radius = closed ? Math.min(view.getWidth(), view.getHeight()) / 2f : dp(CORNER_DP);
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
             }
         });
         setElevation(dp(8));
@@ -137,6 +144,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         View scrimView = new View(context);
         scrimView.setBackground(scrim);
         addView(scrimView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        art0 = art;
+        scrim0 = scrimView;
 
         // Big.
         LinearLayout bigLayout = new LinearLayout(context);
@@ -150,8 +159,19 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         LinearLayout handle = new LinearLayout(context);
         handle.setOrientation(LinearLayout.VERTICAL);
         bigLayout.addView(handle, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout top = new LinearLayout(context);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        handle.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
         appIcon = new ImageView(context);
-        handle.addView(appIcon, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        top.addView(appIcon, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        top.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        ImageView close = closeButton(context);
+        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        closeParams.rightMargin = -dp(10);
+        closeParams.topMargin = -dp(8);
+        top.addView(close, closeParams);
         // The room between the icon and the title: the lyrics, or the picture when there are none.
         lyricsSpace = new View(context);
         handle.addView(lyricsSpace, new LinearLayout.LayoutParams(1, 0, 1f));
@@ -250,9 +270,23 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallPlay.setPadding(dp(16), dp(16), dp(16), dp(16));
         smallPlay.setOnClickListener(v -> player.playPause());
         smallLayout.addView(smallPlay, new LinearLayout.LayoutParams(dp(80), dp(56)));
+        LinearLayout.LayoutParams smallCloseParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        smallCloseParams.leftMargin = dp(4);
+        smallLayout.addView(closeButton(context), smallCloseParams);
 
-        dragAndTap(handle);
-        dragAndTap(smallTexts);
+        // Closed: a round music button (drag to move, tap to open the card).
+        bubble = new ImageView(context);
+        bubbleBackground.setShape(GradientDrawable.OVAL);
+        bubble.setBackground(bubbleBackground);
+        bubble.setImageDrawable(bubbleIcon);
+        int bubblePad = dp(16);
+        bubble.setPadding(bubblePad, bubblePad, bubblePad, bubblePad);
+        bubble.setContentDescription("Open the music card");
+        addView(bubble, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        dragAndTap(handle, this::toggleCompact);
+        dragAndTap(smallTexts, this::toggleCompact);
+        dragAndTap(bubble, () -> setClosed(false));
         applyColors(ArtColors.DEFAULT, false);
         applyCompact();
         addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -417,6 +451,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         progress.setColors(accent, track);
         play.setColors(accent, onAccent);
         smallPlay.setColors(accent, onAccent);
+        bubbleBackground.setColor(accent);
+        bubbleIcon.setColor(onAccent);
     }
 
     // Lyrics: the lyrics YouTube Music's Morphe "Third-party lyrics" has for the song, sent in the session's extras.
@@ -539,9 +575,27 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     // Small / big, moving.
 
+    private void toggleCompact() {
+        compact = !compact;
+        preferences.edit().putBoolean("compact", compact).apply();
+        applyCompact();
+    }
+
+    private void setClosed(boolean close) {
+        closed = close;
+        preferences.edit().putBoolean("closed", closed).apply();
+        applyCompact();
+        appear.snapTo(0.6f);   // a small pop, like the card appearing
+        appear.animateTo(1f);
+    }
+
     private void applyCompact() {
-        big.setVisibility(compact ? GONE : VISIBLE);
-        small.setVisibility(compact ? VISIBLE : GONE);
+        big.setVisibility(!closed && !compact ? VISIBLE : GONE);
+        small.setVisibility(!closed && compact ? VISIBLE : GONE);
+        art0.setVisibility(closed ? GONE : VISIBLE);
+        scrim0.setVisibility(closed ? GONE : VISIBLE);
+        bubble.setVisibility(closed ? VISIBLE : GONE);
+        invalidateOutline();
         ViewGroup.LayoutParams p = getLayoutParams();
         if (p != null) {
             p.width = width();
@@ -550,8 +604,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
     }
 
-    /** 400 dp big, 320 dp small, at most 60% of Maps' screen. */
+    /** 400 dp big, 320 dp small, at most 60% of Maps' screen. Closed: a 64 dp circle. */
     int width() {
+        if (closed) return dp(64);
         int want = dp(compact ? 320 : 400);
         View parent = (View) getParent();
         if (parent != null && parent.getWidth() > 0) want = Math.min(want, (int) (parent.getWidth() * 0.6f));
@@ -560,6 +615,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Big: 440 dp tall with lyrics (380 without), at most 85% of Maps' screen. Small: as tall as its row. */
     int height() {
+        if (closed) return dp(64);
         if (compact) return ViewGroup.LayoutParams.WRAP_CONTENT;
         int want = dp(lyricsOn ? 440 : 380);
         View parent = (View) getParent();
@@ -568,7 +624,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private void dragAndTap(View handle) {
+    private void dragAndTap(View handle, Runnable onTap) {
         final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
         final float[] down = new float[4];
         final boolean[] dragging = new boolean[1];
@@ -590,9 +646,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                     if (dragging[0]) {
                         preferences.edit().putFloat("x", fx).putFloat("y", fy).apply();
                     } else {
-                        compact = !compact;
-                        preferences.edit().putBoolean("compact", compact).apply();
-                        applyCompact();
+                        onTap.run();
                         v.performClick();
                     }
                     return true;
@@ -644,7 +698,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** Small: as tall as its row (the picture behind it must not make the card grow to its own height). */
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        if (compact && MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
+        if (compact && !closed && MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
             small.measure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
             heightSpec = MeasureSpec.makeMeasureSpec(small.getMeasuredHeight(), MeasureSpec.EXACTLY);
         }
@@ -711,6 +765,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         t.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         if (bold) t.setPadding(0, 0, 0, dp(4));
         return t;
+    }
+
+    private ImageView closeButton(Context context) {
+        ImageView b = iconButton(context, new Icon(Icon.CLOSE, TEXT), "Close the music card");
+        b.setPadding(dp(14), dp(14), dp(14), dp(14));
+        b.setOnClickListener(v -> setClosed(true));
+        return b;
     }
 
     private ImageView iconButton(Context context, Icon icon, String description) {

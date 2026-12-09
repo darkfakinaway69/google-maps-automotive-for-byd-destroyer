@@ -2,6 +2,7 @@ package app.mapsvoice.extension.nowplaying;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
@@ -10,10 +11,11 @@ import android.graphics.drawable.Drawable;
 
 /** The card's control icons, drawn as shapes (the extension has no image resources). */
 final class Icon extends Drawable {
-    static final int PLAY = 0, PAUSE = 1, PREVIOUS = 2, NEXT = 3, NOTE = 4;
+    static final int PLAY = 0, PAUSE = 1, PREVIOUS = 2, NEXT = 3, NOTE = 4, CLOSE = 5;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path path = new Path();
+    private final Path path = new Path(), bar = new Path();
+    private final Matrix turn = new Matrix();
     private int kind;
 
     Icon(int kind, int color) {
@@ -56,6 +58,16 @@ final class Icon extends Drawable {
             case NEXT:
                 triangle(x + s * 0.2f, y + s * 0.22f, x + s * 0.2f, y + s * 0.78f, x + s * 0.66f, y + s * 0.5f);
                 path.addRect(x + s * 0.68f, y + s * 0.22f, x + s * 0.8f, y + s * 0.78f, Path.Direction.CW);
+                break;
+            case CLOSE:   // an X: two bars turned 45 degrees
+                for (float angle : new float[]{45f, -45f}) {
+                    bar.reset();
+                    bar.addRoundRect(x + s * 0.16f, y + s * 0.455f, x + s * 0.84f, y + s * 0.545f, s * 0.045f,
+                            s * 0.045f, Path.Direction.CW);
+                    turn.setRotate(angle, b.centerX(), b.centerY());
+                    bar.transform(turn);
+                    path.addPath(bar);
+                }
                 break;
             default:   // NOTE: a music note, for a song without a picture
                 path.addCircle(x + s * 0.36f, y + s * 0.7f, s * 0.13f, Path.Direction.CW);
