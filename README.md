@@ -69,7 +69,7 @@ own: it only lets Maps patched with these patches show the card. For lyrics, als
 
 | Setting | Default | |
 |---|---|---|
-| Card styles | Small, Large | The styles a tap on the card switches between. Untick one to keep the card to the other. At least one stays on. |
+| Card styles | Small and Large | Which of the two styles the card uses: **Small** (title, artist and controls) and **Large** (tall, with lyrics). With both on, a tap on the card switches between them; with only one on, the card stays in that style. |
 | Driving side | Left-hand drive | Left-hand drive: the card is at the right of the map. Right-hand drive: at the left. |
 
 **Patch options** (Maps)
