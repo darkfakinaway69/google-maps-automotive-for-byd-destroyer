@@ -175,7 +175,7 @@ public final class AssistantButton extends ContentProvider {
 
         /**
          * Shows the button centred above the zoom buttons (they give its place), as big as Maps' settings button and
-         * as far from them as the settings button is from the speaker button; or hides it.
+         * twice as far from them as the settings button is from the speaker button; or hides it.
          */
         private void update() {
             if (!installed || !findZoom() || !zoom.isShown() || zoom.getWidth() == 0) {
@@ -184,9 +184,9 @@ public final class AssistantButton extends ContentProvider {
             }
             zoom.getDrawingRect(zoomRect);
             screen.offsetDescendantRectToMyCoords(zoom, zoomRect);
-            // The same circle as Maps' settings button, and the same space as between it and the speaker button.
+            // The same circle as Maps' settings button, and twice the space between it and the speaker button.
             int size = zoomRect.width();
-            int gap = Math.round(size * 0.16f);
+            int gap = Math.round(size * 0.32f);
             float elevation = zoom.getElevation();
             if (settings == null || !settings.isAttachedToWindow()) {
                 settings = find("map_buttons_view_settings_button");
@@ -197,7 +197,7 @@ public final class AssistantButton extends ContentProvider {
                 elevation = elevationOf(settings);
                 if (speaker != null && speaker.isShown() && circle(speaker, belowRect)
                         && belowRect.top > circleRect.bottom) {
-                    gap = belowRect.top - circleRect.bottom;
+                    gap = 2 * (belowRect.top - circleRect.bottom);   // twice Maps' own spacing
                 }
             }
             ViewGroup.LayoutParams p = getLayoutParams();

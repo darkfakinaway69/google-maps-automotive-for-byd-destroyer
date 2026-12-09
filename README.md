@@ -116,8 +116,9 @@ A round **Gemini** button on the map, just above the zoom buttons (+ / -), that 
 [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) (BYD Gemini Destroyer) on its
 assistant screen, like the car's assistant button does.
 
-- It is the same circle as Maps' settings, speaker and compass buttons: same size, shadow, spacing and colour, so it
-  turns dark with Maps' night look and light again by day.
+- It is the same circle as Maps' settings, speaker and compass buttons: same size, shadow and colour, so it turns
+  dark with Maps' night look and light again by day. Its space above the zoom buttons is twice the space between
+  Maps' settings and speaker buttons.
 - It shows the assistant app's own spark image.
 - It only shows while the assistant app is installed (checked each time you come back to Maps).
 
@@ -158,12 +159,14 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 
 - The card shows while a song is playing or paused, and hides when nothing is.
 - **Drag** it up or down from anywhere on it to move it (not the seek bar or the lyrics, which scroll). It stays at
-  the right of the map, 24 dp from the edges, springs into place when you let go, and Maps keeps the place.
-- **Tap** its picture or title to change its style: **large** (the tallest, with more lyrics) → **medium** (a little
-  shorter, a line or two of lyrics) → **small** (title, artist, play/pause, previous and next) → large. All are as
-  wide. In Maps' **Settings → Now playing card** you choose which styles a tap goes through (at least one).
+  the right of the map, 24 dp from the edges and above Maps' Google logo (with the space Maps leaves between its round
+  buttons), springs into place when you let go, and Maps keeps the place. Sideways it gives a little and springs
+  back.
+- **Tap** anywhere on it but its buttons and seek bar to change its style: **large** (tall, with lyrics) ↔
+  **small** (title, artist, play/pause, previous and next). Both are as wide, and the controls stay in the same place
+  while the card changes size. In Maps' **Settings → Now playing card** you can keep it to one style.
 - Long titles and artists scroll sideways instead of being cut off.
-- **Lyrics button** (the lines icon next to the X, medium and large): hides or shows the lyrics on the card (the
+- **Lyrics button** (the lines icon next to the X, large card): hides or shows the lyrics on the card (the
   song's picture shows instead); the card keeps its size. Maps remembers it; dimmed means off. When on, the lyrics
   always show, in smaller text where there is little room.
 - **Other screens**: the card fits itself to Maps' screen. On a narrow screen it takes the whole width; on a very

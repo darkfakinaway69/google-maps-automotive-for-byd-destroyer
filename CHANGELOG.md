@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.12.1
+
+- **Assistant button**: twice as far above the zoom buttons (twice the space between Maps' settings and speaker
+  buttons).
+- **Now playing card**: the medium style is gone: large and small only.
+- **Now playing card**: a tap anywhere on the card (but its buttons and seek bar) changes its style, also on its
+  edges and over the lyrics. A tap on a lyrics line no longer jumps to it.
+- **Now playing card**: going between small and large, the play/pause, previous and next buttons stay in place (the
+  same size in both) while the card changes size around them and the rest cross-fades.
+- **Now playing card** gives a little sideways when dragged and springs back to the right of the map.
+- **Now playing card** stays above Maps' Google logo, with the space Maps leaves between its round buttons. If the
+  logo is removed or renamed, the card just keeps its usual space from the edge.
+
 ## 1.12.0
 
 - New: **Assistant button** (Google Maps Automotive): a round Gemini button above the zoom buttons that opens the

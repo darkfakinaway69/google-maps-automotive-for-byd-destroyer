@@ -9,16 +9,15 @@ import android.view.View;
 import android.widget.Button;
 
 /**
- * Maps' Settings → "Now playing card": which card styles a tap on the card goes through (small, medium, large). At
- * least one stays on. The card listens to the choice, so it changes at once.
+ * Maps' Settings → "Now playing card": which card styles a tap on the card goes through (small, large). At least
+ * one stays on. The card listens to the choice, so it changes at once.
  */
 @SuppressWarnings("unused")
 public final class NowPlayingSettings {
     private static final int THEME = android.R.style.Theme_DeviceDefault_Dialog_Alert;
     private static final String[] LABELS = {
             "Small: title, artist and controls",
-            "Medium: a tall card with a few lines of lyrics",
-            "Large: the tallest card, with more lyrics",
+            "Large: the tall card, with lyrics",
     };
 
     private NowPlayingSettings() {
@@ -34,7 +33,7 @@ public final class NowPlayingSettings {
         try {
             boolean[] on = Styles.enabled(prefs(context));
             StringBuilder text = new StringBuilder("Card styles: ");
-            String[] names = {"small", "medium", "large"};
+            String[] names = {"small", "large"};
             boolean first = true;
             for (int i = 0; i < names.length; i++) {
                 if (!on[i]) continue;
@@ -94,18 +93,18 @@ public final class NowPlayingSettings {
         return null;
     }
 
-    /** The three card styles and which are on (kept in the card's preferences). */
+    /** The card styles and which are on (kept in the card's preferences). */
     static final class Styles {
-        static final int SMALL = 0, MEDIUM = 1, LARGE = 2;
+        static final int SMALL = 0, LARGE = 1;
         static final String KEY = "styles";
-        private static final String[] NAMES = {"small", "medium", "large"};
+        private static final String[] NAMES = {"small", "large"};
 
         private Styles() {
         }
 
         static boolean[] enabled(SharedPreferences preferences) {
-            String saved = preferences.getString(KEY, "small,medium,large");
-            boolean[] on = new boolean[3];
+            String saved = preferences.getString(KEY, "small,large");
+            boolean[] on = new boolean[NAMES.length];
             boolean any = false;
             for (String part : saved.split(",")) {
                 int i = index(part.trim());
@@ -114,7 +113,7 @@ public final class NowPlayingSettings {
                     any = true;
                 }
             }
-            if (!any) on = new boolean[]{true, true, true};
+            if (!any) on = new boolean[]{true, true};
             return on;
         }
 
@@ -129,6 +128,7 @@ public final class NowPlayingSettings {
         }
 
         static int index(String name) {
+            if ("medium".equals(name)) return LARGE;   // medium was removed (1.12.1)
             for (int i = 0; i < NAMES.length; i++) if (NAMES[i].equals(name)) return i;
             return -1;
         }
@@ -137,7 +137,7 @@ public final class NowPlayingSettings {
             return NAMES[style];
         }
 
-        /** [style] if it is on, else the nearest one that is (large → medium → small, then the other way). */
+        /** [style] if it is on, else the other one. */
         static int allowed(int style, boolean[] on) {
             if (on[style]) return style;
             for (int i = style; i >= 0; i--) if (on[i]) return i;
@@ -145,10 +145,10 @@ public final class NowPlayingSettings {
             return LARGE;
         }
 
-        /** The style after [style] for a tap: large → medium → small → large, skipping styles that are off. */
+        /** The style after [style] for a tap: large ↔ small, if the other one is on. */
         static int next(int style, boolean[] on) {
-            for (int step = 1; step <= 3; step++) {
-                int i = ((style - step) % 3 + 3) % 3;
+            for (int step = 1; step <= on.length; step++) {
+                int i = ((style - step) % on.length + on.length) % on.length;
                 if (on[i]) return i;
             }
             return style;
