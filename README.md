@@ -87,7 +87,7 @@ with both patches.
 ### Assistant autoplay
 
 When the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) is asked to play
-something, YouTube Music plays it in the background, with no YouTube Music screen. Select it together with Morphe's
+something, YouTube Music plays it in the background. Select it together with Morphe's
 own YouTube Music patches. Tested with YouTube Music **9.35.54**.
 
 | Option | Default | |
