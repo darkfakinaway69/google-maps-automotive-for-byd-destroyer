@@ -1,13 +1,15 @@
 package app.mapsvoice.extension.nowplaying;
 
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaMetadata;
 import android.media.session.PlaybackState;
@@ -25,50 +27,55 @@ import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.util.Locale;
 
 /**
- * The card Maps shows on top of the map: the song's picture, title and artist, previous / play-pause / next, a seek
- * bar, and a small lyrics bar with the line being sung.
+ * The card Maps shows on top of the map, in the Material 3 Expressive media style: the song's picture fills the card
+ * under a scrim tinted from it; the music app's icon; a small lyrics bar with the line being sung; title and artist;
+ * a wavy progress line (drag to seek); a shape-morphing play/pause button, previous and next.
  * <p>
- * Drag it by its picture or title to move it (the place is kept). Tap the picture or title to make it small (picture,
- * title and play/pause only) or big again. It hides itself while nothing is playing or paused.
+ * Drag it by its picture or title to move it (the place is kept). Tap the picture or title to make it small (title,
+ * artist and play/pause) or big again. It hides itself while nothing is playing or paused.
  */
 @SuppressLint("ViewConstructor")
-final class NowPlayingCard extends LinearLayout implements Player.Listener {
+final class NowPlayingCard extends FrameLayout implements Player.Listener {
     static final String TAG_VIEW = "app.mapsvoice.nowplaying.card";
     private static final String PREFERENCES = "maps_now_playing";
     private static final int TEXT = Color.WHITE;
-    private static final int TEXT_DIM = 0xB3FFFFFF;
-    private static final int ACCENT = 0xFF8AB4F8;
+    private static final int TEXT_DIM = 0xCCFFFFFF;
     private static final long TICK_MS = 250;
+    /** Material 3 extra-large corner. */
+    private static final int CORNER_DP = 28;
 
     private final Player player;
     private final boolean lyricsOn;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final SharedPreferences preferences;
 
-    private final ImageView art;
-    private final TextView title, artist, elapsed, total, lyricsLine;
-    private final ImageView miniPlay, previous, play, next;
-    private final Icon miniPlayIcon, playIcon, noteIcon;
-    private final SeekBar seek;
-    private final View seekRow, controlsRow;
+    private final ImageView art, appIcon;
+    private final GradientDrawable scrim = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[3]);
+    private final View big, small;
+    private final TextView title, artist, smallTitle, smallArtist, elapsed, total, lyricsLine;
+    private final WavyProgress progress;
+    private final MorphButton play, smallPlay;
+    private final ImageView previous, next;
+    private final Icon previousIcon, nextIcon;
 
     private MediaMetadata metadata;
     private PlaybackState state;
+    private Bundle extras;
     private long duration;
-    private boolean seeking;
     private boolean compact;
     private String artKey;
-    private Bundle extras;
+    private String iconPackage;
     private String shownLine;
+    private ArtColors colors = ArtColors.DEFAULT;
+    private ValueAnimator colorAnimator;
 
     /** Where the card is, 0..1 across the room left beside it (-1 = not placed yet: the option's corner). */
-    private float fx = -1, fy = -1;
+    private float fx, fy;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -88,135 +95,126 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
         fy = preferences.getFloat("y", -1);
 
         setTag(TAG_VIEW);
-        setOrientation(VERTICAL);
-        int pad = dp(14);
-        setPadding(pad, pad, pad, pad);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(0xF0202124);
-        background.setCornerRadius(dp(22));
-        setBackground(background);
-        setElevation(dp(10));
+        setClipToOutline(true);
+        setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(CORNER_DP));
+            }
+        });
+        setElevation(dp(8));
         setClickable(true);   // touches on the card don't reach the map
         setVisibility(GONE);
 
-        // Picture, title and artist (drag here to move, tap to make small / big), and play/pause while small.
-        LinearLayout header = new LinearLayout(context);
-        header.setOrientation(HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-
+        // The picture, and a scrim over it (lighter at the top, where the picture shows).
         art = new ImageView(context);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        art.setClipToOutline(true);
-        art.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(10));
-            }
-        });
-        GradientDrawable artBackground = new GradientDrawable();
-        artBackground.setColor(0x33FFFFFF);
-        artBackground.setCornerRadius(dp(10));
-        art.setBackground(artBackground);
-        noteIcon = new Icon(Icon.NOTE, TEXT_DIM);
-        int artPad = dp(10);
-        art.setPadding(artPad, artPad, artPad, artPad);
-        art.setImageDrawable(noteIcon);
-        header.addView(art, new LayoutParams(dp(56), dp(56)));
+        addView(art, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        View scrimView = new View(context);
+        scrimView.setBackground(scrim);
+        addView(scrimView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        LinearLayout texts = new LinearLayout(context);
-        texts.setOrientation(VERTICAL);
-        LayoutParams textsParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-        textsParams.leftMargin = dp(12);
-        textsParams.rightMargin = dp(4);
-        header.addView(texts, textsParams);
-        title = text(context, 17, TEXT, true);
-        artist = text(context, 14, TEXT_DIM, false);
-        texts.addView(title);
-        texts.addView(artist);
+        // Big.
+        LinearLayout bigLayout = new LinearLayout(context);
+        bigLayout.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(20);
+        bigLayout.setPadding(pad, pad, pad, dp(16));
+        addView(bigLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        big = bigLayout;
 
-        miniPlayIcon = new Icon(Icon.PLAY, TEXT);
-        miniPlay = button(context, miniPlayIcon, "Play or pause", dp(48), dp(12));
-        miniPlay.setOnClickListener(v -> player.playPause());
-        header.addView(miniPlay, new LayoutParams(dp(48), dp(48)));
+        // The handle: everything above the progress line (drag to move, tap to make small).
+        LinearLayout handle = new LinearLayout(context);
+        handle.setOrientation(LinearLayout.VERTICAL);
+        bigLayout.addView(handle, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        appIcon = new ImageView(context);
+        handle.addView(appIcon, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        handle.addView(new View(context), new LinearLayout.LayoutParams(1, 0, 1f));
 
-        // Seek bar.
-        LinearLayout seekLayout = new LinearLayout(context);
-        seekLayout.setOrientation(HORIZONTAL);
-        seekLayout.setGravity(Gravity.CENTER_VERTICAL);
-        LayoutParams seekParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        seekParams.topMargin = dp(8);
-        addView(seekLayout, seekParams);
-        seekRow = seekLayout;
+        lyricsLine = text(context, 15, TEXT, false);
+        lyricsLine.setPadding(dp(14), dp(7), dp(14), dp(7));
+        GradientDrawable lyricsBackground = new GradientDrawable();
+        lyricsBackground.setColor(0x2EFFFFFF);
+        lyricsBackground.setCornerRadius(dp(100));
+        lyricsLine.setBackground(lyricsBackground);
+        LinearLayout.LayoutParams lyricsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lyricsParams.bottomMargin = dp(12);
+        handle.addView(lyricsLine, lyricsParams);
+        lyricsLine.setVisibility(lyricsOn ? VISIBLE : GONE);
+
+        title = text(context, 24, TEXT, true);
+        artist = text(context, 16, TEXT_DIM, false);
+        handle.addView(title);
+        handle.addView(artist);
+
+        progress = new WavyProgress(context);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(36));
+        progressParams.topMargin = dp(8);
+        bigLayout.addView(progress, progressParams);
+
+        LinearLayout times = new LinearLayout(context);
+        times.setOrientation(LinearLayout.HORIZONTAL);
+        bigLayout.addView(times, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
         elapsed = text(context, 12, TEXT_DIM, false);
         total = text(context, 12, TEXT_DIM, false);
-        elapsed.setMinWidth(dp(40));
-        total.setMinWidth(dp(40));
         total.setGravity(Gravity.END);
-        seek = new SeekBar(context);
-        seek.setProgressTintList(ColorStateList.valueOf(ACCENT));
-        seek.setProgressBackgroundTintList(ColorStateList.valueOf(0x55FFFFFF));
-        seek.setThumbTintList(ColorStateList.valueOf(TEXT));
-        seek.setPadding(dp(12), dp(10), dp(12), dp(10));
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (fromUser) elapsed.setText(time(progress));
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar bar) {
-                seeking = true;
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar bar) {
-                seeking = false;
-                player.seekTo(bar.getProgress());
-            }
+        times.addView(elapsed, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        times.addView(total, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        progress.setOnSeek((pos, done) -> {
+            elapsed.setText(time(pos));
+            if (done) player.seekTo(pos);
         });
-        seekLayout.addView(elapsed);
-        seekLayout.addView(seek, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        seekLayout.addView(total);
 
-        // Previous, play/pause, next.
+        // Play/pause (a big morphing pill), previous, next.
         LinearLayout controls = new LinearLayout(context);
-        controls.setOrientation(HORIZONTAL);
-        controls.setGravity(Gravity.CENTER);
-        addView(controls, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        controlsRow = controls;
-        previous = button(context, new Icon(Icon.PREVIOUS, TEXT), "Previous", dp(56), dp(14));
-        playIcon = new Icon(Icon.PLAY, 0xFF202124);
-        play = button(context, playIcon, "Play or pause", dp(60), dp(14));
-        GradientDrawable playBackground = new GradientDrawable();
-        playBackground.setShape(GradientDrawable.OVAL);
-        playBackground.setColor(TEXT);
-        play.setBackground(playBackground);
-        next = button(context, new Icon(Icon.NEXT, TEXT), "Next", dp(56), dp(14));
-        previous.setOnClickListener(v -> player.previous());
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(72));
+        controlsParams.topMargin = dp(10);
+        bigLayout.addView(controls, controlsParams);
+        play = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
+        play.setPadding(dp(22), dp(22), dp(22), dp(22));
         play.setOnClickListener(v -> player.playPause());
+        controls.addView(play, new LinearLayout.LayoutParams(dp(128), dp(72)));
+        controls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        previousIcon = new Icon(Icon.PREVIOUS, TEXT);
+        previous = iconButton(context, previousIcon, "Previous");
+        previous.setOnClickListener(v -> player.previous());
+        controls.addView(previous, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        controls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        nextIcon = new Icon(Icon.NEXT, TEXT);
+        next = iconButton(context, nextIcon, "Next");
         next.setOnClickListener(v -> player.next());
-        LayoutParams side = new LayoutParams(dp(56), dp(56));
-        LayoutParams middle = new LayoutParams(dp(60), dp(60));
-        middle.leftMargin = dp(24);
-        middle.rightMargin = dp(24);
-        controls.addView(previous, side);
-        controls.addView(play, middle);
-        controls.addView(next, new LayoutParams(dp(56), dp(56)));
+        controls.addView(next, new LinearLayout.LayoutParams(dp(64), dp(64)));
 
-        // Lyrics bar.
-        lyricsLine = text(context, 15, TEXT, false);
-        lyricsLine.setGravity(Gravity.CENTER);
-        lyricsLine.setPadding(dp(12), dp(7), dp(12), dp(7));
-        GradientDrawable lyricsBackground = new GradientDrawable();
-        lyricsBackground.setColor(0x26FFFFFF);
-        lyricsBackground.setCornerRadius(dp(12));
-        lyricsLine.setBackground(lyricsBackground);
-        LayoutParams lyricsParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        lyricsParams.topMargin = dp(10);
-        addView(lyricsLine, lyricsParams);
+        // Small: title, artist and play/pause.
+        LinearLayout smallLayout = new LinearLayout(context);
+        smallLayout.setOrientation(LinearLayout.HORIZONTAL);
+        smallLayout.setGravity(Gravity.CENTER_VERTICAL);
+        smallLayout.setPadding(dp(20), dp(14), dp(14), dp(14));
+        addView(smallLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        small = smallLayout;
+        LinearLayout smallTexts = new LinearLayout(context);
+        smallTexts.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams smallTextsParams = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        smallTextsParams.rightMargin = dp(12);
+        smallLayout.addView(smallTexts, smallTextsParams);
+        smallTitle = text(context, 18, TEXT, true);
+        smallArtist = text(context, 14, TEXT_DIM, false);
+        smallTexts.addView(smallTitle);
+        smallTexts.addView(smallArtist);
+        smallPlay = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
+        smallPlay.setPadding(dp(16), dp(16), dp(16), dp(16));
+        smallPlay.setOnClickListener(v -> player.playPause());
+        smallLayout.addView(smallPlay, new LinearLayout.LayoutParams(dp(80), dp(56)));
 
-        dragAndTap(header);
+        dragAndTap(handle);
+        dragAndTap(smallTexts);
+        applyColors(ArtColors.DEFAULT, false);
         applyCompact();
         addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol || b - t != ob - ot) place();
@@ -249,20 +247,25 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
             songTitle = realTitle;
             songArtist = realArtist;
         }
+        boolean hasArtist = !TextUtils.isEmpty(songArtist);
         title.setText(songTitle);
-        artist.setText(songArtist == null ? "" : songArtist);
-        artist.setVisibility(TextUtils.isEmpty(songArtist) ? GONE : VISIBLE);
+        smallTitle.setText(songTitle);
+        artist.setText(hasArtist ? songArtist : "");
+        smallArtist.setText(hasArtist ? songArtist : "");
+        artist.setVisibility(hasArtist ? VISIBLE : GONE);
+        smallArtist.setVisibility(hasArtist ? VISIBLE : GONE);
+
         duration = Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
-        seek.setMax((int) Math.min(Integer.MAX_VALUE, duration));
-        seek.setEnabled(duration > 0 && Player.can(s, PlaybackState.ACTION_SEEK_TO));
+        progress.setEnabled(duration > 0 && Player.can(s, PlaybackState.ACTION_SEEK_TO));
         total.setText(duration > 0 ? time(duration) : "");
 
         boolean playing = Player.isPlaying(s);
-        playIcon.setKind(playing ? Icon.PAUSE : Icon.PLAY);
-        miniPlayIcon.setKind(playing ? Icon.PAUSE : Icon.PLAY);
+        play.setPlaying(playing);
+        smallPlay.setPlaying(playing);
         enable(previous, Player.can(s, PlaybackState.ACTION_SKIP_TO_PREVIOUS));
         enable(next, Player.can(s, PlaybackState.ACTION_SKIP_TO_NEXT));
 
+        showAppIcon();
         showArt(m);
         updateTime();
         if (lyricsOn) showLine(songTitle);
@@ -274,13 +277,24 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
         if (metadata == null) return;
         long pos = Player.position(state);
         if (duration > 0) pos = Math.min(pos, duration);
-        if (!seeking) {
-            seek.setProgress((int) Math.min(Integer.MAX_VALUE, pos));
-            elapsed.setText(time(pos));
+        progress.set(pos, duration, Player.isPlaying(state));
+        if (!progress.isDragging()) elapsed.setText(time(pos));
+    }
+
+    private void showAppIcon() {
+        String pkg = player.connectedPackage();
+        if (pkg == null || pkg.equals(iconPackage)) return;
+        iconPackage = pkg;
+        try {
+            Drawable icon = getContext().getPackageManager().getApplicationIcon(pkg);
+            appIcon.setImageDrawable(icon);
+            appIcon.setVisibility(VISIBLE);
+        } catch (Throwable t) {
+            appIcon.setVisibility(INVISIBLE);
         }
     }
 
-    // Picture.
+    // Picture and colours.
 
     private void showArt(MediaMetadata m) {
         final Bitmap bitmap = Art.bitmapOf(m);
@@ -297,26 +311,61 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
             setArt(cached);
             return;
         }
-        setArt(null);
-        if (uri == null) return;
+        if (uri == null) {
+            setArt(null);
+            return;
+        }
         final Context app = getContext().getApplicationContext();
         NowPlaying.background(() -> {
             Bitmap loaded = Art.load(app, uri);
+            ArtColors c = ArtColors.of(loaded);
             main.post(() -> {
-                if (loaded != null && uri.equals(artKey)) setArt(loaded);
+                if (uri.equals(artKey)) setArt(loaded, c);
             });
         });
     }
 
     private void setArt(Bitmap bitmap) {
-        if (bitmap == null) {
-            int p = dp(10);
-            art.setPadding(p, p, p, p);
-            art.setImageDrawable(noteIcon);
-        } else {
-            art.setPadding(0, 0, 0, 0);
-            art.setImageBitmap(bitmap);
+        setArt(bitmap, ArtColors.of(bitmap));
+    }
+
+    private void setArt(Bitmap bitmap, ArtColors c) {
+        art.setImageBitmap(bitmap);
+        if (bitmap != null) {
+            art.setAlpha(0f);
+            art.animate().alpha(1f).setDuration(350).start();
         }
+        applyColors(c, true);
+    }
+
+    /** Scrim, wave and play button in the picture's colours (animated from the last ones). */
+    private void applyColors(ArtColors to, boolean animate) {
+        final ArtColors from = colors;
+        colors = to;
+        if (colorAnimator != null) colorAnimator.cancel();
+        if (!animate) {
+            paint(to.accent, to.onAccent, to.scrim, to.track);
+            return;
+        }
+        final ArgbEvaluator mix = new ArgbEvaluator();
+        colorAnimator = ValueAnimator.ofFloat(0f, 1f);
+        colorAnimator.setDuration(400);
+        colorAnimator.addUpdateListener(a -> {
+            float f = (float) a.getAnimatedValue();
+            paint((int) mix.evaluate(f, from.accent, to.accent), (int) mix.evaluate(f, from.onAccent, to.onAccent),
+                    (int) mix.evaluate(f, from.scrim, to.scrim), (int) mix.evaluate(f, from.track, to.track));
+        });
+        colorAnimator.start();
+    }
+
+    private void paint(int accent, int onAccent, int scrimColor, int track) {
+        // Lighter at the top so the picture shows; dark enough at the bottom for white text (4.5:1 or more).
+        scrim.setColors(new int[]{withAlpha(scrimColor, 0x59), withAlpha(scrimColor, 0xB3),
+                withAlpha(scrimColor, 0xF0)});
+        setBackgroundColor(scrimColor);
+        progress.setColors(accent, track);
+        play.setColors(accent, onAccent);
+        smallPlay.setColors(accent, onAccent);
     }
 
     // Lyrics: the line YouTube Music's Morphe "Third-party lyrics" is showing, sent in the session's extras.
@@ -350,8 +399,10 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
         lyricsLine.setTextColor(color);
         lyricsLine.setText(line);
         if (!first) {
-            lyricsLine.setAlpha(0.2f);
-            lyricsLine.animate().alpha(1f).setDuration(220).start();
+            lyricsLine.setAlpha(0f);
+            lyricsLine.setTranslationY(dp(6));
+            lyricsLine.animate().alpha(1f).translationY(0f).setDuration(260)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f)).start();
         }
     }
 
@@ -366,23 +417,30 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
     // Small / big, moving.
 
     private void applyCompact() {
-        int v = compact ? GONE : VISIBLE;
-        seekRow.setVisibility(v);
-        controlsRow.setVisibility(v);
-        lyricsLine.setVisibility(compact || !lyricsOn ? GONE : VISIBLE);
-        miniPlay.setVisibility(compact ? VISIBLE : GONE);
+        big.setVisibility(compact ? GONE : VISIBLE);
+        small.setVisibility(compact ? VISIBLE : GONE);
         ViewGroup.LayoutParams p = getLayoutParams();
         if (p != null) {
             p.width = width();
+            p.height = height();
             setLayoutParams(p);
         }
     }
 
-    /** The card's width: 380 dp big, 300 dp small, at most 60% of Maps' screen. */
+    /** 400 dp big, 320 dp small, at most 60% of Maps' screen. */
     int width() {
-        int want = dp(compact ? 300 : 380);
+        int want = dp(compact ? 320 : 400);
         View parent = (View) getParent();
         if (parent != null && parent.getWidth() > 0) want = Math.min(want, (int) (parent.getWidth() * 0.6f));
+        return want;
+    }
+
+    /** Big: 380 dp tall, at most 85% of Maps' screen. Small: as tall as its row. */
+    int height() {
+        if (compact) return ViewGroup.LayoutParams.WRAP_CONTENT;
+        int want = dp(380);
+        View parent = (View) getParent();
+        if (parent != null && parent.getHeight() > 0) want = Math.min(want, (int) (parent.getHeight() * 0.85f));
         return want;
     }
 
@@ -434,6 +492,12 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
 
     /** Puts the card at its place, inside Maps' screen. Called again when Maps' screen or the card changes size. */
     void place() {
+        ViewGroup.LayoutParams p = getLayoutParams();
+        if (p != null && (p.width != width() || p.height != height())) {
+            p.width = width();
+            p.height = height();
+            setLayoutParams(p);
+        }
         int[] room = room();
         if (room == null) return;
         if (fx < 0 || fy < 0) {
@@ -444,11 +508,6 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
         int m = dp(16);
         setTranslationX(m + fx * Math.max(0, room[0]));
         setTranslationY(m + fy * Math.max(0, room[1]));
-        ViewGroup.LayoutParams p = getLayoutParams();
-        if (p != null && p.width != width()) {
-            p.width = width();
-            setLayoutParams(p);
-        }
     }
 
     /** The free space beside the card (width, height), margins left out. */
@@ -476,8 +535,7 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
 
     /** The card sits at the top left of Maps' screen and is moved to its place with translation. */
     static FrameLayout.LayoutParams layoutParams(NowPlayingCard card) {
-        return new FrameLayout.LayoutParams(card.width(), FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.LEFT);
+        return new FrameLayout.LayoutParams(card.width(), card.height(), Gravity.TOP | Gravity.LEFT);
     }
 
     // Helpers.
@@ -490,9 +548,13 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
         return null;
     }
 
+    private static int withAlpha(int color, int alpha) {
+        return (color & 0x00FFFFFF) | (alpha << 24);
+    }
+
     private static void enable(View v, boolean on) {
         v.setEnabled(on);
-        v.setAlpha(on ? 1f : 0.35f);
+        v.setAlpha(on ? 1f : 0.38f);   // Material's disabled content opacity
     }
 
     private static float clamp(float f) {
@@ -511,14 +573,17 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
         t.setTextColor(color);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
-        if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setIncludeFontPadding(false);
+        t.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+        if (bold) t.setPadding(0, 0, 0, dp(4));
         return t;
     }
 
-    private ImageView button(Context context, Icon icon, String description, int size, int padding) {
+    private ImageView iconButton(Context context, Icon icon, String description) {
         ImageView b = new ImageView(context);
         b.setImageDrawable(icon);
-        b.setPadding(padding, padding, padding, padding);
+        int p = dp(18);
+        b.setPadding(p, p, p, p);
         b.setContentDescription(description);
         b.setClickable(true);
         b.setFocusable(true);
@@ -526,8 +591,6 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
         if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)) {
             b.setBackgroundResource(ripple.resourceId);
         }
-        b.setMinimumWidth(size);
-        b.setMinimumHeight(size);
         return b;
     }
 

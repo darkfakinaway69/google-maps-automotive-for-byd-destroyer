@@ -22,6 +22,11 @@ final class Icon extends Drawable {
         paint.setStyle(Paint.Style.FILL);
     }
 
+    void setColor(int color) {
+        paint.setColor(color);
+        invalidateSelf();
+    }
+
     void setKind(int kind) {
         if (this.kind == kind) return;
         this.kind = kind;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0
+
+- **Now playing card**: new Material 3 Expressive look, and a taller big card. The song's picture fills the card,
+  with colours taken from it; the music app's icon; a wavy progress line that moves while the song plays; a big
+  play/pause button that changes shape (rounded square while playing, pill while paused), previous and next.
+
 ## 1.10.0
 
 - New: **Now playing card** for Google Maps Automotive and YouTube Music. Maps shows a card with the song YouTube

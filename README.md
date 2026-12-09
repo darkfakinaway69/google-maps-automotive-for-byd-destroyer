@@ -111,11 +111,14 @@ example when the assistant opens Maps) finds no Home, and Maps searches for plac
 
 ### Now playing card
 
-Google Maps shows a card on the map with the song YouTube Music is playing:
+Google Maps shows a card on the map with the song YouTube Music is playing, in the Material 3 Expressive media
+style:
 
-- the song's picture, title and artist,
-- **previous**, **play/pause** and **next**,
-- a **seek bar** (drag it to jump in the song),
+- the song's picture filling the card, with colours taken from it, and the music app's icon,
+- the title and artist,
+- a **wavy progress line** that moves while the song plays (drag it to jump in the song),
+- a big **play/pause** button that changes shape (rounded square while playing, pill while paused), **previous**
+  and **next**,
 - a small **lyrics bar** with the line being sung, from Morphe's **Third-party lyrics** patch in YouTube Music.
 
 Select **Now playing card** for **both apps**: when patching Maps (it adds the card) and when patching YouTube Music
@@ -128,7 +131,7 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 
 - The card shows while a song is playing or paused, and hides when nothing is.
 - **Drag** it by its picture or title to move it; Maps keeps the place.
-- **Tap** its picture or title to make it small (picture, title and play/pause) or big again.
+- **Tap** its picture or title to make it small (title, artist and play/pause) or big again.
 
 **Patch options** (Maps)
 

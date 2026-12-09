@@ -48,6 +48,8 @@ final class Player {
     private PlaybackState state;
     private Bundle extras;
     private boolean wanted;
+    /** The music app connected to (for its icon on the card). */
+    private String connectedPackage;
     private final Runnable retry = this::connect;
 
     private final MediaController.Callback callback = new MediaController.Callback() {
@@ -126,7 +128,8 @@ final class Player {
                         metadata = controller.getMetadata();
                         state = controller.getPlaybackState();
                         extras = controller.getExtras();
-                        Log.i(NowPlaying.TAG, "connected to " + service.getPackageName());
+                        connectedPackage = service.getPackageName();
+                        Log.i(NowPlaying.TAG, "connected to " + connectedPackage);
                         notifyListeners();
                     } catch (Throwable t) {
                         Log.w(NowPlaying.TAG, "no media controller", t);
@@ -223,6 +226,10 @@ final class Player {
             Log.w(NowPlaying.TAG, "could not look for the music app", t);
             return null;
         }
+    }
+
+    String connectedPackage() {
+        return connectedPackage;
     }
 
     // Controls.
