@@ -1,6 +1,5 @@
 package app.mapsvoice.extension.nowplaying;
 
-import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -11,7 +10,6 @@ import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.animation.DecelerateInterpolator;
 
 /**
  * Material 3 Expressive wavy progress: the played part is a moving wave while the song plays (flat when paused or
@@ -33,7 +31,11 @@ final class WavyProgress extends View {
     private float amplitude;
     private float phase;
     private long lastFrame;
-    private ValueAnimator amplitudeAnimator;
+    /** The wave grows and flattens on a spring (no bounce: it is an effect, not a movement). */
+    private final Spring amplitudeSpring = new Spring(Spring.EFFECTS_SLOW, 0.01f, a -> {
+        amplitude = Math.max(0f, a);
+        invalidate();
+    });
     private OnSeek onSeek;
 
     WavyProgress(Context context) {
@@ -79,16 +81,7 @@ final class WavyProgress extends View {
     }
 
     private void animateAmplitude() {
-        float target = playing && !dragging ? amplitudeMax : 0f;
-        if (amplitudeAnimator != null) amplitudeAnimator.cancel();
-        amplitudeAnimator = ValueAnimator.ofFloat(amplitude, target);
-        amplitudeAnimator.setDuration(450);
-        amplitudeAnimator.setInterpolator(new DecelerateInterpolator(1.6f));
-        amplitudeAnimator.addUpdateListener(a -> {
-            amplitude = (float) a.getAnimatedValue();
-            invalidate();
-        });
-        amplitudeAnimator.start();
+        amplitudeSpring.animateTo(playing && !dragging ? amplitudeMax : 0f);
     }
 
     @Override

@@ -1,7 +1,6 @@
 package app.mapsvoice.extension.nowplaying;
 
 import android.animation.ArgbEvaluator;
-import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -71,8 +70,20 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private String artKey;
     private String iconPackage;
     private String shownLine;
-    private ArtColors colors = ArtColors.DEFAULT;
-    private ValueAnimator colorAnimator;
+    private ArtColors colors = ArtColors.DEFAULT, colorsFrom = ArtColors.DEFAULT;
+    private final ArgbEvaluator mix = new ArgbEvaluator();
+
+    // Spring motion (Material 3 Expressive): spatial springs bounce a little, effect springs don't.
+    /** 0..1 from the last song's colours to this one's. */
+    private final Spring colorSpring = new Spring(Spring.EFFECTS_SLOW, 0.002f, this::mixColors);
+    private final Spring artAlpha;
+    private Spring lyricRise, lyricAlpha;
+    /** The card growing in when a song starts. */
+    private final Spring appear = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, v -> {
+        setScaleX(0.9f + 0.1f * v);
+        setScaleY(0.9f + 0.1f * v);
+        setAlpha(clamp(v));
+    });
 
     /** Where the card is, 0..1 across the room left beside it (-1 = not placed yet: the option's corner). */
     private float fx, fy;
@@ -110,6 +121,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         art = new ImageView(context);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         addView(art, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        artAlpha = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, a -> art.setAlpha(clamp(a)));
         View scrimView = new View(context);
         scrimView.setBackground(scrim);
         addView(scrimView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -141,6 +153,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsParams.bottomMargin = dp(12);
         handle.addView(lyricsLine, lyricsParams);
         lyricsLine.setVisibility(lyricsOn ? VISIBLE : GONE);
+        lyricRise = new Spring(Spring.SPATIAL_DEFAULT, 0.3f, y -> lyricsLine.setTranslationY(y));
+        lyricAlpha = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, a -> lyricsLine.setAlpha(clamp(a)));
 
         title = text(context, 24, TEXT, true);
         artist = text(context, 16, TEXT_DIM, false);
@@ -232,7 +246,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         int st = s == null ? PlaybackState.STATE_NONE : s.getState();
         boolean show = !TextUtils.isEmpty(songTitle) && st != PlaybackState.STATE_NONE
                 && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_ERROR;
+        boolean appearing = show && getVisibility() != VISIBLE;
         setVisibility(show ? VISIBLE : GONE);
+        if (appearing) {
+            appear.snapTo(0f);
+            appear.animateTo(1f);
+        }
         if (!show) {
             main.removeCallbacks(tick);
             return;
@@ -332,30 +351,37 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void setArt(Bitmap bitmap, ArtColors c) {
         art.setImageBitmap(bitmap);
         if (bitmap != null) {
-            art.setAlpha(0f);
-            art.animate().alpha(1f).setDuration(350).start();
+            artAlpha.snapTo(0f);
+            artAlpha.animateTo(1f);
         }
         applyColors(c, true);
     }
 
-    /** Scrim, wave and play button in the picture's colours (animated from the last ones). */
+    /** Scrim, wave and play button in the picture's colours (springing from the last ones). */
     private void applyColors(ArtColors to, boolean animate) {
-        final ArtColors from = colors;
-        colors = to;
-        if (colorAnimator != null) colorAnimator.cancel();
         if (!animate) {
-            paint(to.accent, to.onAccent, to.scrim, to.track);
+            colorsFrom = colors = to;
+            colorSpring.snapTo(1f);
             return;
         }
-        final ArgbEvaluator mix = new ArgbEvaluator();
-        colorAnimator = ValueAnimator.ofFloat(0f, 1f);
-        colorAnimator.setDuration(400);
-        colorAnimator.addUpdateListener(a -> {
-            float f = (float) a.getAnimatedValue();
-            paint((int) mix.evaluate(f, from.accent, to.accent), (int) mix.evaluate(f, from.onAccent, to.onAccent),
-                    (int) mix.evaluate(f, from.scrim, to.scrim), (int) mix.evaluate(f, from.track, to.track));
-        });
-        colorAnimator.start();
+        // Start from the colours on screen now, even if the last change hasn't finished.
+        colorsFrom = blend(colorsFrom, colors, clamp(colorSpring.value()));
+        colors = to;
+        colorSpring.snapTo(0f);
+        colorSpring.animateTo(1f);
+    }
+
+    private void mixColors(float f) {
+        f = clamp(f);
+        paint((int) mix.evaluate(f, colorsFrom.accent, colors.accent),
+                (int) mix.evaluate(f, colorsFrom.onAccent, colors.onAccent),
+                (int) mix.evaluate(f, colorsFrom.scrim, colors.scrim),
+                (int) mix.evaluate(f, colorsFrom.track, colors.track));
+    }
+
+    private ArtColors blend(ArtColors a, ArtColors b, float f) {
+        return ArtColors.mixed((int) mix.evaluate(f, a.accent, b.accent), (int) mix.evaluate(f, a.onAccent, b.onAccent),
+                (int) mix.evaluate(f, a.scrim, b.scrim), (int) mix.evaluate(f, a.track, b.track));
     }
 
     private void paint(int accent, int onAccent, int scrimColor, int track) {
@@ -399,10 +425,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsLine.setTextColor(color);
         lyricsLine.setText(line);
         if (!first) {
-            lyricsLine.setAlpha(0f);
-            lyricsLine.setTranslationY(dp(6));
-            lyricsLine.animate().alpha(1f).translationY(0f).setDuration(260)
-                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f)).start();
+            // The new line rises into place.
+            lyricRise.snapTo(dp(10));
+            lyricRise.animateTo(0f);
+            lyricAlpha.snapTo(0f);
+            lyricAlpha.animateTo(1f);
         }
     }
 
@@ -530,6 +557,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     protected void onDetachedFromWindow() {
         player.removeListener(this);
         main.removeCallbacks(tick);
+        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lyricRise, lyricAlpha}) spring.stop();
         super.onDetachedFromWindow();
     }
 

@@ -1,25 +1,27 @@
 package app.mapsvoice.extension.nowplaying;
 
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
-import android.view.animation.OvershootInterpolator;
 import android.widget.ImageView;
 
 /**
- * Material 3 Expressive play/pause button: its shape morphs with a springy overshoot. Playing (pause icon): a
- * rounded square; paused (play icon): a full pill; pressed: squeezed to tighter corners.
+ * Material 3 Expressive play/pause button: its shape morphs on a spring. Playing (pause icon): a rounded square;
+ * paused (play icon): a full pill; pressed: squeezed to tighter corners and a little smaller (fast spring).
  */
 final class MorphButton extends ImageView {
     private final GradientDrawable shape = new GradientDrawable();
     private final RippleDrawable ripple;
     private final Icon icon;
     private boolean round = true;
-    private float radius = -1;
-    private ValueAnimator animator;
+    private boolean sized;
+    private final Spring radius = new Spring(Spring.SPATIAL_DEFAULT, 0.5f, r -> shape.setCornerRadius(Math.max(0, r)));
+    private final Spring scale = new Spring(Spring.SPATIAL_FAST, 0.001f, s -> {
+        setScaleX(s);
+        setScaleY(s);
+    });
 
     MorphButton(Context context, Icon icon) {
         super(context);
@@ -31,6 +33,7 @@ final class MorphButton extends ImageView {
         setScaleType(ScaleType.CENTER_INSIDE);
         setClickable(true);
         setFocusable(true);
+        scale.snapTo(1f);
     }
 
     void setColors(int container, int content) {
@@ -42,7 +45,7 @@ final class MorphButton extends ImageView {
     void setPlaying(boolean playing) {
         icon.setKind(playing ? Icon.PAUSE : Icon.PLAY);
         setContentDescription(playing ? "Pause" : "Play");
-        if (round == !playing && radius >= 0) return;
+        if (round == !playing && sized) return;
         round = !playing;
         morph();
     }
@@ -51,7 +54,10 @@ final class MorphButton extends ImageView {
     public void setPressed(boolean pressed) {
         boolean changed = pressed != isPressed();
         super.setPressed(pressed);
-        if (changed) morph();
+        if (changed) {
+            morph();
+            scale.animateTo(pressed ? 0.94f : 1f, Spring.SPATIAL_FAST);
+        }
     }
 
     private float target() {
@@ -60,28 +66,18 @@ final class MorphButton extends ImageView {
     }
 
     private void morph() {
-        float to = target();
-        if (getHeight() == 0 || radius < 0) {
-            radius = to;
-            shape.setCornerRadius(Math.max(0, to));
+        if (!sized) {
+            radius.snapTo(target());
             return;
         }
-        if (animator != null) animator.cancel();
-        animator = ValueAnimator.ofFloat(radius, to);
-        animator.setDuration(isPressed() ? 120 : 420);
-        animator.setInterpolator(new OvershootInterpolator(1.6f));
-        animator.addUpdateListener(a -> {
-            radius = Math.max(0, (float) a.getAnimatedValue());
-            shape.setCornerRadius(radius);
-        });
-        animator.start();
+        radius.animateTo(target(), isPressed() ? Spring.SPATIAL_FAST : Spring.SPATIAL_DEFAULT);
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        radius = target();
-        shape.setCornerRadius(radius);
+        sized = h > 0;
+        radius.snapTo(target());
     }
 
     private float dp(float v) {

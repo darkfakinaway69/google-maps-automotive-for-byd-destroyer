@@ -5,6 +5,9 @@
 - **Now playing card**: new Material 3 Expressive look, and a taller big card. The song's picture fills the card,
   with colours taken from it; the music app's icon; a wavy progress line that moves while the song plays; a big
   play/pause button that changes shape (rounded square while playing, pill while paused), previous and next.
+- Spring motion, as in Material 3 Expressive: the play button's shape change and press, the wave starting and
+  stopping, the lyric line rising in, the colour change between songs and the card appearing all move on physics
+  springs (Material's spring values), and keep their speed when interrupted.
 
 ## 1.10.0
 

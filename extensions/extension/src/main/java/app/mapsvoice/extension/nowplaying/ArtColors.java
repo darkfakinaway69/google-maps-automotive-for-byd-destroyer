@@ -21,6 +21,18 @@ final class ArtColors {
         track = Color.HSVToColor(0x66, new float[]{hue, 0.15f, 0.95f});
     }
 
+    private ArtColors(int accent, int onAccent, int scrim, int track) {
+        this.accent = accent;
+        this.onAccent = onAccent;
+        this.scrim = scrim;
+        this.track = track;
+    }
+
+    /** Colours part-way between two sets (a colour change interrupted by the next song). */
+    static ArtColors mixed(int accent, int onAccent, int scrim, int track) {
+        return new ArtColors(accent, onAccent, scrim, track);
+    }
+
     static final ArtColors DEFAULT = new ArtColors(DEFAULT_HUE);
 
     static ArtColors of(Bitmap bitmap) {
