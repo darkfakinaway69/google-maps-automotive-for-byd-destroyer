@@ -135,11 +135,17 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 **Using it**
 
 - The card shows while a song is playing or paused, and hides when nothing is.
-- **Drag** it from anywhere on it to move it (not the seek bar; up and down on the lyrics scrolls them). It stays in
-  about the right half of the map, springs into place when you let go, and Maps keeps the place.
-- **Tap** its picture or title to make it small (title, artist, play/pause, previous and next) or big again. Both
-  are as wide.
+- **Drag** it up or down from anywhere on it to move it (not the seek bar or the lyrics, which scroll). It stays at
+  the right of the map, 24 dp from the edges, springs into place when you let go, and Maps keeps the place.
+- **Tap** its picture or title to change its style: **large** (the tallest, with more lyrics) → **medium** (a little
+  shorter, a line or two of lyrics) → **small** (title, artist, play/pause, previous and next) → large. All are as
+  wide. In Maps' **Settings → Now playing card** you choose which styles a tap goes through (at least one).
 - Long titles and artists scroll sideways instead of being cut off.
+- **Lyrics button** (the lines icon next to the X, medium and large): hides or shows the lyrics on the card (the
+  song's picture shows instead); the card keeps its size. Maps remembers it; dimmed means off. When on, the lyrics
+  always show, in smaller text where there is little room.
+- **Other screens**: the card fits itself to Maps' screen. On a narrow screen it takes the whole width; on a very
+  short screen it uses the small style.
 - **Close** it with its **X**: it becomes a round button with YouTube Music's icon on the map (drag it to move it). **Tap** the button
   to open the card again. Maps remembers whether it is closed.
 
@@ -147,8 +153,8 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 
 | Option | Default | |
 |---|---|---|
-| Lyrics | on | Off: no lyrics on the card. |
-| Card position | Top right | Where the card starts: top right, top left, bottom right or bottom left (left: the left of its area, the right half of the map). |
+| Lyrics | on | Off: no lyrics on the card and no lyrics button. On: the card's lyrics button can still hide them. |
+| Card position | Top | Where the card starts at the right of the map: top or bottom. |
 | Music app | empty | Empty: YouTube Music (a renamed, patched one first). Or the package name of another music app whose player accepts Maps. |
 
 **How it works**

@@ -46,7 +46,7 @@ import java.util.Objects;
 @SuppressLint("ViewConstructor")
 final class NowPlayingCard extends FrameLayout implements Player.Listener {
     static final String TAG_VIEW = "app.mapsvoice.nowplaying.card";
-    private static final String PREFERENCES = "maps_now_playing";
+    static final String PREFERENCES = "maps_now_playing";
     private static final int TEXT = Color.WHITE;
     private static final int TEXT_DIM = 0xCCFFFFFF;
     /** Lyrics lines not being sung. */
@@ -54,6 +54,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private static final long TICK_MS = 250;
     /** Material 3 extra-large corner. */
     private static final int CORNER_DP = 28;
+    /** The same space inside the card on all four sides, big or small (to what you see of each button). */
+    private static final int PAD_DP = 24;
+    /** How far inside their touch areas the X and next icons are drawn (pulled out by this much to line up). */
+    private static final int CLOSE_INSET_DP = 17, NEXT_INSET_DP = 23;
+    /** Space between the card and the edges of Maps' screen. */
+    private static final int EDGE_DP = 24;
 
     private final Player player;
     private final boolean lyricsOn;
@@ -79,7 +85,19 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private PlaybackState state;
     private Bundle extras;
     private long duration;
-    private boolean compact, closed;
+    private boolean closed;
+    /** Small, medium or large (NowPlayingSettings.Styles); a tap goes to the next one that is on in Maps' Settings. */
+    private int style;
+    private final SharedPreferences.OnSharedPreferenceChangeListener stylesChanged = (prefs, key) -> {
+        if (!NowPlayingSettings.Styles.KEY.equals(key)) return;
+        int allowed = NowPlayingSettings.Styles.allowed(style, enabledStyles());
+        if (allowed != style) setStyle(allowed);
+    };
+    /** Lyrics turned off with the card's lyrics button (kept). */
+    private boolean lyricsHidden;
+    /** The small layout is showing (chosen, or the screen is too short for the big one). */
+    private boolean shownCompact;
+    private ImageView lyricsButton;
     private String artKey;
     private String iconPackage;
     private String lyricsId;
@@ -116,7 +134,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final Spring posY = new Spring(Spring.SPATIAL_DEFAULT, 0.5f, this::setTranslationY);
     /** 0..1 from the size before a morph (small / big / closed) to the new one. */
     private float sizeFromW = -1, sizeFromH = -1, sizeT = 1f;
-    private final Spring sizeSpring = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, t -> {
+    /** Critically damped: no overshoot, so the card never gets smaller than its new contents (nothing is cut off). */
+    private static final float[] MORPH = {1f, 380f};
+    private final Spring sizeSpring = new Spring(MORPH, 0.001f, t -> {
         sizeT = t;
         if (!sizeSpringRunning()) sizeFromW = sizeFromH = -1;   // at rest: the plain size again
         place();
@@ -157,7 +177,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         this.lyricsOn = NowPlaying.lyricsEnabled();
         this.preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
         this.slop = ViewConfiguration.get(context).getScaledTouchSlop();
-        compact = preferences.getBoolean("compact", false);
+        // Before styles there was only big / small ("compact").
+        int saved = NowPlayingSettings.Styles.index(preferences.getString("style", ""));
+        if (saved < 0) {
+            saved = preferences.getBoolean("compact", false) ? NowPlayingSettings.Styles.SMALL
+                    : NowPlayingSettings.Styles.LARGE;
+        }
+        style = NowPlayingSettings.Styles.allowed(saved, NowPlayingSettings.Styles.enabled(preferences));
+        lyricsHidden = preferences.getBoolean("lyrics_hidden", false);
         closed = preferences.getBoolean("closed", false);
         fx = preferences.getFloat("x", -1);
         fy = preferences.getFloat("y", -1);
@@ -191,8 +218,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // Big.
         LinearLayout bigLayout = new LinearLayout(context);
         bigLayout.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
-        bigLayout.setPadding(pad, pad, pad, dp(16));
+        int pad = dp(PAD_DP);
+        bigLayout.setPadding(pad, pad, pad, pad);
         addView(bigLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         big = bigLayout;
 
@@ -202,16 +229,26 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         bigLayout.addView(handle, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout top = new LinearLayout(context);
         top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setGravity(Gravity.TOP);
         handle.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         appIcon = new ImageView(context);
         top.addView(appIcon, new LinearLayout.LayoutParams(dp(32), dp(32)));
         top.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        if (lyricsOn) {
+            lyricsButton = iconButton(context, new Icon(Icon.LYRICS, TEXT), "Lyrics on or off");
+            lyricsButton.setPadding(dp(14), dp(14), dp(14), dp(14));
+            lyricsButton.setOnClickListener(v -> toggleLyrics());
+            LinearLayout.LayoutParams lyricsButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+            lyricsButtonParams.topMargin = -dp(CLOSE_INSET_DP);
+            lyricsButtonParams.rightMargin = dp(4);
+            top.addView(lyricsButton, lyricsButtonParams);
+            showLyricsButton();
+        }
         ImageView close = closeButton(context);
         LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        closeParams.rightMargin = -dp(10);
-        closeParams.topMargin = -dp(8);
+        closeParams.rightMargin = -dp(CLOSE_INSET_DP);
+        closeParams.topMargin = -dp(CLOSE_INSET_DP);
         top.addView(close, closeParams);
         // The room between the icon and the title: the lyrics, or the picture when there are none.
         lyricsSpace = new View(context);
@@ -247,6 +284,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         });
         lyricsScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (b - t != ob - ot) {
+                scaleLyrics(b - t);
                 padLyrics();
                 if (litLine >= 0) lyricsScroll.post(() -> follow(false));
             }
@@ -298,18 +336,20 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         nextIcon = new Icon(Icon.NEXT, TEXT);
         next = iconButton(context, nextIcon, "Next");
         next.setOnClickListener(v -> player.next());
-        controls.addView(next, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        LinearLayout.LayoutParams nextParams = new LinearLayout.LayoutParams(dp(64), dp(64));
+        nextParams.rightMargin = -dp(NEXT_INSET_DP);
+        controls.addView(next, nextParams);
 
         // Small: title, artist and play/pause.
         LinearLayout smallLayout = new LinearLayout(context);
         smallLayout.setOrientation(LinearLayout.HORIZONTAL);
         smallLayout.setOrientation(LinearLayout.VERTICAL);
-        smallLayout.setPadding(dp(20), dp(12), dp(10), dp(14));
+        smallLayout.setPadding(pad, pad, pad, pad);
         addView(smallLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         small = smallLayout;
         LinearLayout smallTop = new LinearLayout(context);
         smallTop.setOrientation(LinearLayout.HORIZONTAL);
-        smallTop.setGravity(Gravity.CENTER_VERTICAL);
+        smallTop.setGravity(Gravity.TOP);
         smallLayout.addView(smallTop, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         LinearLayout smallTexts = new LinearLayout(context);
@@ -322,15 +362,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallArtist = scrolling(context, 15, TEXT_DIM, false);
         smallTexts.addView(smallTitle);
         smallTexts.addView(smallArtist);
-        smallTop.addView(closeButton(context), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        LinearLayout.LayoutParams smallCloseParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        smallCloseParams.rightMargin = -dp(CLOSE_INSET_DP);
+        smallCloseParams.topMargin = -dp(CLOSE_INSET_DP);
+        smallTop.addView(closeButton(context), smallCloseParams);
 
         LinearLayout smallControls = new LinearLayout(context);
         smallControls.setOrientation(LinearLayout.HORIZONTAL);
         smallControls.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams smallControlsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(60));
-        smallControlsParams.topMargin = dp(8);
-        smallControlsParams.rightMargin = dp(10);
+        smallControlsParams.topMargin = dp(12);
         smallLayout.addView(smallControls, smallControlsParams);
         smallPlay = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
         smallPlay.setPadding(dp(18), dp(18), dp(18), dp(18));
@@ -343,7 +385,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
         smallNext = iconButton(context, new Icon(Icon.NEXT, TEXT), "Next");
         smallNext.setOnClickListener(v -> player.next());
-        smallControls.addView(smallNext, new LinearLayout.LayoutParams(dp(60), dp(60)));
+        LinearLayout.LayoutParams smallNextParams = new LinearLayout.LayoutParams(dp(60), dp(60));
+        smallNextParams.rightMargin = -dp(NEXT_INSET_DP);
+        smallControls.addView(smallNext, smallNextParams);
 
         // Closed: a round music button (drag to move, tap to open the card).
         bubble = new ImageView(context);
@@ -357,8 +401,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         addView(bubble, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         // Taps (drags anywhere on the card move it: onInterceptTouchEvent).
-        handle.setOnClickListener(v -> toggleCompact());
-        smallTexts.setOnClickListener(v -> toggleCompact());
+        handle.setOnClickListener(v -> nextStyle());
+        smallTexts.setOnClickListener(v -> nextStyle());
         bubble.setOnClickListener(v -> setClosed(false));
         applyColors(ArtColors.DEFAULT, false);
         applyCompact();
@@ -421,7 +465,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         showAppIcon();
         showArt(m);
         updateTime();
-        if (lyricsOn) showLyrics();
+        showLyrics();
         main.removeCallbacks(tick);
         if (playing) main.postDelayed(tick, TICK_MS);
     }
@@ -541,6 +585,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     // Nothing shows while there are none (no Morphe lyrics, turned off, looking, not found): the picture shows instead.
 
     private void showLyrics() {
+        if (!lyricsWanted()) {
+            lyricsId = null;
+            setLyricsShown(false);
+            return;
+        }
         String state = extra(NowPlayingAccess.KEY_STATE);
         boolean synced = NowPlayingAccess.SYNCED.equals(state);
         String[] lines = synced || NowPlayingAccess.UNSYNCED.equals(state) ? stringArray(NowPlayingAccess.KEY_LINES)
@@ -560,6 +609,25 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (synced) light(intExtra(NowPlayingAccess.KEY_INDEX));
     }
 
+    /** Lyrics on the card: the patch option, the card's lyrics button, and room for them on this screen. */
+    private boolean lyricsWanted() {
+        return lyricsOn && !lyricsHidden;
+    }
+
+    /** The lyrics button: lyrics on or off, the card keeps its size (the song's picture shows when they are off). */
+    private void toggleLyrics() {
+        lyricsHidden = !lyricsHidden;
+        preferences.edit().putBoolean("lyrics_hidden", lyricsHidden).apply();
+        showLyricsButton();
+        showLyrics();
+    }
+
+    private void showLyricsButton() {
+        if (lyricsButton == null) return;
+        lyricsButton.setAlpha(lyricsHidden ? 0.45f : 1f);   // dimmed: lyrics off
+        lyricsButton.setContentDescription(lyricsHidden ? "Show lyrics" : "Hide lyrics");
+    }
+
     private void setLyricsShown(boolean shown) {
         lyricsScroll.setVisibility(shown ? VISIBLE : GONE);
         lyricsSpace.setVisibility(shown ? GONE : VISIBLE);
@@ -571,7 +639,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         scrolledAt = 0;
         for (int i = 0; i < lines.length; i++) {
             TextView t = new TextView(getContext());
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, lyricsSp);
             t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             t.setLineSpacing(0, 1.1f);
             t.setText(TextUtils.isEmpty(lines[i]) ? "♪" : lines[i]);   // long lines wrap, nothing is cut off
@@ -590,6 +658,18 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
         padLyrics();
         lyricsScroll.scrollTo(0, 0);
+    }
+
+    /** The lyrics' text size for the room they have: 20 sp, smaller where only a line or two fits (down to 15). */
+    private float lyricsSp = 20f;
+
+    private void scaleLyrics(int height) {
+        float sp = height >= dp(150) ? 20f : height >= dp(100) ? 18f : height >= dp(70) ? 16f : 15f;
+        if (sp == lyricsSp) return;
+        lyricsSp = sp;
+        for (int i = 0; i < lyricsList.getChildCount(); i++) {
+            ((TextView) lyricsList.getChildAt(i)).setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        }
     }
 
     /** Timed lyrics get room above and below, so the first and last lines can be in the middle too. */
@@ -663,10 +743,20 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     // Small / big / closed: the card's shape morphs from one size to the other while the new contents fade in.
 
-    private void toggleCompact() {
+    private boolean[] enabledStyles() {
+        return NowPlayingSettings.Styles.enabled(preferences);
+    }
+
+    /** A tap: the next style that is on (large → medium → small → large). */
+    private void nextStyle() {
+        int next = NowPlayingSettings.Styles.next(style, enabledStyles());
+        if (next != style) setStyle(next);
+    }
+
+    private void setStyle(int to) {
         morph(() -> {
-            compact = !compact;
-            preferences.edit().putBoolean("compact", compact).apply();
+            style = to;
+            preferences.edit().putString("style", NowPlayingSettings.Styles.name(style)).apply();
         });
     }
 
@@ -693,7 +783,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         place();
         sizeSpring.animateTo(1f);
         // The new contents fade in once the shape is most of the way there.
-        content = closed ? bubble : compact ? small : big;
+        content = closed ? bubble : isCompact() ? small : big;
         content.setAlpha(0f);
         contentAlpha.snapTo(0f);
         main.removeCallbacks(fadeIn);
@@ -703,8 +793,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final Runnable fadeIn = () -> contentAlpha.animateTo(1f);
 
     private void applyCompact() {
-        big.setVisibility(!closed && !compact ? VISIBLE : GONE);
-        small.setVisibility(!closed && compact ? VISIBLE : GONE);
+        shownCompact = isCompact();
+        big.setVisibility(!closed && !shownCompact ? VISIBLE : GONE);
+        small.setVisibility(!closed && shownCompact ? VISIBLE : GONE);
         art0.setVisibility(closed ? GONE : VISIBLE);
         scrim0.setVisibility(closed ? GONE : VISIBLE);
         bubble.setVisibility(closed ? VISIBLE : GONE);
@@ -713,27 +804,61 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         place();
     }
 
-    /** The width the card is heading to: 440 dp, big or small, at most 60% of Maps' screen. Closed: 64 dp. */
-    private int targetWidth() {
-        if (closed) return dp(64);
-        int want = dp(440);
+    // Sizes for any screen. The big card needs about 300 dp of width (play, previous, next) and 280 dp of height
+    // without lyrics; lyrics need about 100 dp more.
+
+    /** Maps' screen size (width, height), or null before it is laid out. */
+    private int[] screen() {
         View parent = (View) getParent();
-        if (parent != null && parent.getWidth() > 0) want = Math.min(want, (int) (parent.getWidth() * 0.6f));
-        return want;
+        return parent == null || parent.getWidth() == 0 ? null : new int[]{parent.getWidth(), parent.getHeight()};
     }
 
-    /** Big: 440 dp tall with lyrics (380 without), at most 85% of Maps' screen. Small: as tall as its rows. */
+    /** Room for the card: Maps' screen without the edge spaces. */
+    private int roomW(int[] sc) {
+        return sc[0] - 2 * dp(EDGE_DP);
+    }
+
+    private int roomH(int[] sc) {
+        return sc[1] - 2 * dp(EDGE_DP);
+    }
+
+    /** The big card fits this screen's height (a short screen, like a phone on its side, gets the small one). */
+    private boolean bigFits() {
+        int[] sc = screen();
+        return sc == null || roomH(sc) >= dp(290);
+    }
+
+    private boolean isCompact() {
+        return style == NowPlayingSettings.Styles.SMALL || !bigFits();
+    }
+
+    /**
+     * The width the card is heading to, big or small: 440 dp, or 60% of a wide screen if that is less (not under
+     * 340 dp); a narrow screen (under 600 dp, like a phone upright) gets all its width. Closed: 64 dp.
+     */
+    private int targetWidth() {
+        if (closed) return dp(64);
+        int[] sc = screen();
+        if (sc == null) return dp(440);
+        int room = roomW(sc);
+        if (sc[0] < dp(600)) return Math.max(1, room);
+        int want = Math.min(dp(440), Math.max(dp(340), (int) (sc[0] * 0.6f)));
+        return Math.max(1, Math.min(want, room));
+    }
+
+    /** Large: 440 dp tall; medium: 380 dp (a line or two of lyrics); at most the screen's height. Small: its rows. */
     private int targetHeight() {
         if (closed) return dp(64);
-        if (compact) {
+        if (isCompact()) {
             small.measure(MeasureSpec.makeMeasureSpec(targetWidth(), MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
             return small.getMeasuredHeight();
         }
-        int want = dp(lyricsOn ? 440 : 380);
-        View parent = (View) getParent();
-        if (parent != null && parent.getHeight() > 0) want = Math.min(want, (int) (parent.getHeight() * 0.85f));
-        return want;
+        // Large: the tallest, more lyrics. Medium: shorter, a couple of lines of lyrics.
+        int want = dp(style == NowPlayingSettings.Styles.LARGE ? 440 : 380);
+        int[] sc = screen();
+        if (sc != null) want = Math.min(want, roomH(sc));
+        return Math.max(1, want);
     }
 
     /** The card's width now (part of the way there while it morphs). */
@@ -744,29 +869,29 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** The card's height now; small and at rest: as tall as its rows. */
     int height() {
-        if (sizeFromH < 0) return compact && !closed ? ViewGroup.LayoutParams.WRAP_CONTENT : targetHeight();
+        if (sizeFromH < 0) return isCompact() && !closed ? ViewGroup.LayoutParams.WRAP_CONTENT : targetHeight();
         int to = targetHeight();
         return Math.max(1, Math.round(sizeFromH + (to - sizeFromH) * sizeT));
     }
 
-    // Moving: drag the card from anywhere on it (not the seek bar, and up/down on the lyrics scrolls them). It lifts a
-    // little while held, stretches a little past its area, and springs into place when let go. Its area is about the
-    // right half of Maps' screen.
+    // Moving: drag the card up or down from anywhere on it (not the seek bar or the lyrics, which scroll). It stays at
+    // the right of Maps' screen, lifts a little while held, stretches a little past the top and bottom, and springs
+    // into place when let go.
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 touchDown(e);
-                downOnSeek = !closed && !compact && inside(progress, e);
-                downOnLyrics = !closed && !compact && lyricsScroll.getVisibility() == VISIBLE
+                downOnSeek = !closed && !shownCompact && inside(progress, e);
+                downOnLyrics = !closed && !shownCompact && lyricsScroll.getVisibility() == VISIBLE
                         && inside(lyricsScroll, e);
                 return false;
             case MotionEvent.ACTION_MOVE:
                 if (dragging) return true;
                 float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
                 if (Math.hypot(dx, dy) <= slop || downOnSeek) return false;
-                if (downOnLyrics && Math.abs(dy) > Math.abs(dx)) return false;
+                if (downOnLyrics) return false;   // the lyrics scroll
                 startDrag(e);
                 return true;
             default:
@@ -818,7 +943,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void dragTo(float x, float y) {
         float[] b = bounds();
         if (b == null) return;
-        setTranslationX(resist(x, b[0], b[1]));
+        setTranslationX(b[1]);   // fixed sideways: it only moves up and down
         setTranslationY(resist(y, b[2], b[3]));
     }
 
@@ -854,6 +979,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Puts the card at its place, inside its area. Called again when Maps' screen or the card changes size. */
     void place() {
+        if (!closed && isCompact() != shownCompact) {   // the screen changed: big no longer fits, or fits again
+            applyCompact();
+            return;
+        }
         ViewGroup.LayoutParams p = getLayoutParams();
         if (p != null && (p.width != width() || p.height != height())) {
             p.width = width();
@@ -865,17 +994,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (b == null) return;
         if (fx < 0 || fy < 0) {
             String corner = NowPlaying.position();
-            fx = corner.endsWith("left") ? 0f : 1f;
+            fx = 1f;
             fy = corner.startsWith("bottom") ? 1f : 0f;
         }
         setTranslationX(b[0] + clamp(fx) * (b[1] - b[0]));
         setTranslationY(b[2] + clamp(fy) * (b[3] - b[2]));
     }
 
-    /**
-     * Where the card's top left can be (min x, max x, min y, max y): about the right half of Maps' screen (from 40%
-     * across), 16 dp from its edges.
-     */
+    /** Where the card's top left can be (min x, max x, min y, max y): at the right of Maps' screen, up or down. */
     private float[] bounds() {
         View parent = (View) getParent();
         if (parent == null || parent.getWidth() == 0) return null;
@@ -883,9 +1009,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         int w = p != null && p.width > 0 ? p.width : getWidth();
         int h = p != null && p.height > 0 ? p.height : getHeight();
         if (w <= 0 || h <= 0) return null;
-        int m = dp(16);
+        int m = dp(EDGE_DP);
         float maxX = Math.max(m, parent.getWidth() - w - m);
-        float minX = Math.min(maxX, Math.max(m, parent.getWidth() * 0.4f));
+        float minX = maxX;
         float maxY = Math.max(m, parent.getHeight() - h - m);
         return new float[]{minX, maxX, m, maxY};
     }
@@ -895,7 +1021,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     protected void onMeasure(int widthSpec, int heightSpec) {
         ViewGroup.LayoutParams p = getLayoutParams();
         boolean wrap = p != null && p.height == ViewGroup.LayoutParams.WRAP_CONTENT;
-        if (wrap && compact && !closed && MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
+        if (wrap && shownCompact && !closed && MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
             small.measure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
             heightSpec = MeasureSpec.makeMeasureSpec(small.getMeasuredHeight(), MeasureSpec.EXACTLY);
         }
@@ -908,11 +1034,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         player.addListener(this);
+        preferences.registerOnSharedPreferenceChangeListener(stylesChanged);
     }
 
     @Override
     protected void onDetachedFromWindow() {
         player.removeListener(this);
+        preferences.unregisterOnSharedPreferenceChangeListener(stylesChanged);
         main.removeCallbacks(tick);
         main.removeCallbacks(backToLine);
         for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, sizeSpring, contentAlpha}) {

@@ -143,7 +143,7 @@ val navigationVoiceEnginePatch = patch(
         )
 
         val (clients, names) = redirectMapsVoice()
-        addSettingsRow()
+        addSettingsRow(SETTINGS_CLASS, "Voice engine")
         val choice = hookVoiceChoice(VOICE_ENGINE_CLASS, listOf(EXTENSION, "Lapp/morphe/extension/"))
         logger.info("Voice choice hooked in $choice")
         logger.info("Navigation voice engine: option $engine; $clients TextToSpeech clients, $names Google TTS names")
@@ -324,10 +324,12 @@ private fun aboutRow(method: Method, aboutTitle: Long): AboutRow {
 }
 
 /**
- * Adds the "Voice engine" row to Maps' Settings, just before "About & help": the screen is the one method that loads
- * both the Settings title and About's. The row's title, subtitle and click action come from VoiceEngineSettings.
+ * Adds a row to Maps' Settings, just before "About & help": the screen is the one method that loads both the Settings
+ * title and About's. The row's title, subtitle and click action come from [settingsClass]'s static
+ * getSettingsTitle(Context), getSettingsSummary(Context) and getSettingsAction(Context, View). Used by more than one
+ * patch: each row goes in just before About, so they follow each other.
  */
-private fun addSettingsRow() {
+internal fun addSettingsRow(settingsClass: String, name: String) {
     val settingsTitle = resourceId(ResourceType.STRING, "CAR_SETTINGS_TITLE")
     val aboutTitle = resourceId(ResourceType.STRING, "CAR_ABOUT_AND_HELP")
     val screens = mutableListOf<Pair<String, Method>>()
@@ -371,14 +373,14 @@ private fun addSettingsRow() {
         buildString {
             if (context != about.contextRegister) appendLine("move-object/from16 v$context, v${about.contextRegister}")
             if (builder != about.builderRegister) appendLine("move-object/from16 v$builder, v${about.builderRegister}")
-            appendLine("invoke-static { v$context }, $SETTINGS_CLASS->getSettingsTitle($CONTEXT)$STRING")
+            appendLine("invoke-static { v$context }, $settingsClass->getSettingsTitle($CONTEXT)$STRING")
             appendLine("move-result-object v$title")
-            appendLine("invoke-static { v$context }, $SETTINGS_CLASS->getSettingsSummary($CONTEXT)$STRING")
+            appendLine("invoke-static { v$context }, $settingsClass->getSettingsSummary($CONTEXT)$STRING")
             appendLine("move-result-object v$summary")
             if (viewGroupRegister == null) appendLine("const/4 v$value, 0x0")
             else appendLine("move-object/from16 v$value, v$viewGroupRegister")
             appendLine(
-                "invoke-static { v$context, v$value }, $SETTINGS_CLASS->getSettingsAction(" +
+                "invoke-static { v$context, v$value }, $settingsClass->getSettingsAction(" +
                     "${CONTEXT}Landroid/view/View;)$RUNNABLE",
             )
             appendLine("move-result-object v$action")
@@ -391,5 +393,5 @@ private fun addSettingsRow() {
             appendLine("$add { v$builder, v$title }, ${about.add}")
         }.trimEnd(),
     )
-    logger.info("Voice engine row added to Settings $screen before About & help (index ${about.start})")
+    logger.info("$name row added to Settings $screen before About & help (index ${about.start})")
 }

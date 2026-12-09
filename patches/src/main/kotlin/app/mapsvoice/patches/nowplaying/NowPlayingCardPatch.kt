@@ -1,6 +1,7 @@
 package app.mapsvoice.patches.nowplaying
 
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
+import app.mapsvoice.patches.addSettingsRow
 import app.mapsvoice.patches.music.COMPATIBILITY_YOUTUBE_MUSIC
 import app.mapsvoice.patches.music.MediaBrowserAllowlistFingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -27,6 +28,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val EXTENSION = "app.mapsvoice.extension.nowplaying"
 private const val NOW_PLAYING_CLASS = "Lapp/mapsvoice/extension/nowplaying/NowPlaying;"
+private const val SETTINGS_CLASS = "Lapp/mapsvoice/extension/nowplaying/NowPlayingSettings;"
 private const val ACCESS_CLASS = "Lapp/mapsvoice/extension/nowplaying/NowPlayingAccess;"
 private const val BROWSER_SERVICE_ACTION = "android.media.browse.MediaBrowserService"
 private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
@@ -36,21 +38,22 @@ private val lyricsOption = booleanOption(
     key = "lyrics",
     default = true,
     title = "Lyrics",
-    description = "Show the song's lyrics on the card, scrolling with the song (Maps). The lyrics come from Morphe's " +
+    description = "Show the song's lyrics on the card, scrolling with the song (Maps). The card's lyrics button " +
+        "can still hide them." +
+        " The lyrics come from Morphe's " +
         "\"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
 )
 
 private val positionOption = stringOption(
     key = "position",
     default = "top-right",
+    // The card is always at the right; "-left" values from older versions still work (as right).
     values = mapOf(
-        "Top right" to "top-right",
-        "Top left" to "top-left",
-        "Bottom right" to "bottom-right",
-        "Bottom left" to "bottom-left",
+        "Top" to "top-right",
+        "Bottom" to "bottom-right",
     ),
     title = "Card position",
-    description = "Where the card starts on Maps' screen (Maps). Drag it by its picture or title to move it.",
+    description = "Where the card starts at the right of Maps' screen: top or bottom (Maps). Drag it up or down to move it.",
     required = true,
 ) { it != null && it.trim() in POSITIONS }
 
@@ -101,7 +104,11 @@ val nowPlayingCardPatch = patch(
         }
 
         when {
-            "android.apps.maps" in packageName -> applyOptions()
+            "android.apps.maps" in packageName -> {
+                applyOptions()
+                // Settings → Now playing card: which card styles a tap on the card goes through.
+                addSettingsRow(SETTINGS_CLASS, "Now playing card")
+            }
             "youtube.music" in packageName -> allowMaps()
             else -> throw PatchException("Now playing card: unknown app $packageName.")
         }

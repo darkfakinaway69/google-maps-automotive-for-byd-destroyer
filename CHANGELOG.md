@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.11.4
+
+- **Now playing card** now stays at the right of the map and only moves up and down: drag it up or down from
+  anywhere on it (not the seek bar or the lyrics, which scroll). It is 24 dp from the edges. The Card position
+  option is now top or bottom.
+- **Now playing card**: the same 24 dp space inside the card on all four sides, big and small (the X, play/pause
+  and next line up with it).
+- Fixed: **Now playing card**: going from big to small cut off play/pause for a moment.
+- **Now playing card** has three styles: large (the tallest, more lyrics), medium (a little shorter, a line or two
+  of lyrics) and small. A tap on the card goes to the next one. Maps' **Settings → Now playing card** chooses which
+  styles a tap goes through.
+- **Now playing card**: a lyrics button (next to the X on medium and large) hides or shows the lyrics; Maps
+  remembers it. When on, lyrics always show, in smaller text where there is little room.
+- **Now playing card** fits other screen sizes: all the width on a narrow screen (under 600 dp), and the small
+  style on a very short screen.
+
 ## 1.11.3
 
 - **Now playing card**: after you scroll the lyrics by hand, they go back to the line being sung 1.5 seconds after

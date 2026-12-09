@@ -11,7 +11,7 @@ import android.graphics.drawable.Drawable;
 
 /** The card's control icons, drawn as shapes (the extension has no image resources). */
 final class Icon extends Drawable {
-    static final int PLAY = 0, PAUSE = 1, PREVIOUS = 2, NEXT = 3, NOTE = 4, CLOSE = 5;
+    static final int PLAY = 0, PAUSE = 1, PREVIOUS = 2, NEXT = 3, NOTE = 4, CLOSE = 5, LYRICS = 6;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path(), bar = new Path();
@@ -58,6 +58,12 @@ final class Icon extends Drawable {
             case NEXT:
                 triangle(x + s * 0.2f, y + s * 0.22f, x + s * 0.2f, y + s * 0.78f, x + s * 0.66f, y + s * 0.5f);
                 path.addRect(x + s * 0.68f, y + s * 0.22f, x + s * 0.8f, y + s * 0.78f, Path.Direction.CW);
+                break;
+            case LYRICS:   // lines of text
+                float r = s * 0.05f;
+                path.addRoundRect(x + s * 0.16f, y + s * 0.22f, x + s * 0.84f, y + s * 0.32f, r, r, Path.Direction.CW);
+                path.addRoundRect(x + s * 0.16f, y + s * 0.45f, x + s * 0.84f, y + s * 0.55f, r, r, Path.Direction.CW);
+                path.addRoundRect(x + s * 0.16f, y + s * 0.68f, x + s * 0.58f, y + s * 0.78f, r, r, Path.Direction.CW);
                 break;
             case CLOSE:   // an X: two bars turned 45 degrees
                 for (float angle : new float[]{45f, -45f}) {
