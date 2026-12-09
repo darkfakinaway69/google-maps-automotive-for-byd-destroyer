@@ -2,6 +2,8 @@
 
 ## 1.11.1
 
+- **Google Maps Automotive** now has a description in Morphe Manager ("darkfakinaway69 Automotive: for Google Maps
+  Automotive, the car head unit version of Maps"), so it's clear these patches are for the car version.
 - **Patch log** is now marked as for the developer only (in its description and the README): don't select it
   unless the developer asks for a log.
 - Fixed: **Now playing card**: YouTube Music refused patched Maps Automotive

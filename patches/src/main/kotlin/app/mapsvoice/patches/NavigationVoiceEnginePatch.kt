@@ -74,6 +74,9 @@ private val supportedConstructors = listOf(
 internal val COMPATIBILITY_MAPS_AUTOMOTIVE = Compatibility(
     name = "Google Maps Automotive",
     packageName = "com.google.android.apps.maps",
+    // Shown next to the app in Morphe Manager, where this source appears under the author's name.
+    description = "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps " +
+        "(Android Automotive). Not for the phone app.",
     apkFileType = ApkFileType.APK_REQUIRED,
     appIconColor = 0x4285F4,
     signatures = setOf(
