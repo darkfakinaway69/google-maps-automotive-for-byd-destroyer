@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.3
+
+- **Now playing card**: Maps' **Settings → Now playing card → Driving side**. Left-hand drive (the default) keeps
+  the card at the right of the map; right-hand drive puts it at the left.
+
 ## 1.12.2
 
 - **Now playing card**: new open / close and small / large animation, a Material 3 Expressive container transform.

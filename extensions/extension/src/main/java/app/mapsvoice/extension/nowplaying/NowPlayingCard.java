@@ -91,6 +91,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** Small, medium or large (NowPlayingSettings.Styles); a tap goes to the next one that is on in Maps' Settings. */
     private int style;
     private final SharedPreferences.OnSharedPreferenceChangeListener stylesChanged = (prefs, key) -> {
+        if (NowPlayingSettings.DRIVE_KEY.equals(key)) {
+            switchSide();
+            return;
+        }
         if (!NowPlayingSettings.Styles.KEY.equals(key)) return;
         int allowed = NowPlayingSettings.Styles.allowed(style, enabledStyles());
         if (allowed != style) setStyle(allowed);
@@ -1073,7 +1077,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     // Moving: drag the card up or down from anywhere on it (not the seek bar or the lyrics, which scroll). It stays at
-    // the right of Maps' screen, lifts a little while held, stretches a little past the top and bottom, and springs
+    // one side of Maps' screen (Settings → Now playing card → Driving side), lifts a little while held, stretches a little past the top and bottom, and springs
     // into place when let go.
 
     @Override
@@ -1185,6 +1189,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return v;
     }
 
+    /** The driving side changed in Maps' Settings: the card springs over to the other side of the map. */
+    private void switchSide() {
+        if (dragging || morphing) return;
+        float[] b = bounds();
+        if (b == null) return;
+        posX.snapTo(getTranslationX());
+        posX.animateTo(b[0]);
+    }
+
     private void endDrag() {
         dragging = false;
         lift.animateTo(0f);
@@ -1241,7 +1254,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         setTranslationY(b[2] + clamp(fy) * (b[3] - b[2]));
     }
 
-    /** Where the card's top left can be (min x, max x, min y, max y): at the right of Maps' screen, up or down. */
+    /**
+     * Where the card's top left can be (min x, max x, min y, max y): at one side of Maps' screen, up or down - the right
+     * for a left-hand-drive car, the left for a right-hand-drive one (Maps' Settings → Now playing card).
+     */
     private float[] bounds() {
         ViewGroup.LayoutParams p = getLayoutParams();
         int w = p != null && p.width > 0 ? p.width : getWidth();
@@ -1255,7 +1271,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (parent == null || parent.getWidth() == 0) return null;
         if (w <= 0 || h <= 0) return null;
         int m = dp(EDGE_DP);
-        float maxX = Math.max(m, parent.getWidth() - w - m);
+        float maxX = NowPlayingSettings.rightHandDrive(preferences) ? m : Math.max(m, parent.getWidth() - w - m);
         float minX = maxX;
         float maxY = Math.max(m, parent.getHeight() - h - m);
         // Above Maps' Google logo when it is under the card, with the space Maps leaves between its round buttons.

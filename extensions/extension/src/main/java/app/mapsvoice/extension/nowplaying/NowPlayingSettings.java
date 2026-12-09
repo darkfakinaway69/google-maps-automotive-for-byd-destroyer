@@ -9,8 +9,9 @@ import android.view.View;
 import android.widget.Button;
 
 /**
- * Maps' Settings → "Now playing card": which card styles a tap on the card goes through (small, large). At least
- * one stays on. The card listens to the choice, so it changes at once.
+ * Maps' Settings → "Now playing card": which card styles a tap on the card goes through (small, large; at least one
+ * stays on), and the car's driving side (left-hand drive: the card at the right of the map; right-hand drive: at the
+ * left). The card listens to both, so it changes at once.
  */
 @SuppressWarnings("unused")
 public final class NowPlayingSettings {
@@ -19,6 +20,17 @@ public final class NowPlayingSettings {
             "Small: title, artist and controls",
             "Large: the tall card, with lyrics",
     };
+
+    /** "left" (left-hand drive, the default: the card at the right) or "right" (right-hand drive: at the left). */
+    static final String DRIVE_KEY = "drive";
+    private static final String[] DRIVE_LABELS = {
+            "Left-hand drive (card on the right)",
+            "Right-hand drive (card on the left)",
+    };
+
+    static boolean rightHandDrive(SharedPreferences preferences) {
+        return "right".equals(preferences.getString(DRIVE_KEY, "left"));
+    }
 
     private NowPlayingSettings() {
     }
@@ -41,6 +53,7 @@ public final class NowPlayingSettings {
                 text.append(names[i]);
                 first = false;
             }
+            text.append(" · ").append(rightHandDrive(prefs(context)) ? "right-hand drive" : "left-hand drive");
             return text.toString();
         } catch (Throwable error) {
             return "";
@@ -52,8 +65,36 @@ public final class NowPlayingSettings {
             Activity activity = activity(context);
             if (activity == null && container != null) activity = activity(container.getContext());
             if (activity == null || activity.isFinishing()) return;
-            showChooser(activity);
+            showMenu(activity);
         };
+    }
+
+    private static void showMenu(Activity host) {
+        final SharedPreferences preferences = prefs(host);
+        String[] items = {
+                "Card styles",
+                "Driving side: " + (rightHandDrive(preferences) ? "right-hand drive" : "left-hand drive"),
+        };
+        new AlertDialog.Builder(host, THEME)
+                .setTitle("Now playing card")
+                .setItems(items, (d, which) -> {
+                    if (which == 0) showChooser(host);
+                    else showDriveSide(host);
+                })
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private static void showDriveSide(Activity host) {
+        final SharedPreferences preferences = prefs(host);
+        new AlertDialog.Builder(host, THEME)
+                .setTitle("Driving side")
+                .setSingleChoiceItems(DRIVE_LABELS, rightHandDrive(preferences) ? 1 : 0, (d, which) -> {
+                    preferences.edit().putString(DRIVE_KEY, which == 1 ? "right" : "left").apply();
+                    d.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private static void showChooser(Activity host) {

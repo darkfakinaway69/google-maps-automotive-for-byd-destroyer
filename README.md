@@ -64,12 +64,13 @@ own: it only lets Maps patched with these patches show the card. For lyrics, als
 - **Tap** the card to switch between large and small. **Drag** it up or down to move it.
 - The **lyrics button** (lines icon) hides or shows the lyrics. The **X** closes it to a round button; tap that to
   open it again.
-- Maps' **Settings → Now playing card** can keep the card to one style.
+- Maps' **Settings → Now playing card**: keep the card to one style, and set the **driving side**: left-hand drive
+  (the default) puts the card at the right of the map, right-hand drive at the left.
 
 | Option | Default | |
 |---|---|---|
 | Lyrics | on | Off: no lyrics and no lyrics button. |
-| Card position | Top | Where the card starts at the right of the map: top or bottom. |
+| Card position | Top | Where the card starts: top or bottom. |
 | Music app | empty | Empty: YouTube Music. Or another music app's package name. |
 
 ## Files by Google

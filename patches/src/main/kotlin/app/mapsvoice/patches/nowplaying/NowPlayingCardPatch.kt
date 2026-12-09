@@ -47,13 +47,13 @@ private val lyricsOption = booleanOption(
 private val positionOption = stringOption(
     key = "position",
     default = "top-right",
-    // The card is always at the right; "-left" values from older versions still work (as right).
+    // The card's side is the driving side setting in Maps' Settings; "-left" values from older versions still work (as right).
     values = mapOf(
         "Top" to "top-right",
         "Bottom" to "bottom-right",
     ),
     title = "Card position",
-    description = "Where the card starts at the right of Maps' screen: top or bottom (Maps). Drag it up or down to move it.",
+    description = "Where the card starts: top or bottom (Maps). Drag it up or down to move it. Its side follows Maps' Settings → Now playing card → Driving side.",
     required = true,
 ) { it != null && it.trim() in POSITIONS }
 
