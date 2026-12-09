@@ -13,7 +13,7 @@ services.
 | Google Maps Automotive + YouTube Music | [Now playing card](#now-playing-card) | Maps shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and the song's lyrics, scrolling as it plays. **In YouTube Music, it only works together with Google Maps Automotive patched with these patches** (Now playing card selected there too). |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
-| YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Use in tandem with other morphe patches.|
+| YouTube Music | [Assistant autoplay](#youtube-music) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in the background, like Google Assistant (no YouTube Music screen). Use in tandem with other morphe patches.|
 | All three | [Patch log](#patch-log) | **For the developer only, don't select it.** Adds a "log" icon to record what the app and its patches do, to check problems when the developer asks for a log. |
 
 ## Install
