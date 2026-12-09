@@ -15,9 +15,9 @@ import java.util.Objects;
  * <ul>
  * <li>Lets Google Maps connect to YouTube Music's player. YouTube Music only lets apps on its allowlist connect;
  * Google's own Maps is on it, but it is checked by Google's signature, which a patched Maps no longer has.</li>
- * <li>Lyrics: once Maps has connected, the line being sung is copied every moment from Morphe's "Third-party lyrics"
- * patch (its LyricsManager, the same line its miniplayer shows, with the user's lyrics offset applied) into the
- * extras of YouTube Music's media session, where Maps reads it. Without that patch, Maps is told so.</li>
+ * <li>Lyrics: once Maps has connected, the song's lyrics (every line, with its time) and the line being sung are
+ * copied from Morphe's "Third-party lyrics" patch (its LyricsManager, with the user's lyrics offset applied) into the
+ * extras of YouTube Music's media session, where Maps reads them. Without that patch, Maps is told so.</li>
  * </ul>
  * Morphe's classes are reached by name, so this works (without lyrics) when that patch isn't in the app.
  */
@@ -31,6 +31,12 @@ public final class NowPlayingAccess {
     static final String KEY_LINE = "app.mapsvoice.nowplaying.LYRICS_LINE";
     static final String KEY_TITLE = "app.mapsvoice.nowplaying.TITLE";
     static final String KEY_ARTIST = "app.mapsvoice.nowplaying.ARTIST";
+    /** Every line of the lyrics (String[]), their start times (long[], -1 = not timed), which ones are one lyrics. */
+    static final String KEY_LINES = "app.mapsvoice.nowplaying.LYRICS_LINES";
+    static final String KEY_TIMES = "app.mapsvoice.nowplaying.LYRICS_TIMES";
+    static final String KEY_LYRICS_ID = "app.mapsvoice.nowplaying.LYRICS_ID";
+    /** The line being sung (int, -1 = none yet). */
+    static final String KEY_INDEX = "app.mapsvoice.nowplaying.LYRICS_INDEX";
     /** KEY_STATE values. */
     static final String MISSING = "missing", OFF = "off", LOADING = "loading", NONE = "none",
             UNSYNCED = "unsynced", SYNCED = "synced";
@@ -43,11 +49,15 @@ public final class NowPlayingAccess {
     private static volatile boolean running;
     private static boolean reflected;
     private static Object manager;
-    private static Method hasLyrics, synced, currentLine, rawTitle, rawArtist, mediaSession, isPlaying;
-    private static Field stateField;
+    private static Method hasLyrics, synced, currentLine, rawTitle, rawArtist, mediaSession, isPlaying, position;
+    private static Field stateField, lyricsField;
     private static Object enabledSetting;
     private static Method settingGet;
     private static String lastState, lastLine;
+    private static Object lastLyrics;
+    private static String[] lines;
+    private static long[] times;
+    private static int lyricsCount, lastIndex = -1;
 
     private NowPlayingAccess() {
     }
@@ -93,6 +103,7 @@ public final class NowPlayingAccess {
 
         String state, line = null, title = null, artist = null;
         boolean playing = false;
+        int index = -1;
         if (manager == null) {
             state = MISSING;
         } else if (enabledSetting != null && Boolean.FALSE.equals(settingGet.invoke(enabledSetting))) {
@@ -109,7 +120,10 @@ public final class NowPlayingAccess {
                 } else {
                     state = UNSYNCED;
                 }
+                readLyrics();
+                if (SYNCED.equals(state)) index = indexAt();
             } else {
+                clearLyrics();
                 Object s = stateField == null ? null : stateField.get(manager);
                 String name = s == null ? "" : s.toString();
                 state = "LOADING".equals(name) || "IDLE".equals(name) ? LOADING : NONE;
@@ -118,7 +132,9 @@ public final class NowPlayingAccess {
 
         Bundle current = session.getController().getExtras();
         boolean ours = current != null && current.containsKey(KEY_STATE);
-        if (ours && state.equals(lastState) && Objects.equals(line, lastLine)) {
+        if (!SYNCED.equals(state) && !UNSYNCED.equals(state)) clearLyrics();
+        if (ours && state.equals(lastState) && Objects.equals(line, lastLine) && index == lastIndex
+                && Objects.equals(current.getString(KEY_LYRICS_ID), lyricsId())) {
             return playing ? FAST_MS : SLOW_MS;
         }
         Bundle extras = current == null ? new Bundle() : new Bundle(current);
@@ -126,10 +142,62 @@ public final class NowPlayingAccess {
         extras.putString(KEY_LINE, line);
         extras.putString(KEY_TITLE, title);
         extras.putString(KEY_ARTIST, artist);
+        extras.putStringArray(KEY_LINES, lines);
+        extras.putLongArray(KEY_TIMES, times);
+        extras.putString(KEY_LYRICS_ID, lyricsId());
+        extras.putInt(KEY_INDEX, index);
         session.setExtras(extras);
         lastState = state;
         lastLine = line;
+        lastIndex = index;
         return playing ? FAST_MS : SLOW_MS;
+    }
+
+    /** Copies the lines of Morphe's current lyrics, when they are new. */
+    private static void readLyrics() throws Exception {
+        Object lyrics = lyricsField == null ? null : lyricsField.get(manager);
+        if (lyrics == lastLyrics) return;
+        lastLyrics = lyrics;
+        lines = null;
+        times = null;
+        if (lyrics == null) return;
+        java.util.List<?> list = (java.util.List<?>) lyrics.getClass().getMethod("lines").invoke(lyrics);
+        if (list == null || list.isEmpty()) return;
+        String[] text = new String[list.size()];
+        long[] start = new long[list.size()];
+        for (int i = 0; i < text.length; i++) {
+            Object l = list.get(i);
+            Object t = l.getClass().getMethod("text").invoke(l);
+            text[i] = t == null ? "" : t.toString().trim();
+            Object ms = l.getClass().getMethod("startTimeMs").invoke(l);
+            start[i] = ms instanceof Long && (Long) ms >= 0 ? (Long) ms : -1;
+        }
+        lines = text;
+        times = start;
+        lyricsCount++;
+    }
+
+    private static void clearLyrics() {
+        lastLyrics = null;
+        lines = null;
+        times = null;
+    }
+
+    private static String lyricsId() {
+        return lines == null ? null : String.valueOf(lyricsCount);
+    }
+
+    /** The last line that has started at Morphe's lyrics position. */
+    private static int indexAt() throws Exception {
+        if (times == null || position == null) return -1;
+        long pos = (Long) position.invoke(manager);
+        int found = -1;
+        for (int i = 0; i < times.length; i++) {
+            if (times[i] < 0) continue;
+            if (times[i] <= pos) found = i;
+            else break;
+        }
+        return found;
     }
 
     /** Finds Morphe's lyrics classes once. */
@@ -149,6 +217,15 @@ public final class NowPlayingAccess {
             rawArtist = m.getMethod("getCurrentRawArtist");
             try {
                 isPlaying = m.getMethod("isPlaying");
+            } catch (Throwable ignored) {
+            }
+            try {
+                position = m.getMethod("getPositionMs");
+            } catch (Throwable ignored) {
+            }
+            try {
+                lyricsField = m.getDeclaredField("currentLyrics");
+                lyricsField.setAccessible(true);
             } catch (Throwable ignored) {
             }
             try {

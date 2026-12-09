@@ -9,7 +9,7 @@ services.
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#google-maps-automotive) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work, instead of searching for places called "Home". |
-| Google Maps Automotive + YouTube Music | [Now playing card](#now-playing-card) | Maps shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and a small lyrics bar. **In YouTube Music, it only works together with Google Maps Automotive patched with these patches** (Now playing card selected there too). |
+| Google Maps Automotive + YouTube Music | [Now playing card](#now-playing-card) | Maps shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and the song's lyrics, scrolling as it plays. **In YouTube Music, it only works together with Google Maps Automotive patched with these patches** (Now playing card selected there too). |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
 | YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Use in tandem with other morphe patches.|
@@ -119,7 +119,9 @@ style:
 - a **wavy progress line** that moves while the song plays (drag it to jump in the song),
 - a big **play/pause** button that changes shape (rounded square while playing, pill while paused), **previous**
   and **next**,
-- a small **lyrics bar** with the line being sung, from Morphe's **Third-party lyrics** patch in YouTube Music.
+- the song's **lyrics**, like Morphe's lyrics screen in YouTube Music: they scroll with the song, the line being sung
+  is lit, and you can tap a line to go to it. Long lines wrap onto more lines. Lyrics that aren't timed show in full
+  and you scroll them yourself. They come from Morphe's **Third-party lyrics** patch in YouTube Music.
 
 > **YouTube Music:** this patch is only for use with **Google Maps Automotive patched with these patches**
 > (darkfakinaway69's). On its own, or with another Maps, it does nothing: it only lets that Maps show the card.
@@ -140,7 +142,7 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 
 | Option | Default | |
 |---|---|---|
-| Lyrics bar | on | Off: no lyrics bar. |
+| Lyrics | on | Off: no lyrics on the card. |
 | Card position | Top right | Where the card starts: top right, top left, bottom right or bottom left. |
 | Music app | empty | Empty: YouTube Music (a renamed, patched one first). Or the package name of another music app whose player accepts Maps. |
 
@@ -151,14 +153,14 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 - YouTube Music only accepts apps on its allowlist. Google's Maps is on it by Google's signature, which a patched Maps
   no longer has, so the YouTube Music half of the patch accepts Maps again. (Hook: the start of
   `AllowlistManager.isAllowlistedForMediaBrowser`, like Assistant autoplay.)
-- Lyrics: once Maps has connected, YouTube Music copies the line Morphe's Third-party lyrics is showing (the same
-  line as its miniplayer lyrics, with your lyrics offset and provider choice) into its media session's extras, about
-  five times a second while a song plays. Maps shows it. Nothing else is looked up.
+- Lyrics: once Maps has connected, YouTube Music copies the lyrics Morphe's Third-party lyrics found (every line and
+  its time, with your provider choice) and which line is being sung (with your lyrics offset) into its media
+  session's extras, checking about five times a second while a song plays. Maps shows them. Nothing else is looked up.
 
 **Limits**
 
-- Without Morphe's Third-party lyrics in YouTube Music the bar says so; with its lyrics turned off in YouTube
-  Music's settings, it says that. Songs without **timed** lyrics show "Lyrics for this song aren't timed".
+- No lyrics show (the song's picture shows there instead) while there are none: without Morphe's Third-party lyrics
+  in YouTube Music, with its lyrics turned off there, while it is still looking, or when it found none.
 - If Third-party lyrics' "lyrics in media session" setting is on, the card still shows the real title and artist.
 - If the card never shows, turn on [Patch log](#patch-log) for Maps: look for `MapsNowPlaying` (for example
   "refused the connection": YouTube Music was not patched with Now playing card).

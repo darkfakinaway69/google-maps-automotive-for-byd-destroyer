@@ -16,11 +16,11 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 
 // "Now playing card": Google Maps Automotive shows a card with the song YouTube Music is playing: its picture, title
-// and artist, previous / play-pause / next, a seek bar, and a small lyrics bar with the line being sung.
+// and artist, previous / play-pause / next, a seek bar, and the song's lyrics, scrolling with it.
 // Select it for both apps.
 // - Maps: a starter (NowPlaying, a content provider Android creates when Maps starts) puts the card on Maps' main
 //   screen and, while Maps is on screen, connects to YouTube Music's player (its MediaBrowserService, as Android Auto
-//   does). The lyrics bar shows the line YouTube Music sends in its media session's extras.
+//   does). The lyrics show the lyrics and the sung line YouTube Music sends in its media session's extras.
 // - YouTube Music: its player allowlist (AllowlistManager.isAllowlistedForMediaBrowser) also accepts Maps. Google's
 //   Maps is on the list by Google's signature, which a patched Maps no longer has. Once Maps connects, the line being
 //   sung is copied from Morphe's "Third-party lyrics" patch (its LyricsManager) into the session's extras.
@@ -35,8 +35,8 @@ private val POSITIONS = listOf("top-right", "top-left", "bottom-right", "bottom-
 private val lyricsOption = booleanOption(
     key = "lyrics",
     default = true,
-    title = "Lyrics bar",
-    description = "Show the line being sung under the controls (Maps). The lyrics come from Morphe's " +
+    title = "Lyrics",
+    description = "Show the song's lyrics on the card, scrolling with the song (Maps). The lyrics come from Morphe's " +
         "\"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
 )
 
@@ -67,7 +67,8 @@ private val musicAppOption = stringOption(
 val nowPlayingCardPatch = patch(
     name = "Now playing card",
     description = "Google Maps Automotive shows a card with the song YouTube Music is playing: previous, " +
-        "play/pause, next, a seek bar and a small lyrics bar (from Morphe's Third-party lyrics). In YouTube Music " +
+        "play/pause, next, a seek bar and the song's lyrics, scrolling as it plays (from Morphe's Third-party " +
+        "lyrics). In YouTube Music " +
         "it only lets Maps connect, so it does nothing on its own: use it with Google Maps Automotive patched with " +
         "this same patch from darkfakinaway69's patches. Select it for both apps.",
 ) {

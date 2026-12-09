@@ -15,6 +15,7 @@ import android.media.session.PlaybackState;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -26,13 +27,16 @@ import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * The card Maps shows on top of the map, in the Material 3 Expressive media style: the song's picture fills the card
- * under a scrim tinted from it; the music app's icon; a small lyrics bar with the line being sung; title and artist;
+ * under a scrim tinted from it; the music app's icon; the lyrics, scrolling with the song (the line being sung lit;
+ * tap a line to go to it; lyrics that aren't timed can be scrolled by hand); title and artist;
  * a wavy progress line (drag to seek); a shape-morphing play/pause button, previous and next.
  * <p>
  * Drag it by its picture or title to move it (the place is kept). Tap the picture or title to make it small (title,
@@ -44,6 +48,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private static final String PREFERENCES = "maps_now_playing";
     private static final int TEXT = Color.WHITE;
     private static final int TEXT_DIM = 0xCCFFFFFF;
+    /** Lyrics lines not being sung. */
+    private static final int LYRIC_DIM = 0x73FFFFFF;
     private static final long TICK_MS = 250;
     /** Material 3 extra-large corner. */
     private static final int CORNER_DP = 28;
@@ -56,7 +62,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final ImageView art, appIcon;
     private final GradientDrawable scrim = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[3]);
     private final View big, small;
-    private final TextView title, artist, smallTitle, smallArtist, elapsed, total, lyricsLine;
+    private final TextView title, artist, smallTitle, smallArtist, elapsed, total;
+    private final ScrollView lyricsScroll;
+    private final LinearLayout lyricsList;
+    private final View lyricsSpace;
     private final WavyProgress progress;
     private final MorphButton play, smallPlay;
     private final ImageView previous, next;
@@ -69,7 +78,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private boolean compact;
     private String artKey;
     private String iconPackage;
-    private String shownLine;
+    private String lyricsId;
+    private boolean lyricsSynced;
+    private int litLine = -1;
+    /** When the lyrics were last scrolled by hand (they don't follow the song for a moment after). */
+    private long scrolledAt;
     private ArtColors colors = ArtColors.DEFAULT, colorsFrom = ArtColors.DEFAULT;
     private final ArgbEvaluator mix = new ArgbEvaluator();
 
@@ -77,7 +90,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** 0..1 from the last song's colours to this one's. */
     private final Spring colorSpring = new Spring(Spring.EFFECTS_SLOW, 0.002f, this::mixColors);
     private final Spring artAlpha;
-    private Spring lyricRise, lyricAlpha;
     /** The card growing in when a song starts. */
     private final Spring appear = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, v -> {
         setScaleX(0.9f + 0.1f * v);
@@ -140,21 +152,34 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         bigLayout.addView(handle, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         appIcon = new ImageView(context);
         handle.addView(appIcon, new LinearLayout.LayoutParams(dp(32), dp(32)));
-        handle.addView(new View(context), new LinearLayout.LayoutParams(1, 0, 1f));
-
-        lyricsLine = text(context, 15, TEXT, false);
-        lyricsLine.setPadding(dp(14), dp(7), dp(14), dp(7));
-        GradientDrawable lyricsBackground = new GradientDrawable();
-        lyricsBackground.setColor(0x2EFFFFFF);
-        lyricsBackground.setCornerRadius(dp(100));
-        lyricsLine.setBackground(lyricsBackground);
+        // The room between the icon and the title: the lyrics, or the picture when there are none.
+        lyricsSpace = new View(context);
+        handle.addView(lyricsSpace, new LinearLayout.LayoutParams(1, 0, 1f));
+        lyricsScroll = new ScrollView(context);
+        lyricsScroll.setVerticalScrollBarEnabled(false);
+        lyricsScroll.setOverScrollMode(OVER_SCROLL_NEVER);
+        lyricsScroll.setVerticalFadingEdgeEnabled(true);
+        lyricsScroll.setFadingEdgeLength(dp(36));
+        lyricsList = new LinearLayout(context);
+        lyricsList.setOrientation(LinearLayout.VERTICAL);
+        lyricsScroll.addView(lyricsList, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams lyricsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        lyricsParams.topMargin = dp(8);
         lyricsParams.bottomMargin = dp(12);
-        handle.addView(lyricsLine, lyricsParams);
-        lyricsLine.setVisibility(lyricsOn ? VISIBLE : GONE);
-        lyricRise = new Spring(Spring.SPATIAL_DEFAULT, 0.3f, y -> lyricsLine.setTranslationY(y));
-        lyricAlpha = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, a -> lyricsLine.setAlpha(clamp(a)));
+        handle.addView(lyricsScroll, lyricsParams);
+        lyricsScroll.setVisibility(GONE);
+        lyricsScroll.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_MOVE) scrolledAt = SystemClock.uptimeMillis();
+            return false;
+        });
+        lyricsScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) {
+                padLyrics();
+                if (litLine >= 0) lyricsScroll.post(() -> follow(false));
+            }
+        });
 
         title = text(context, 24, TEXT, true);
         artist = text(context, 16, TEXT_DIM, false);
@@ -287,7 +312,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         showAppIcon();
         showArt(m);
         updateTime();
-        if (lyricsOn) showLine(songTitle);
+        if (lyricsOn) showLyrics();
         main.removeCallbacks(tick);
         if (playing) main.postDelayed(tick, TICK_MS);
     }
@@ -394,42 +419,113 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallPlay.setColors(accent, onAccent);
     }
 
-    // Lyrics: the line YouTube Music's Morphe "Third-party lyrics" is showing, sent in the session's extras.
+    // Lyrics: the lyrics YouTube Music's Morphe "Third-party lyrics" has for the song, sent in the session's extras.
+    // Nothing shows while there are none (no Morphe lyrics, turned off, looking, not found): the picture shows instead.
 
-    private void showLine(String songTitle) {
-        String lyricsState = extra(NowPlayingAccess.KEY_STATE);
-        String line;
-        int color = TEXT_DIM;
-        if (lyricsState == null || NowPlayingAccess.MISSING.equals(lyricsState)) {
-            line = "Lyrics need Morphe's Third-party lyrics in YouTube Music";
-        } else if (NowPlayingAccess.OFF.equals(lyricsState)) {
-            line = "Lyrics are turned off in YouTube Music";
-        } else if (NowPlayingAccess.LOADING.equals(lyricsState)) {
-            line = "Looking for lyrics…";
-        } else if (NowPlayingAccess.UNSYNCED.equals(lyricsState)) {
-            line = "Lyrics for this song aren't timed";
-        } else if (NowPlayingAccess.SYNCED.equals(lyricsState)) {
-            line = extra(NowPlayingAccess.KEY_LINE);
-            // Before the first line (and in long breaks) Morphe shows the song's title.
-            if (TextUtils.isEmpty(line) || line.equals(songTitle)) {
-                line = "♪";
-            } else {
-                color = TEXT;
-            }
-        } else {
-            line = "No lyrics found";
+    private void showLyrics() {
+        String state = extra(NowPlayingAccess.KEY_STATE);
+        boolean synced = NowPlayingAccess.SYNCED.equals(state);
+        String[] lines = synced || NowPlayingAccess.UNSYNCED.equals(state) ? stringArray(NowPlayingAccess.KEY_LINES)
+                : null;
+        if (lines == null || lines.length == 0) {
+            lyricsId = null;
+            setLyricsShown(false);
+            return;
         }
-        if (line.equals(shownLine)) return;
-        boolean first = shownLine == null;
-        shownLine = line;
-        lyricsLine.setTextColor(color);
-        lyricsLine.setText(line);
-        if (!first) {
-            // The new line rises into place.
-            lyricRise.snapTo(dp(10));
-            lyricRise.animateTo(0f);
-            lyricAlpha.snapTo(0f);
-            lyricAlpha.animateTo(1f);
+        String id = extra(NowPlayingAccess.KEY_LYRICS_ID);
+        if (!Objects.equals(id, lyricsId) || synced != lyricsSynced) {
+            lyricsId = id;
+            lyricsSynced = synced;
+            buildLyrics(lines, longArray(NowPlayingAccess.KEY_TIMES), synced);
+        }
+        setLyricsShown(true);
+        if (synced) light(intExtra(NowPlayingAccess.KEY_INDEX));
+    }
+
+    private void setLyricsShown(boolean shown) {
+        lyricsScroll.setVisibility(shown ? VISIBLE : GONE);
+        lyricsSpace.setVisibility(shown ? GONE : VISIBLE);
+    }
+
+    private void buildLyrics(String[] lines, long[] times, boolean synced) {
+        lyricsList.removeAllViews();
+        litLine = -1;
+        scrolledAt = 0;
+        for (int i = 0; i < lines.length; i++) {
+            TextView t = new TextView(getContext());
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+            t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            t.setLineSpacing(0, 1.1f);
+            t.setText(TextUtils.isEmpty(lines[i]) ? "♪" : lines[i]);   // long lines wrap, nothing is cut off
+            t.setTextColor(synced ? LYRIC_DIM : TEXT_DIM);
+            t.setPadding(0, dp(5), 0, dp(5));
+            final long time = times != null && i < times.length ? times[i] : -1;
+            if (synced && time >= 0) {
+                // Tap a line to go to it.
+                t.setOnClickListener(v -> {
+                    scrolledAt = 0;
+                    player.seekTo(time);
+                });
+            }
+            lyricsList.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+        padLyrics();
+        lyricsScroll.scrollTo(0, 0);
+    }
+
+    /** Timed lyrics get room above and below, so the first and last lines can be in the middle too. */
+    private void padLyrics() {
+        int pad = lyricsSynced ? lyricsScroll.getHeight() / 2 : 0;
+        if (lyricsList.getPaddingTop() != pad) lyricsList.setPadding(0, pad, 0, pad);
+    }
+
+    /** Lights the line being sung and scrolls it to the middle. */
+    private void light(int index) {
+        if (index == litLine) return;
+        if (litLine >= 0 && litLine < lyricsList.getChildCount()) {
+            ((TextView) lyricsList.getChildAt(litLine)).setTextColor(LYRIC_DIM);
+        }
+        litLine = index;
+        if (index >= 0 && index < lyricsList.getChildCount()) {
+            ((TextView) lyricsList.getChildAt(index)).setTextColor(TEXT);
+        }
+        lyricsScroll.post(() -> follow(true));
+    }
+
+    private void follow(boolean smooth) {
+        if (SystemClock.uptimeMillis() - scrolledAt < 4000) return;   // the user is reading by hand
+        if (lyricsScroll.getHeight() == 0) return;
+        int y = 0;
+        if (litLine >= 0 && litLine < lyricsList.getChildCount()) {
+            View line = lyricsList.getChildAt(litLine);
+            y = line.getTop() + line.getHeight() / 2 - lyricsScroll.getHeight() / 2;
+        }
+        if (smooth) lyricsScroll.smoothScrollTo(0, Math.max(0, y));
+        else lyricsScroll.scrollTo(0, Math.max(0, y));
+    }
+
+    private String[] stringArray(String key) {
+        try {
+            return extras == null ? null : extras.getStringArray(key);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private long[] longArray(String key) {
+        try {
+            return extras == null ? null : extras.getLongArray(key);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private int intExtra(String key) {
+        try {
+            return extras == null ? -1 : extras.getInt(key, -1);
+        } catch (Throwable t) {
+            return -1;
         }
     }
 
@@ -462,10 +558,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return want;
     }
 
-    /** Big: 380 dp tall, at most 85% of Maps' screen. Small: as tall as its row. */
+    /** Big: 440 dp tall with lyrics (380 without), at most 85% of Maps' screen. Small: as tall as its row. */
     int height() {
         if (compact) return ViewGroup.LayoutParams.WRAP_CONTENT;
-        int want = dp(380);
+        int want = dp(lyricsOn ? 440 : 380);
         View parent = (View) getParent();
         if (parent != null && parent.getHeight() > 0) want = Math.min(want, (int) (parent.getHeight() * 0.85f));
         return want;
@@ -545,6 +641,16 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return new int[]{parent.getWidth() - getWidth() - 2 * m, parent.getHeight() - getHeight() - 2 * m};
     }
 
+    /** Small: as tall as its row (the picture behind it must not make the card grow to its own height). */
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        if (compact && MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
+            small.measure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            heightSpec = MeasureSpec.makeMeasureSpec(small.getMeasuredHeight(), MeasureSpec.EXACTLY);
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
     // Attached / detached.
 
     @Override
@@ -557,7 +663,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     protected void onDetachedFromWindow() {
         player.removeListener(this);
         main.removeCallbacks(tick);
-        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lyricRise, lyricAlpha}) spring.stop();
+        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear}) spring.stop();
         super.onDetachedFromWindow();
     }
 
