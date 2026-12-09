@@ -60,6 +60,90 @@ public final class FilesUsb {
         }
     }
 
+    /**
+     * Injection point: Files' own USB drive lookup found nothing. Files only counts a drive as USB when Android's
+     * hidden disk details say so (and gives up if reading them fails); some head units mount a USB stick without
+     * that flag. Like other file managers, this looks at the system's mounts instead: a mounted public volume on a
+     * SCSI disk (block major 8, "public:8,N") is a USB drive.
+     *
+     * @return {fsUuid, path} of the drive, or null.
+     */
+    public static String[] usbVolume() {
+        try {
+            String[] found = fromMounts();
+            if (found == null) found = fromStorageVolumes();
+            Log.i(TAG, "fallback USB drive lookup found: "
+                    + (found == null ? "nothing" : found[0] + " at " + found[1]));
+            return found;
+        } catch (Throwable error) {
+            Log.w(TAG, "fallback USB drive lookup failed", error);
+            return null;
+        }
+    }
+
+    /** SCSI disk block majors (sd*): USB mass storage. 179 is an SD card (mmc). */
+    private static boolean usbMajor(int major) {
+        return major == 8 || (major >= 65 && major <= 71) || (major >= 128 && major <= 135);
+    }
+
+    /** "/dev/block/vold/public:8,1 /mnt/media_rw/1234-ABCD vfat ..." */
+    private static String[] fromMounts() {
+        java.io.BufferedReader in = null;
+        try {
+            in = new java.io.BufferedReader(new java.io.FileReader("/proc/mounts"));
+            String line;
+            while ((line = in.readLine()) != null) {
+                String[] part = line.trim().split("\\s+");
+                if (part.length < 2 || !part[0].startsWith("/dev/block/vold/public:")) continue;
+                String id = part[0].substring("/dev/block/vold/public:".length());
+                int comma = id.indexOf(',');
+                int major;
+                try {
+                    major = Integer.parseInt(comma < 0 ? id : id.substring(0, comma));
+                } catch (NumberFormatException ignored) {
+                    continue;
+                }
+                String mount = part[1];
+                String uuid = mount.substring(mount.lastIndexOf('/') + 1);
+                Log.i(TAG, "mount: public:" + id + " at " + mount + (usbMajor(major) ? " (USB disk)" : ""));
+                if (usbMajor(major) && !uuid.isEmpty()) return new String[] { uuid, "/mnt/media_rw/" + uuid };
+            }
+        } catch (Throwable error) {
+            Log.i(TAG, "mounts not readable: " + error);
+        } finally {
+            try {
+                if (in != null) in.close();
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    /** Android's public volume list: a mounted removable drive whose id (if readable) isn't an SD card. */
+    private static String[] fromStorageVolumes() {
+        Context context = context();
+        if (context == null) return null;
+        StorageManager storage = (StorageManager) context.getSystemService(Context.STORAGE_SERVICE);
+        if (storage == null) return null;
+        for (StorageVolume volume : storage.getStorageVolumes()) {
+            String uuid = volume.getUuid();
+            if (volume.isPrimary() || !volume.isRemovable() || uuid == null
+                    || !"mounted".equals(volume.getState())) continue;
+            Object id = call(volume, "getId");   // "public:8,1"; hidden, "?" if blocked
+            if (id instanceof String && ((String) id).startsWith("public:")) {
+                String rest = ((String) id).substring("public:".length());
+                int comma = rest.indexOf(',');
+                try {
+                    if (!usbMajor(Integer.parseInt(comma < 0 ? rest : rest.substring(0, comma)))) continue;
+                } catch (NumberFormatException ignored) {
+                    // Unknown form: keep it.
+                }
+            }
+            return new String[] { uuid, "/mnt/media_rw/" + uuid };
+        }
+        return null;
+    }
+
     /** Files' own objects have short obfuscated names: show their fields instead of a hash. */
     private static String describe(Object value, int depth) {
         if (value == null) return "null";

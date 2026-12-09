@@ -2,6 +2,7 @@ package app.mapsvoice.patches.files
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -9,14 +10,19 @@ import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import java.util.logging.Logger
 
 // Files by Google lists a USB drive only on Android 12 and newer. On older Android (BYD head units run Android 10)
@@ -33,6 +39,9 @@ import java.util.logging.Logger
 // removed too: every method that names the USB storage type (the enum constant "USB") or reads the USB drive's root.
 // Left as they are: the lookup itself (its Android 12 branch uses an Android 11 call) and the access request (it has
 // its own way for older Android).
+//
+// Files' lookup itself only takes a drive whose disk Android marks as USB. When it finds nothing, FilesUsb.usbVolume()
+// looks at the system's mounts instead (see addFallbackLookup).
 //
 // FilesUsb.report logs what the lookup found and every volume Android reports, for the "Patch log" patch.
 
@@ -57,6 +66,90 @@ private fun Method.callsMethod(target: MethodReference) = implementation?.instru
 } == true
 
 private const val REPORT = "Lapp/mapsvoice/extension/FilesUsb;->report(Ljava/lang/Object;)V"
+private const val USB_VOLUME = "Lapp/mapsvoice/extension/FilesUsb;->usbVolume()[Ljava/lang/String;"
+private const val FINGERPRINT = "Landroid/os/Build;->FINGERPRINT:Ljava/lang/String;"
+
+/**
+ * Files' lookup (1.13298: qdx.a()) walks its own volume list (StorageManager.getVolumes(), hidden) and takes the one
+ * whose disk says isUsb. Some head units mount a USB stick without that flag, and on some the hidden calls fail; then
+ * the loop ends (or its catch falls through) at the robolectric `Build.FINGERPRINT` check, which returns nothing on a
+ * real device. There, FilesUsb.usbVolume() looks at the system's mounts instead (a public volume on a SCSI disk, as
+ * other file managers do), and the drive it finds is returned as Files' own volume: new Volume(fsUuid, path,
+ * new DiskFlags(adoptable = false, sd = false, usb = true)), wrapped in Files' "present" Optional.
+ */
+private fun addFallbackLookup(lookup: MutableMethod) {
+    val code = lookup.instructions.toList()
+    val at = code.indexOfFirst {
+        it.opcode == Opcode.SGET_OBJECT && it.getReference<FieldReference>()?.toString() == FINGERPRINT
+    }
+    if (at < 0) throw PatchException("USB drives: no end of the USB drive loop in $lookup")
+    val before = code.take(at)
+
+    // The disk flags class and its USB flag: the boolean the loop checks.
+    val usbFlag = before.firstOrNull { it.opcode == Opcode.IGET_BOOLEAN }?.getReference<FieldReference>()
+        ?: throw PatchException("USB drives: no USB flag in $lookup")
+    val flagsType = usbFlag.definingClass
+    val flagsInit = mutableClassDefBy(flagsType).methods.firstOrNull {
+        it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Z", "Z", "Z")
+    } ?: throw PatchException("USB drives: no $flagsType(boolean, boolean, boolean)")
+    // Which of the three parameters is stored in the USB flag.
+    val flagsCode = flagsInit.implementation!!
+    val store = flagsCode.instructions.firstOrNull {
+        it.opcode == Opcode.IPUT_BOOLEAN && it.getReference<FieldReference>()?.name == usbFlag.name
+    } as? TwoRegisterInstruction
+        ?: throw PatchException("USB drives: $flagsType doesn't set ${usbFlag.name}")
+    val usbParam = store.registerA - (flagsCode.registerCount - 3)
+    if (usbParam !in 0..2) throw PatchException("USB drives: unexpected $flagsType constructor")
+    val flagArgs = (0..2).joinToString(", ") { if (it == usbParam) "v6" else "v5" }
+
+    // The volume class: the one the loop casts to, with a (String fsUuid, String path, flags) constructor.
+    val volumeType = before.filter { it.opcode == Opcode.CHECK_CAST }
+        .mapNotNull { it.getReference<TypeReference>()?.type }
+        .firstOrNull { type ->
+            type != flagsType && runCatching {
+                mutableClassDefBy(type).methods.any {
+                    it.name == "<init>" &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf(STRING_TYPE, STRING_TYPE, flagsType)
+                }
+            }.getOrDefault(false)
+        } ?: throw PatchException("USB drives: no volume class in $lookup")
+
+    // Files' "present" Optional: what the loop returns when it finds the drive.
+    val presentType = before.firstOrNull { it.opcode == Opcode.NEW_INSTANCE }
+        ?.getReference<TypeReference>()?.type
+        ?: throw PatchException("USB drives: no Optional in $lookup")
+
+    // v1..v6 are free here (the code after this sets them before use); v0 and p0 are kept.
+    val registers = lookup.implementation!!.registerCount
+    if (registers < 8 || lookup.parameterTypes.isNotEmpty()) {
+        throw PatchException("USB drives: unexpected registers in $lookup")
+    }
+    lookup.addInstructionsAtControlFlowLabel(
+        at,
+        """
+            invoke-static { }, $USB_VOLUME
+            move-result-object v1
+            if-eqz v1, :files
+            const/4 v2, 0x0
+            aget-object v2, v1, v2
+            const/4 v3, 0x1
+            aget-object v3, v1, v3
+            const/4 v5, 0x0
+            const/4 v6, 0x1
+            new-instance v4, $flagsType
+            invoke-direct { v4, $flagArgs }, $flagsType-><init>(ZZZ)V
+            new-instance v1, $volumeType
+            invoke-direct { v1, v2, v3, v4 }, $volumeType-><init>($STRING_TYPE$STRING_TYPE$flagsType)V
+            new-instance v2, $presentType
+            invoke-direct { v2, v1 }, $presentType-><init>(Ljava/lang/Object;)V
+            return-object v2
+        """,
+        ExternalLabel("files", lookup.getInstruction(at)),
+    )
+    usbLogger.info("USB drives: fallback lookup added to $lookup ($volumeType, $flagsType, $presentType)")
+}
+
+private const val STRING_TYPE = "Ljava/lang/String;"
 
 @Suppress("unused")
 val filesUsbDrivesPatch = patch(
@@ -69,6 +162,7 @@ val filesUsbDrivesPatch = patch(
 
     execute {
         val lookup = UsbVolumeFingerprint.method
+        addFallbackLookup(lookup)
         val callers = mutableListOf<Pair<String, Method>>()
         classDefForEach { classDef ->
             classDef.methods.filter { it.callsMethod(lookup) }.forEach { callers += classDef.type to it }

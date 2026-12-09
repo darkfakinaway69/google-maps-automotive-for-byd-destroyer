@@ -4,6 +4,9 @@
 
 - Fixed: **Now playing card**: YouTube Music refused patched Maps Automotive
   (`app.morphe.android.apps.maps.automotive`), so the card never showed. Its name is now accepted.
+- Fixed: **USB drives**: Files still didn't see a USB drive on some head units. Files only counts a drive as
+  USB when Android marks its disk as USB; when its lookup finds nothing, it now also looks at the system's mounts, like
+  other file managers: a mounted drive on a USB disk (`public:8,N`) is shown under USB storage.
 
 ## 1.11.0
 
