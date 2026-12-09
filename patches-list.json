@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.1",
+  "version": "1.11.2",
   "patches": [
     {
       "name": "Assistant autoplay",
@@ -119,7 +119,7 @@
     },
     {
       "name": "Now playing card",
-      "description": "Google Maps Automotive shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and a small lyrics bar (from Morphe's Third-party lyrics). In YouTube Music it only lets Maps connect, so it does nothing on its own: use it with Google Maps Automotive patched with this same patch from darkfakinaway69's patches. Select it for both apps.",
+      "description": "Google Maps Automotive shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and the song's lyrics, scrolling as it plays (from Morphe's Third-party lyrics). In YouTube Music it only lets Maps connect, so it does nothing on its own: use it with Google Maps Automotive patched with this same patch from darkfakinaway69's patches. Select it for both apps.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -169,8 +169,8 @@
       "options": [
         {
           "key": "lyrics",
-          "title": "Lyrics bar",
-          "description": "Show the line being sung under the controls (Maps). The lyrics come from Morphe's \"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
+          "title": "Lyrics",
+          "description": "Show the song's lyrics on the card, scrolling with the song (Maps). The lyrics come from Morphe's \"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
           "required": false,
           "type": "boolean (Kotlin reflection is not available)",
           "default": true,
