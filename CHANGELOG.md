@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1
+
+- Fixed: **Now playing card**: YouTube Music refused patched Maps Automotive
+  (`app.morphe.android.apps.maps.automotive`), so the card never showed. Its name is now accepted.
+
 ## 1.11.0
 
 - **Now playing card**: new Material 3 Expressive look, and a taller big card. The song's picture fills the card,

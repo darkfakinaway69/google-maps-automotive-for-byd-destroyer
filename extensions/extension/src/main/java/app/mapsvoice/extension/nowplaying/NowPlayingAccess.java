@@ -60,7 +60,9 @@ public final class NowPlayingAccess {
         try {
             if (caller == null) return false;
             String name = caller.toString();
-            boolean maps = MAPS.equals(name) || name.endsWith(".android.apps.maps");
+            // Patched Maps Automotive is renamed to app.morphe.android.apps.maps.automotive.
+            boolean maps = MAPS.equals(name) || name.endsWith(".android.apps.maps")
+                    || name.endsWith(".android.apps.maps.automotive");
             if (maps && !running) {
                 running = true;
                 main.post(NowPlayingAccess::tick);
