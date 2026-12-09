@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.11.1
+## 1.11.2
 
 - **Now playing card** can now be closed and opened: its X closes it to a round music button on the map, and a tap
   on that button opens it again (Maps remembers which).
@@ -10,6 +10,9 @@
 - **Now playing card**: no more "Lyrics need Morphe's…" and other messages on the card; when there are no lyrics,
   the song's picture shows there instead.
 - Fixed: **Now playing card**: the small card was as tall as the song's picture, not just its row.
+
+## 1.11.1
+
 - **Now playing card**: its description and the README now say that in YouTube Music it is only for use with
   Google Maps Automotive patched with these patches.
 - **Google Maps Automotive** now has a description in Morphe Manager ("darkfakinaway69 Automotive: for Google Maps
