@@ -2,6 +2,8 @@
 
 ## 1.11.1
 
+- **Now playing card**: its description and the README now say that in YouTube Music it is only for use with
+  Google Maps Automotive patched with these patches.
 - **Google Maps Automotive** now has a description in Morphe Manager ("darkfakinaway69 Automotive: for Google Maps
   Automotive, the car head unit version of Maps"), so it's clear these patches are for the car version.
 - **Patch log** is now marked as for the developer only (in its description and the README): don't select it

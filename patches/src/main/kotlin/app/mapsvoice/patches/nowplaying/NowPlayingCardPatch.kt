@@ -66,9 +66,10 @@ private val musicAppOption = stringOption(
 @Suppress("unused")
 val nowPlayingCardPatch = patch(
     name = "Now playing card",
-    description = "Google Maps shows a card with the song YouTube Music is playing: previous, play/pause, next, a " +
-        "seek bar and a small lyrics bar (from Morphe's Third-party lyrics). Select it for both Maps and " +
-        "YouTube Music.",
+    description = "Google Maps Automotive shows a card with the song YouTube Music is playing: previous, " +
+        "play/pause, next, a seek bar and a small lyrics bar (from Morphe's Third-party lyrics). In YouTube Music " +
+        "it only lets Maps connect, so it does nothing on its own: use it with Google Maps Automotive patched with " +
+        "this same patch from darkfakinaway69's patches. Select it for both apps.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE, COMPATIBILITY_YOUTUBE_MUSIC)
     extendWith("extensions/extension.mpe")

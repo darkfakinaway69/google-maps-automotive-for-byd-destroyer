@@ -9,7 +9,7 @@ services.
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#google-maps-automotive) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work, instead of searching for places called "Home". |
-| Google Maps Automotive + YouTube Music | [Now playing card](#now-playing-card) | Maps shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and a small lyrics bar. |
+| Google Maps Automotive + YouTube Music | [Now playing card](#now-playing-card) | Maps shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and a small lyrics bar. **In YouTube Music, it only works together with Google Maps Automotive patched with these patches** (Now playing card selected there too). |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
 | YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Use in tandem with other morphe patches.|
@@ -120,6 +120,9 @@ style:
 - a big **play/pause** button that changes shape (rounded square while playing, pill while paused), **previous**
   and **next**,
 - a small **lyrics bar** with the line being sung, from Morphe's **Third-party lyrics** patch in YouTube Music.
+
+> **YouTube Music:** this patch is only for use with **Google Maps Automotive patched with these patches**
+> (darkfakinaway69's). On its own, or with another Maps, it does nothing: it only lets that Maps show the card.
 
 Select **Now playing card** for **both apps**: when patching Maps (it adds the card) and when patching YouTube Music
 (it lets Maps connect to YouTube Music's player and sends it the lyrics). For the lyrics, also select Morphe's own
