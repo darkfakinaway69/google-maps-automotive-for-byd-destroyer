@@ -13,7 +13,7 @@ services.
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
 | YouTube Music | [Assistant autoplay](#youtube-music) | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Use in tandem with other morphe patches.|
-| All three | [Patch log](#patch-log) | Adds a "log" icon shortcut to record what the app and its patches do, to check problems. Use only when needed.(For the developer's use only)|
+| All three | [Patch log](#patch-log) | **For the developer only, don't select it.** Adds a "log" icon to record what the app and its patches do, to check problems when the developer asks for a log. |
 
 ## Install
 
@@ -227,6 +227,9 @@ for Google's own apps (Google Assistant, Android Auto); for every other app it o
 - In the backup way, YouTube Music shows for about a second before it steps aside.
 
 ## Patch log
+
+> **For the developer only. Don't select this patch** unless the developer asks you for a log to check a problem.
+> It isn't needed for any feature, and the app works the same without it.
 
 For Google Maps Automotive, YouTube Music and Files by Google: select it in the same patching run as the app's other
 patches.

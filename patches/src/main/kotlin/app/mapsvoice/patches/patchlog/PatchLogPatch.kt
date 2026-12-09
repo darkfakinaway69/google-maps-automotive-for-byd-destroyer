@@ -22,8 +22,9 @@ private const val EXTENSION = "app.mapsvoice.extension.patchlog"
 @Suppress("unused")
 val patchLogPatch = patch(
     name = "Patch log",
-    description = "Adds a \"log\" icon for the app. From it you can turn on a log of what the app and its patches " +
-        "do (and crashes), view it, and save it to the Download folder to check problems.",
+    description = "For the developer only: don't select it unless the developer asks you to. Adds a \"log\" icon " +
+        "for the app. From it you can turn on a log of what the app and its patches do (and crashes), view it, and " +
+        "save it to the Download folder to check problems.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE, COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_FILES)
     extendWith("extensions/extension.mpe")

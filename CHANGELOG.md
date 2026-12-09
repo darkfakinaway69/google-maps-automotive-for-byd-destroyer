@@ -2,6 +2,8 @@
 
 ## 1.11.1
 
+- **Patch log** is now marked as for the developer only (in its description and the README): don't select it
+  unless the developer asks for a log.
 - Fixed: **Now playing card**: YouTube Music refused patched Maps Automotive
   (`app.morphe.android.apps.maps.automotive`), so the card never showed. Its name is now accepted.
 - Fixed: **USB drives**: Files still didn't see a USB drive on some head units. Files only counts a drive as
