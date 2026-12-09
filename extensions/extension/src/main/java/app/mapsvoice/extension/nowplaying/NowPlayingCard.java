@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -128,39 +129,27 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final Spring lift = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, v -> {
         liftV = v;
         applyScale();
-        setElevation(dp(8) + dp(10) * Math.max(0f, v));
+        if (!this.morphing) setElevation(restElevation() + dp(10) * Math.max(0f, v));
     });
     /** Springing into place after a drag. */
     private final Spring posX = new Spring(Spring.SPATIAL_DEFAULT, 0.5f, this::setTranslationX);
     private final Spring posY = new Spring(Spring.SPATIAL_DEFAULT, 0.5f, this::setTranslationY);
-    /** 0..1 from the size before a morph (small / big / closed) to the new one. */
-    private float sizeFromW = -1, sizeFromH = -1, sizeT = 1f;
-    /** Critically damped: no overshoot, so the card never gets smaller than its new contents (nothing is cut off). */
-    private static final float[] MORPH = {1f, 380f};
-    private final Spring sizeSpring = new Spring(MORPH, 0.001f, t -> {
-        sizeT = t;
-        if (!sizeSpringRunning()) sizeFromW = sizeFromH = -1;   // at rest: the plain size again
-        place();
-        invalidateOutline();
-    });
-    /** The contents fading in and the ones fading out (they cross over during a size change). */
+    // Open / close / small <-> large: a Material 3 Expressive container transform. The card's box is set once for
+    // the whole motion (no layout on every frame); its visible shape - outline, clip and shadow - springs from the old
+    // bounds and corners to the new ones on a spatial spring, while the old contents fade out over the first third of
+    // the motion and the new ones fade in after it (fade through), riding with the shape.
+    private boolean morphing;
+    private final RectF morphFrom = new RectF(), morphTo = new RectF(), morphNow = new RectF();
+    private final Rect morphBox = new Rect();
+    private float radiusFrom, radiusTo, radiusNow, elevationFrom, elevationTo;
+    /** The contents coming in and the ones going out. */
     private View content, oldContent;
-    private final Spring contentAlpha = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, a -> {
-        // Each is mostly visible at the middle, so the controls both styles share don't seem to vanish.
-        if (content != null) content.setAlpha(clamp(a / 0.6f));
-        if (oldContent != null) {
-            oldContent.setAlpha(clamp((1f - a) / 0.6f));
-            if (a >= 1f && !contentAlphaRunning()) {
-                oldContent.setVisibility(GONE);
-                oldContent.setAlpha(1f);
-                oldContent = null;
-            }
-        }
-    });
+    private final Spring morphSpring = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, this::morphFrame);
+    /** Closed: the same circle as Maps' settings and speaker buttons (size, colour, shadow), read from Maps. */
+    private int closedSize, closedColor = Color.WHITE;
+    private float closedElevation;
+    private long lookedAt;
 
-    private boolean contentAlphaRunning() {
-        return contentAlpha != null && contentAlpha.running();
-    }
     private final int slop;
     private float downX, downY, startTX, startTY;
     private boolean dragging, downOnSeek, downOnLyrics;
@@ -169,10 +158,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private float tapX, tapY;
     private long tapTime;
     private boolean tapOk, draggedThisTouch;
-
-    private boolean sizeSpringRunning() {
-        return sizeSpring != null && sizeSpring.running();
-    }
 
     private void applyScale() {
         float scale = (0.9f + 0.1f * appearV) * (1f + 0.04f * liftV);
@@ -214,13 +199,20 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
+                if (morphing) {
+                    outline.setRoundRect(Math.round(morphNow.left - morphBox.left),
+                            Math.round(morphNow.top - morphBox.top), Math.round(morphNow.right - morphBox.left),
+                            Math.round(morphNow.bottom - morphBox.top), Math.max(0f, radiusNow));
+                    return;
+                }
                 // Closed: a circle.
                 float radius = closed ? Math.min(view.getWidth(), view.getHeight()) / 2f
                         : Math.min(dp(CORNER_DP), Math.min(view.getWidth(), view.getHeight()) / 2f);
                 outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
             }
         });
-        setElevation(dp(8));
+        closedSize = dp(64);
+        setElevation(restElevation());
         setClickable(true);   // touches on the card don't reach the map
         setVisibility(GONE);
 
@@ -420,10 +412,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         bubble.setBackground(bubbleBackground);
         bubble.setScaleType(ImageView.ScaleType.FIT_CENTER);
         bubble.setImageDrawable(bubbleIcon);   // until the music app's icon is known
-        int bubblePad = dp(16);
-        bubble.setPadding(bubblePad, bubblePad, bubblePad, bubblePad);
         bubble.setContentDescription("Open the music card");
-        addView(bubble, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        addView(bubble, new LayoutParams(closedSize, closedSize, Gravity.TOP | Gravity.LEFT));
+        bubblePadding();
 
         // Taps (drags anywhere on the card move it: onInterceptTouchEvent).
         // A tap anywhere on the card but its buttons and seek bar changes its style (dispatchTouchEvent).
@@ -515,12 +506,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             // The round button (card closed) shows the music app's icon as it is now.
             Drawable bubbleImage = getContext().getPackageManager().getApplicationIcon(pkg);
             bubble.setImageDrawable(bubbleImage);
-            bubble.setPadding(0, 0, 0, 0);
         } catch (Throwable t) {
             appIcon.setVisibility(INVISIBLE);
             bubble.setImageDrawable(bubbleIcon);
-            int pad = dp(16);
-            bubble.setPadding(pad, pad, pad, pad);
         }
     }
 
@@ -603,8 +591,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         progress.setColors(accent, track);
         play.setColors(accent, onAccent);
         smallPlay.setColors(accent, onAccent);
-        bubbleBackground.setColor(accent);
-        bubbleIcon.setColor(onAccent);
     }
 
     // Lyrics: the lyrics YouTube Music's Morphe "Third-party lyrics" has for the song, sent in the session's extras.
@@ -786,32 +772,224 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         });
     }
 
+    private View shownContent() {
+        return closed ? bubble : shownCompact ? small : big;
+    }
+
     private void morph(Runnable change) {
-        int fromW = getWidth(), fromH = getHeight();
-        View before = closed ? bubble : shownCompact ? small : big;
-        if (oldContent != null && oldContent != before) oldContent.setVisibility(GONE);
+        boolean shown = getVisibility() == VISIBLE && isAttachedToWindow() && getWidth() > 0 && getParent() != null;
+        RectF from = morphing ? new RectF(morphNow) : new RectF(getTranslationX(), getTranslationY(),
+                getTranslationX() + getWidth(), getTranslationY() + getHeight());
+        float fromRadius = morphing ? radiusNow : restRadius(getWidth(), getHeight());
+        float fromElevation = getElevation();
+        View before = morphing ? content : shownContent();
+        if (morphing && oldContent != null && oldContent != before) resetContent(oldContent, GONE);
         change.run();
-        applyCompact();
-        if (fromW <= 0 || fromH <= 0 || getVisibility() != VISIBLE || !isAttachedToWindow()) {
-            place();
+        if (closed) mapsLook(true);
+        if (!shown) {
+            finishMorph();
             return;
         }
-        sizeSpring.snapTo(0f);
-        sizeFromW = fromW;
-        sizeFromH = fromH;
-        sizeT = 0f;
-        place();
-        sizeSpring.animateTo(1f);
-        // The old contents fade out while the new ones fade in, as the shape changes.
-        content = closed ? bubble : isCompact() ? small : big;
+        int w = targetWidth(), h = targetHeight();
+        float[] b = bounds(w, h);
+        if (b == null) {
+            finishMorph();
+            return;
+        }
+        if (fx < 0 || fy < 0) {
+            fx = 1f;
+            fy = NowPlaying.position().startsWith("bottom") ? 1f : 0f;
+        }
+        float tx = b[0] + clamp(fx) * (b[1] - b[0]), ty = b[2] + clamp(fy) * (b[3] - b[2]);
+        posX.stop();
+        posY.stop();
+        morphFrom.set(from);
+        morphTo.set(tx, ty, tx + w, ty + h);
+        radiusFrom = fromRadius;
+        radiusTo = restRadius(w, h);
+        elevationFrom = fromElevation;
+        elevationTo = restElevation();
+        // The box: both shapes fit in it all the way through.
+        RectF union = new RectF(morphFrom);
+        union.union(morphTo);
+        morphBox.set((int) Math.floor(union.left), (int) Math.floor(union.top), (int) Math.ceil(union.right),
+                (int) Math.ceil(union.bottom));
+
+        shownCompact = isCompact();
+        content = shownContent();
         oldContent = before != content ? before : null;
-        if (oldContent != null) oldContent.setVisibility(VISIBLE);
-        content.setAlpha(0f);
-        contentAlpha.snapTo(0f);
-        contentAlpha.animateTo(1f);
+        for (View v : new View[]{big, small, bubble}) {
+            v.setVisibility(v == content || v == oldContent ? VISIBLE : GONE);
+        }
+        art0.setVisibility(VISIBLE);
+        scrim0.setVisibility(VISIBLE);
+        ViewGroup.LayoutParams p = getLayoutParams();
+        p.width = morphBox.width();
+        p.height = morphBox.height();
+        setLayoutParams(p);
+        setTranslationX(morphBox.left);
+        setTranslationY(morphBox.top);
+
+        morphSpring.snapTo(0f);
+        morphing = true;
+        morphSpring.animateTo(1f);
+        morphFrame(0f);
+    }
+
+    /** One frame of the transform: [t] runs 0 to 1 (a little past 1 as the spring settles). */
+    private void morphFrame(float t) {
+        if (!morphing) return;
+        morphNow.set(lerp(morphFrom.left, morphTo.left, t), lerp(morphFrom.top, morphTo.top, t),
+                lerp(morphFrom.right, morphTo.right, t), lerp(morphFrom.bottom, morphTo.bottom, t));
+        radiusNow = lerp(radiusFrom, radiusTo, clamp(t));
+        setElevation(lerp(elevationFrom, elevationTo, clamp(t)) + dp(10) * Math.max(0f, liftV));
+        invalidateOutline();
+        // Fade through: out over the first third, in from just before the middle.
+        float out = clamp(1f - t / 0.33f), in = clamp((t - 0.3f) / 0.45f);
+        ride(oldContent, out);
+        ride(content, in);
+        float art = content == bubble ? out : oldContent == bubble ? in : 1f;
+        art0.setAlpha(art * clamp(artAlpha.value()));
+        scrim0.setAlpha(art);
+        if (!morphSpring.running()) finishMorph();
+    }
+
+    /** Keeps [v] on the moving shape: the card's contents at its bottom, the round button at its centre. */
+    private void ride(View v, float alpha) {
+        if (v == null) return;
+        v.setAlpha(alpha);
+        if (v == bubble) {
+            v.setTranslationX(morphNow.centerX() - morphBox.left - closedSize / 2f);
+            v.setTranslationY(morphNow.centerY() - morphBox.top - closedSize / 2f);
+            float scale = 0.7f + 0.3f * alpha;   // the icon grows into place
+            v.setScaleX(scale);
+            v.setScaleY(scale);
+        } else {
+            v.setTranslationX(morphNow.left - morphBox.left);
+            v.setTranslationY(morphNow.bottom - morphBox.bottom);
+        }
+    }
+
+    private void resetContent(View v, int visibility) {
+        v.setAlpha(1f);
+        v.setTranslationX(0f);
+        v.setTranslationY(0f);
+        v.setScaleX(1f);
+        v.setScaleY(1f);
+        v.setVisibility(visibility);
+    }
+
+    /** The end of a transform (or none was shown): the plain card at its place. */
+    private void finishMorph() {
+        morphing = false;
+        morphSpring.stop();
+        if (oldContent != null) resetContent(oldContent, GONE);
+        if (content != null) resetContent(content, VISIBLE);
+        oldContent = null;
+        art0.setAlpha(clamp(artAlpha.value()));
+        scrim0.setAlpha(1f);
+        setElevation(restElevation() + dp(10) * Math.max(0f, liftV));
+        applyCompact();
+    }
+
+    private float restRadius(int w, int h) {
+        return closed ? Math.min(w, h) / 2f : Math.min(dp(CORNER_DP), Math.min(w, h) / 2f);
+    }
+
+    private float restElevation() {
+        return closed ? closedElevation : dp(8);
+    }
+
+    private static float lerp(float a, float b, float t) {
+        return a + (b - a) * t;
+    }
+
+    /**
+     * Closed: the look of Maps' round settings button - its size, its colour as it draws (white by day, dark at
+     * night) and its shadow. At most twice a second unless [now]; keeps 64 dp, white / dark grey if Maps' button
+     * can't be read.
+     */
+    private void mapsLook(boolean now) {
+        long time = SystemClock.uptimeMillis();
+        if (!now && time - lookedAt < 500) return;
+        lookedAt = time;
+        View parent = (View) getParent();
+        int size = dp(64);
+        float elevation = dp(3);
+        int color = 0;
+        try {
+            if (parent != null && (settingsButton == null || !settingsButton.isAttachedToWindow())) {
+                settingsButton = mapsView(parent, "map_buttons_view_settings_button");
+                speakerButton = mapsView(parent, "map_buttons_view_mute_container");
+            }
+            if (settingsButton != null && settingsButton.isShown()) {
+                Rect r = shapeOf((ViewGroup) parent, settingsButton);
+                if (r.width() > dp(24) && Math.abs(r.width() - r.height()) <= r.width() / 10) size = r.width();
+                float e = settingsButton.getElevation() + settingsButton.getTranslationZ();
+                if (e == 0 && settingsButton instanceof ViewGroup && ((ViewGroup) settingsButton).getChildCount() > 0) {
+                    View c = ((ViewGroup) settingsButton).getChildAt(0);
+                    e = c.getElevation() + c.getTranslationZ();
+                }
+                if (e > 0) elevation = e;
+                // Inside its circle, a tenth down from the top: above the gear.
+                if (outlineOf(settingsButton)) {
+                    color = pixelOf(settingsButton, shapeBox.centerX(), shapeBox.top + shapeBox.height() / 10);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (Color.alpha(color) < 200) {
+            boolean night = (getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            color = night ? 0xFF303134 : Color.WHITE;
+        }
+        closedColor = color | 0xFF000000;
+        closedElevation = elevation;
+        bubbleBackground.setColor(closedColor);
+        // The music note (no app icon): dark on a light button, light on a dark one.
+        bubbleIcon.setColor(Color.luminance(closedColor) > 0.5f ? 0xFF3C4043 : 0xFFE8EAED);
+        if (size != closedSize) {
+            closedSize = size;
+            ViewGroup.LayoutParams lp = bubble.getLayoutParams();
+            lp.width = size;
+            lp.height = size;
+            bubble.setLayoutParams(lp);
+            bubblePadding();
+        }
+        if (closed && !morphing) setElevation(restElevation() + dp(10) * Math.max(0f, liftV));
+    }
+
+    /** The icon inside the round button: about the size of Maps' own button icons. */
+    private void bubblePadding() {
+        int pad = Math.round(closedSize * 0.22f);
+        bubble.setPadding(pad, pad, pad, pad);
+    }
+
+    /** One pixel of [v] as it draws itself, at (x, y) in its own coordinates. */
+    private static int pixelOf(View v, int x, int y) {
+        try {
+            android.graphics.Bitmap pixel = android.graphics.Bitmap.createBitmap(1, 1,
+                    android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(pixel);
+            canvas.translate(-x, -y);
+            v.draw(canvas);
+            int color = pixel.getPixel(0, 0);
+            pixel.recycle();
+            return color;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    @Override
+    protected void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        post(() -> mapsLook(true));   // day / night
     }
 
     private void applyCompact() {
+        if (morphing) return;
         shownCompact = isCompact();
         big.setVisibility(!closed && !shownCompact ? VISIBLE : GONE);
         small.setVisibility(!closed && shownCompact ? VISIBLE : GONE);
@@ -856,7 +1034,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      * 340 dp); a narrow screen (under 600 dp, like a phone upright) gets all its width. Closed: 64 dp.
      */
     private int targetWidth() {
-        if (closed) return dp(64);
+        if (closed) return closedSize;
         int[] sc = screen();
         if (sc == null) return dp(440);
         int room = roomW(sc);
@@ -867,7 +1045,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Large: 440 dp tall, at most the screen's height. Small: as tall as its rows. */
     private int targetHeight() {
-        if (closed) return dp(64);
+        if (closed) return closedSize;
         if (isCompact()) {
             small.measure(MeasureSpec.makeMeasureSpec(targetWidth(), MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
@@ -884,17 +1062,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return Math.max(1, want);
     }
 
-    /** The card's width now (part of the way there while it morphs). */
+    /** The card's width at rest. */
     int width() {
-        int to = targetWidth();
-        return sizeFromW < 0 ? to : Math.max(1, Math.round(sizeFromW + (to - sizeFromW) * sizeT));
+        return targetWidth();
     }
 
-    /** The card's height now; small and at rest: as tall as its rows. */
+    /** The card's height at rest; small: as tall as its rows. */
     int height() {
-        if (sizeFromH < 0) return isCompact() && !closed ? ViewGroup.LayoutParams.WRAP_CONTENT : targetHeight();
-        int to = targetHeight();
-        return Math.max(1, Math.round(sizeFromH + (to - sizeFromH) * sizeT));
+        return isCompact() && !closed ? ViewGroup.LayoutParams.WRAP_CONTENT : targetHeight();
     }
 
     // Moving: drag the card up or down from anywhere on it (not the seek bar or the lyrics, which scroll). It stays at
@@ -980,6 +1155,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     private void startDrag(MotionEvent e) {
+        if (morphing) finishMorph();   // a drag mid-transform: the new shape at once, then it moves
         dragging = true;
         draggedThisTouch = true;
         // Start from where the finger is now, so the card doesn't jump by the touch slop.
@@ -1035,6 +1211,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Puts the card at its place, inside its area. Called again when Maps' screen or the card changes size. */
     void place() {
+        if (morphing) return;
+        if (closed) mapsLook(false);
         if (!closed && isCompact() != shownCompact) {   // the screen changed: big no longer fits, or fits again
             applyCompact();
             return;
@@ -1065,11 +1243,16 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Where the card's top left can be (min x, max x, min y, max y): at the right of Maps' screen, up or down. */
     private float[] bounds() {
-        View parent = (View) getParent();
-        if (parent == null || parent.getWidth() == 0) return null;
         ViewGroup.LayoutParams p = getLayoutParams();
         int w = p != null && p.width > 0 ? p.width : getWidth();
         int h = p != null && p.height > 0 ? p.height : getHeight();
+        return bounds(w, h);
+    }
+
+    /** The same, for a card [w] x [h]. */
+    private float[] bounds(int w, int h) {
+        View parent = (View) getParent();
+        if (parent == null || parent.getWidth() == 0) return null;
         if (w <= 0 || h <= 0) return null;
         int m = dp(EDGE_DP);
         float maxX = Math.max(m, parent.getWidth() - w - m);
@@ -1172,11 +1355,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         preferences.unregisterOnSharedPreferenceChangeListener(stylesChanged);
         main.removeCallbacks(tick);
         main.removeCallbacks(backToLine);
-        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, sizeSpring, contentAlpha}) {
+        if (morphing) finishMorph();
+        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, morphSpring}) {
             spring.stop();
         }
         main.removeCallbacks(backToLine);
-        sizeFromW = sizeFromH = -1;
         super.onDetachedFromWindow();
     }
 

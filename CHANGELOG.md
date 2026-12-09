@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.2
+
+- **Now playing card**: new open / close and small / large animation, a Material 3 Expressive container transform.
+  The card's shape (outline, corners and shadow) springs smoothly from one shape to the other without the card
+  being laid out again on every frame, and the old contents fade out before the new ones fade in.
+- **Now playing card**: closed, it is the same circle as Maps' settings and speaker buttons (size, colour by day and
+  by night, shadow), with YouTube Music's icon inside.
+
 ## 1.12.1
 
 - **Assistant button**: twice as far above the zoom buttons (twice the space between Maps' settings and speaker
