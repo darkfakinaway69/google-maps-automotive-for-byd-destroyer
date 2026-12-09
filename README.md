@@ -116,10 +116,13 @@ Google Maps shows a card on the map with the song YouTube Music is playing:
 - the song's picture, title and artist,
 - **previous**, **play/pause** and **next**,
 - a **seek bar** (drag it to jump in the song),
-- a small **lyrics bar** with the line being sung.
+- a small **lyrics bar** with the line being sung, from Morphe's **Third-party lyrics** patch in YouTube Music.
 
 Select **Now playing card** for **both apps**: when patching Maps (it adds the card) and when patching YouTube Music
-(it lets Maps connect to YouTube Music's player). Works with or without the other patches.
+(it lets Maps connect to YouTube Music's player and sends it the lyrics). For the lyrics, also select Morphe's own
+**Third-party lyrics** patch for YouTube Music (default Morphe source). Works with or without the other patches.
+
+![Now playing card on the map](.github/assets/now-playing-card.png)
 
 **Using it**
 
@@ -131,7 +134,7 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 
 | Option | Default | |
 |---|---|---|
-| Lyrics bar | on | Off: no lyrics bar, and nothing is looked up. |
+| Lyrics bar | on | Off: no lyrics bar. |
 | Card position | Top right | Where the card starts: top right, top left, bottom right or bottom left. |
 | Music app | empty | Empty: YouTube Music (a renamed, patched one first). Or the package name of another music app whose player accepts Maps. |
 
@@ -142,14 +145,15 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 - YouTube Music only accepts apps on its allowlist. Google's Maps is on it by Google's signature, which a patched Maps
   no longer has, so the YouTube Music half of the patch accepts Maps again. (Hook: the start of
   `AllowlistManager.isAllowlistedForMediaBrowser`, like Assistant autoplay.)
-- Lyrics: when a song starts, Maps looks it up in [LRCLIB](https://lrclib.net), a free public lyrics database, and
-  shows the timed line being sung. LRCLIB is sent the song's title, artist, album and length.
+- Lyrics: once Maps has connected, YouTube Music copies the line Morphe's Third-party lyrics is showing (the same
+  line as its miniplayer lyrics, with your lyrics offset and provider choice) into its media session's extras, about
+  five times a second while a song plays. Maps shows it. Nothing else is looked up.
 
 **Limits**
 
-- Lyrics need an internet connection, and only songs with **timed** lyrics on LRCLIB follow the song; others show
-  "No lyrics found" or "Lyrics for this song aren't timed". They aren't YouTube Music's own lyrics.
-- Music videos use the video's title and channel, so their lyrics are found less often.
+- Without Morphe's Third-party lyrics in YouTube Music the bar says so; with its lyrics turned off in YouTube
+  Music's settings, it says that. Songs without **timed** lyrics show "Lyrics for this song aren't timed".
+- If Third-party lyrics' "lyrics in media session" setting is on, the card still shows the real title and artist.
 - If the card never shows, turn on [Patch log](#patch-log) for Maps: look for `MapsNowPlaying` (for example
   "refused the connection": YouTube Music was not patched with Now playing card).
 

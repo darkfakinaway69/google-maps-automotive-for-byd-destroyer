@@ -11,6 +11,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaMetadata;
 import android.media.session.PlaybackState;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -63,8 +64,7 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
     private boolean seeking;
     private boolean compact;
     private String artKey;
-    private String lyricsKey;
-    private Lyrics lyrics;
+    private Bundle extras;
     private String shownLine;
 
     /** Where the card is, 0..1 across the room left beside it (-1 = not placed yet: the option's corner). */
@@ -226,9 +226,10 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
     // Player.
 
     @Override
-    public void onPlayerChanged(MediaMetadata m, PlaybackState s) {
+    public void onPlayerChanged(MediaMetadata m, PlaybackState s, Bundle e) {
         metadata = m;
         state = s;
+        extras = e;
         String songTitle = m == null ? null : m.getString(MediaMetadata.METADATA_KEY_TITLE);
         int st = s == null ? PlaybackState.STATE_NONE : s.getState();
         boolean show = !TextUtils.isEmpty(songTitle) && st != PlaybackState.STATE_NONE
@@ -241,6 +242,13 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
 
         String songArtist = first(m, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST,
                 MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
+        // Morphe's lyrics can show the sung line as the session's title ("lyrics in media session"): YouTube Music
+        // then also sends the real title and artist.
+        String realTitle = extra(NowPlayingAccess.KEY_TITLE), realArtist = extra(NowPlayingAccess.KEY_ARTIST);
+        if (!TextUtils.isEmpty(realTitle)) {
+            songTitle = realTitle;
+            songArtist = realArtist;
+        }
         title.setText(songTitle);
         artist.setText(songArtist == null ? "" : songArtist);
         artist.setVisibility(TextUtils.isEmpty(songArtist) ? GONE : VISIBLE);
@@ -256,8 +264,8 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
         enable(next, Player.can(s, PlaybackState.ACTION_SKIP_TO_NEXT));
 
         showArt(m);
-        if (lyricsOn) findLyrics(songTitle, songArtist, m.getString(MediaMetadata.METADATA_KEY_ALBUM));
         updateTime();
+        if (lyricsOn) showLine(songTitle);
         main.removeCallbacks(tick);
         if (playing) main.postDelayed(tick, TICK_MS);
     }
@@ -270,7 +278,6 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
             seek.setProgress((int) Math.min(Integer.MAX_VALUE, pos));
             elapsed.setText(time(pos));
         }
-        if (lyricsOn) showLine(pos);
     }
 
     // Picture.
@@ -312,45 +319,30 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
         }
     }
 
-    // Lyrics.
+    // Lyrics: the line YouTube Music's Morphe "Third-party lyrics" is showing, sent in the session's extras.
 
-    private void findLyrics(String songTitle, String songArtist, String album) {
-        final String key = Lyrics.key(songTitle, songArtist == null ? "" : songArtist);
-        if (key.equals(lyricsKey)) return;
-        lyricsKey = key;
-        lyrics = null;
-        shownLine = null;
-        lyricsLine.setTextColor(TEXT_DIM);
-        lyricsLine.setText("Looking for lyrics…");
-        final long length = duration;
-        NowPlaying.background(() -> {
-            Lyrics found = Lyrics.find(songTitle, songArtist, album, length);
-            main.post(() -> {
-                if (!key.equals(lyricsKey)) return;
-                lyrics = found;
-                shownLine = null;
-                showLine(Player.position(state));
-            });
-        });
-    }
-
-    private void showLine(long pos) {
-        if (lyrics == null) return;
+    private void showLine(String songTitle) {
+        String lyricsState = extra(NowPlayingAccess.KEY_STATE);
         String line;
         int color = TEXT_DIM;
-        if (lyrics.instrumental) {
-            line = "♪ Instrumental ♪";
-        } else if (lyrics.isEmpty()) {
-            line = "No lyrics found";
-        } else if (!lyrics.synced) {
+        if (lyricsState == null || NowPlayingAccess.MISSING.equals(lyricsState)) {
+            line = "Lyrics need Morphe's Third-party lyrics in YouTube Music";
+        } else if (NowPlayingAccess.OFF.equals(lyricsState)) {
+            line = "Lyrics are turned off in YouTube Music";
+        } else if (NowPlayingAccess.LOADING.equals(lyricsState)) {
+            line = "Looking for lyrics…";
+        } else if (NowPlayingAccess.UNSYNCED.equals(lyricsState)) {
             line = "Lyrics for this song aren't timed";
-        } else {
-            line = lyrics.lineAt(pos);
-            if (TextUtils.isEmpty(line)) {
+        } else if (NowPlayingAccess.SYNCED.equals(lyricsState)) {
+            line = extra(NowPlayingAccess.KEY_LINE);
+            // Before the first line (and in long breaks) Morphe shows the song's title.
+            if (TextUtils.isEmpty(line) || line.equals(songTitle)) {
                 line = "♪";
             } else {
                 color = TEXT;
             }
+        } else {
+            line = "No lyrics found";
         }
         if (line.equals(shownLine)) return;
         boolean first = shownLine == null;
@@ -360,6 +352,14 @@ final class NowPlayingCard extends LinearLayout implements Player.Listener {
         if (!first) {
             lyricsLine.setAlpha(0.2f);
             lyricsLine.animate().alpha(1f).setDuration(220).start();
+        }
+    }
+
+    private String extra(String key) {
+        try {
+            return extras == null ? null : extras.getString(key);
+        } catch (Throwable t) {
+            return null;
         }
     }
 

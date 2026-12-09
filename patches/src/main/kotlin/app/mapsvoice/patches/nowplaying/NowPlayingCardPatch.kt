@@ -20,9 +20,10 @@ import com.android.tools.smali.dexlib2.AccessFlags
 // Select it for both apps.
 // - Maps: a starter (NowPlaying, a content provider Android creates when Maps starts) puts the card on Maps' main
 //   screen and, while Maps is on screen, connects to YouTube Music's player (its MediaBrowserService, as Android Auto
-//   does). Lyrics are looked up on the car from LRCLIB (lrclib.net) when a song starts.
+//   does). The lyrics bar shows the line YouTube Music sends in its media session's extras.
 // - YouTube Music: its player allowlist (AllowlistManager.isAllowlistedForMediaBrowser) also accepts Maps. Google's
-//   Maps is on the list by Google's signature, which a patched Maps no longer has.
+//   Maps is on the list by Google's signature, which a patched Maps no longer has. Once Maps connects, the line being
+//   sung is copied from Morphe's "Third-party lyrics" patch (its LyricsManager) into the session's extras.
 
 private const val EXTENSION = "app.mapsvoice.extension.nowplaying"
 private const val NOW_PLAYING_CLASS = "Lapp/mapsvoice/extension/nowplaying/NowPlaying;"
@@ -35,8 +36,8 @@ private val lyricsOption = booleanOption(
     key = "lyrics",
     default = true,
     title = "Lyrics bar",
-    description = "Show the line being sung under the controls (Maps). Lyrics are looked up on the car from " +
-        "LRCLIB (lrclib.net), which is sent the song's title, artist, album and length.",
+    description = "Show the line being sung under the controls (Maps). The lyrics come from Morphe's " +
+        "\"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
 )
 
 private val positionOption = stringOption(
@@ -66,7 +67,8 @@ private val musicAppOption = stringOption(
 val nowPlayingCardPatch = patch(
     name = "Now playing card",
     description = "Google Maps shows a card with the song YouTube Music is playing: previous, play/pause, next, a " +
-        "seek bar and a small lyrics bar. Select it for both Maps and YouTube Music.",
+        "seek bar and a small lyrics bar (from Morphe's Third-party lyrics). Select it for both Maps and " +
+        "YouTube Music.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE, COMPATIBILITY_YOUTUBE_MUSIC)
     extendWith("extensions/extension.mpe")

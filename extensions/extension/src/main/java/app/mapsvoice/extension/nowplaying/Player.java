@@ -9,6 +9,7 @@ import android.media.MediaMetadata;
 import android.media.browse.MediaBrowser;
 import android.media.session.MediaController;
 import android.media.session.PlaybackState;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -26,8 +27,11 @@ import java.util.List;
  */
 final class Player {
     interface Listener {
-        /** The song, its state, or the connection changed. [metadata] / [state] are null when nothing is known. */
-        void onPlayerChanged(MediaMetadata metadata, PlaybackState state);
+        /**
+         * The song, its state, the session's extras (lyrics from YouTube Music) or the connection changed. Each is
+         * null when nothing is known.
+         */
+        void onPlayerChanged(MediaMetadata metadata, PlaybackState state, Bundle extras);
     }
 
     private static final String BROWSER_SERVICE = "android.media.browse.MediaBrowserService";
@@ -42,6 +46,7 @@ final class Player {
     private MediaController controller;
     private MediaMetadata metadata;
     private PlaybackState state;
+    private Bundle extras;
     private boolean wanted;
     private final Runnable retry = this::connect;
 
@@ -59,6 +64,12 @@ final class Player {
         }
 
         @Override
+        public void onExtrasChanged(Bundle e) {
+            extras = e;
+            notifyListeners();
+        }
+
+        @Override
         public void onSessionDestroyed() {
             Log.i(NowPlaying.TAG, "the music app's player closed");
             drop();
@@ -72,7 +83,7 @@ final class Player {
 
     void addListener(Listener l) {
         if (!listeners.contains(l)) listeners.add(l);
-        l.onPlayerChanged(metadata, state);
+        l.onPlayerChanged(metadata, state, extras);
     }
 
     void removeListener(Listener l) {
@@ -114,6 +125,7 @@ final class Player {
                         controller.registerCallback(callback, main);
                         metadata = controller.getMetadata();
                         state = controller.getPlaybackState();
+                        extras = controller.getExtras();
                         Log.i(NowPlaying.TAG, "connected to " + service.getPackageName());
                         notifyListeners();
                     } catch (Throwable t) {
@@ -170,9 +182,10 @@ final class Player {
             }
             browser = null;
         }
-        if (metadata != null || state != null) {
+        if (metadata != null || state != null || extras != null) {
             metadata = null;
             state = null;
+            extras = null;
             notifyListeners();
         }
     }
@@ -180,7 +193,7 @@ final class Player {
     private void notifyListeners() {
         for (Listener l : new ArrayList<>(listeners)) {
             try {
-                l.onPlayerChanged(metadata, state);
+                l.onPlayerChanged(metadata, state, extras);
             } catch (Throwable t) {
                 Log.w(NowPlaying.TAG, "card update failed", t);
             }

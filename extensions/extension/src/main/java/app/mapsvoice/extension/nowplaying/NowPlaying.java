@@ -50,7 +50,7 @@ public final class NowPlaying extends ContentProvider {
 
     // Patch options: the patch replaces these bodies.
 
-    /** "Lyrics bar" option. */
+    /** "Lyrics bar" option (the lyrics come from YouTube Music's Morphe "Third-party lyrics"). */
     static boolean lyricsEnabled() {
         return true;
     }
