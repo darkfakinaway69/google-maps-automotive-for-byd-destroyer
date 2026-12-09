@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.3",
+  "version": "1.11.4",
   "patches": [
     {
       "name": "Assistant autoplay",
@@ -170,7 +170,7 @@
         {
           "key": "lyrics",
           "title": "Lyrics",
-          "description": "Show the song's lyrics on the card, scrolling with the song (Maps). The lyrics come from Morphe's \"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
+          "description": "Show the song's lyrics on the card, scrolling with the song (Maps). The card's lyrics button can still hide them. The lyrics come from Morphe's \"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
           "required": false,
           "type": "boolean (Kotlin reflection is not available)",
           "default": true,
@@ -179,15 +179,13 @@
         {
           "key": "position",
           "title": "Card position",
-          "description": "Where the card starts on Maps' screen (Maps). Drag it by its picture or title to move it.",
+          "description": "Where the card starts at the right of Maps' screen: top or bottom (Maps). Drag it up or down to move it.",
           "required": true,
           "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "top-right",
           "values": {
-            "Top right": "top-right",
-            "Top left": "top-left",
-            "Bottom right": "bottom-right",
-            "Bottom left": "bottom-left"
+            "Top": "top-right",
+            "Bottom": "bottom-right"
           }
         },
         {
