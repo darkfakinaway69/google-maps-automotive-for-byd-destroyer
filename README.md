@@ -113,7 +113,7 @@ example when the assistant opens Maps) finds no Home, and Maps searches for plac
 ### Assistant button
 
 A round **Gemini** button on the map, just above the zoom buttons (+ / -), that opens the
-[BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) (BYD Gemini Destroyer) on its
+[BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) on its
 assistant screen, like the car's assistant button does.
 
 - It is the same circle as Maps' settings, speaker and compass buttons: same size, shadow and colour, so it turns
@@ -153,7 +153,11 @@ Select **Now playing card** for **both apps**: when patching Maps (it adds the c
 (it lets Maps connect to YouTube Music's player and sends it the lyrics). For the lyrics, also select Morphe's own
 **Third-party lyrics** patch for YouTube Music (default Morphe source). Works with or without the other patches.
 
-![Now playing card on the map](.github/assets/now-playing-card.png)
+| Large | Small |
+|---|---|
+| ![Now playing card, large: lyrics, seek bar and controls](.github/assets/now-playing-card-large.webp) | ![Now playing card, small: title, artist and controls](.github/assets/now-playing-card-small.webp) |
+
+The round Gemini button above the zoom buttons is the [Assistant button](#assistant-button).
 
 **Using it**
 

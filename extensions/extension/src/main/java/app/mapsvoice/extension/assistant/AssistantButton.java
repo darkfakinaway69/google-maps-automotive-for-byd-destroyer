@@ -44,7 +44,7 @@ import android.widget.ImageView;
  */
 public final class AssistantButton extends ContentProvider {
     static final String TAG = "MapsAssistantButton";
-    /** The BYD Destroyer Assistant ("BYD Gemini Destroyer"). */
+    /** The BYD Destroyer Assistant. */
     static final String APP = "com.overlay.byd.destroyer.assistant";
     private static final String TAG_VIEW = "app.mapsvoice.assistant.button";
 
