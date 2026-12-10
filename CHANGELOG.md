@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.1
+
+- **Assistant button**: the "Extra floating button" option is gone, with the round button it added above the zoom
+  buttons. Maps' own Gemini button is the only assistant button.
+- **Now playing card**: closed, the round button now reads Maps' button colour reliably, so in night mode it is the
+  same dark grey as Maps' settings and speaker buttons (it fell back to a lighter grey before). YouTube Music's logo
+  is bigger: as big against the button as it is against its own app icon.
+
 ## 1.15.0
 
 - **Files by Google: Disable Recents** (new, off unless selected): removes the Recents row from the Browse screen.

@@ -515,7 +515,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             Drawable bubbleImage = getContext().getPackageManager().getApplicationIcon(pkg);
             bubbleAdaptive = bubbleImage instanceof android.graphics.drawable.AdaptiveIconDrawable
                     && ((android.graphics.drawable.AdaptiveIconDrawable) bubbleImage).getForeground() != null;
-            if (bubbleAdaptive) bubbleImage = ((android.graphics.drawable.AdaptiveIconDrawable) bubbleImage).getForeground();
+            if (bubbleAdaptive) {
+                bubbleImage = new IconFace(((android.graphics.drawable.AdaptiveIconDrawable) bubbleImage).getForeground());
+            }
             bubble.setImageDrawable(bubbleImage);
             bubblePadding();
         } catch (Throwable t) {
@@ -985,10 +987,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                     closedAmbient = circle.getOutlineAmbientShadowColor();
                     closedSpot = circle.getOutlineSpotShadowColor();
                 }
-                // Inside its circle, a tenth down from the top: above the gear.
-                if (outlineOf(settingsButton)) {
-                    color = pixelOf(settingsButton, shapeBox.centerX(), shapeBox.top + shapeBox.height() / 10);
-                }
+                // The colour the button draws, between the top of its circle and the gear.
+                color = buttonColor(settingsButton);
             }
         } catch (Throwable ignored) {
         }
@@ -1041,19 +1041,90 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
     }
 
-    /** One pixel of [v] as it draws itself, at (x, y) in its own coordinates. */
-    private static int pixelOf(View v, int x, int y) {
+    /**
+     * The colour Maps' round button draws: the button is drawn into a bitmap, and the most common fully opaque
+     * colour in the middle column, from the top down to a third of its height (the circle above the icon), wins. Its
+     * circle may be drawn by the button or by a view inside it, so this doesn't depend on which one has the outline.
+     */
+    private static int buttonColor(View v) {
+        int w = v.getWidth(), h = v.getHeight();
+        if (w <= 0 || h <= 0) return 0;
         try {
-            android.graphics.Bitmap pixel = android.graphics.Bitmap.createBitmap(1, 1,
+            android.graphics.Bitmap image = android.graphics.Bitmap.createBitmap(w, h,
                     android.graphics.Bitmap.Config.ARGB_8888);
-            android.graphics.Canvas canvas = new android.graphics.Canvas(pixel);
-            canvas.translate(-x, -y);
-            v.draw(canvas);
-            int color = pixel.getPixel(0, 0);
-            pixel.recycle();
-            return color;
+            v.draw(new android.graphics.Canvas(image));
+            java.util.HashMap<Integer, Integer> counts = new java.util.HashMap<>();
+            int best = 0, bestCount = 0;
+            for (int x = w / 2 - 1; x <= w / 2 + 1; x++) {
+                for (int y = 0; y < h / 3; y++) {
+                    int c = image.getPixel(Math.max(0, Math.min(w - 1, x)), y);
+                    if (Color.alpha(c) < 255) continue;
+                    Integer n = counts.get(c);
+                    int count = n == null ? 1 : n + 1;
+                    counts.put(c, count);
+                    if (count > bestCount) {
+                        bestCount = count;
+                        best = c;
+                    }
+                }
+            }
+            image.recycle();
+            return bestCount >= 3 ? best : 0;
         } catch (Throwable t) {
             return 0;
+        }
+    }
+
+    /**
+     * An app icon's foreground layer drawn the way the launcher shows the icon: the launcher shows its middle 72 of
+     * 108 parts, so the logo here has the same size against the round button as against the icon's own circle.
+     */
+    private static final class IconFace extends Drawable {
+        private final Drawable face;
+
+        IconFace(Drawable face) {
+            this.face = face;
+        }
+
+        @Override
+        protected void onBoundsChange(Rect b) {
+            int dx = b.width() / 4, dy = b.height() / 4;
+            face.setBounds(b.left - dx, b.top - dy, b.right + dx, b.bottom + dy);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            int saved = canvas.save();
+            canvas.clipRect(getBounds());
+            face.draw(canvas);
+            canvas.restoreToCount(saved);
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            int w = face.getIntrinsicWidth();
+            return w <= 0 ? -1 : w * 2 / 3;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            int h = face.getIntrinsicHeight();
+            return h <= 0 ? -1 : h * 2 / 3;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            face.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter filter) {
+            face.setColorFilter(filter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
         }
     }
 
