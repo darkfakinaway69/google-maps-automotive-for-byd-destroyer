@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.2
+
+- **Now playing card**: closed, the round button no longer turns dark in day mode after closing it a second time
+  (its colour was sometimes read from Maps' gear icon instead of the circle). The small card is a little shorter
+  (tighter top and bottom, slightly smaller play button row).
+
 ## 1.15.1
 
 - **Assistant button**: the "Extra floating button" option is gone, with the round button it added above the zoom

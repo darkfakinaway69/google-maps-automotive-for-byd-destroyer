@@ -364,9 +364,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
         // Small: title, artist and play/pause.
         LinearLayout smallLayout = new LinearLayout(context);
-        smallLayout.setOrientation(LinearLayout.HORIZONTAL);
         smallLayout.setOrientation(LinearLayout.VERTICAL);
-        smallLayout.setPadding(pad, pad, pad, pad);
+        // A little tighter top and bottom than the large card.
+        smallLayout.setPadding(pad, pad - dp(4), pad, pad - dp(4));
         addView(smallLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         small = smallLayout;
         LinearLayout smallTop = new LinearLayout(context);
@@ -395,13 +395,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallControls.setOrientation(LinearLayout.HORIZONTAL);
         smallControls.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams smallControlsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(72));
-        smallControlsParams.topMargin = dp(10);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(64));
+        smallControlsParams.topMargin = dp(6);
         smallLayout.addView(smallControls, smallControlsParams);
         smallPlay = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
-        smallPlay.setPadding(dp(22), dp(22), dp(22), dp(22));
+        smallPlay.setPadding(dp(19), dp(19), dp(19), dp(19));
         smallPlay.setOnClickListener(v -> player.playPause());
-        smallControls.addView(smallPlay, new LinearLayout.LayoutParams(dp(128), dp(72)));
+        smallControls.addView(smallPlay, new LinearLayout.LayoutParams(dp(120), dp(64)));
         smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
         smallPrevious = iconButton(context, new Icon(Icon.PREVIOUS, TEXT), "Previous");
         smallPrevious.setOnClickListener(v -> player.previous());
@@ -992,11 +992,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             }
         } catch (Throwable ignored) {
         }
+        boolean night = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        // A colour that doesn't suit day or night came from the icon, not the circle: keep the last good one.
+        if (Color.alpha(color) >= 200 && (Color.luminance(color) > 0.5f) == night) color = 0;
         if (Color.alpha(color) < 200) {
-            boolean night = (getResources().getConfiguration().uiMode
-                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-            color = night ? 0xFF303134 : Color.WHITE;
+            boolean lastFits = closedColor != 0 && (Color.luminance(closedColor) > 0.5f) != night;
+            color = lastFits ? closedColor : night ? 0xFF303134 : Color.WHITE;
         }
         closedColor = color | 0xFF000000;
         closedElevation = elevation;
@@ -1043,7 +1046,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /**
      * The colour Maps' round button draws: the button is drawn into a bitmap, and the most common fully opaque
-     * colour in the middle column, from the top down to a third of its height (the circle above the icon), wins. Its
+     * colour in the middle column, from the top down to a fifth of its height (the circle above the icon), wins. Its
      * circle may be drawn by the button or by a view inside it, so this doesn't depend on which one has the outline.
      */
     private static int buttonColor(View v) {
@@ -1056,7 +1059,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             java.util.HashMap<Integer, Integer> counts = new java.util.HashMap<>();
             int best = 0, bestCount = 0;
             for (int x = w / 2 - 1; x <= w / 2 + 1; x++) {
-                for (int y = 0; y < h / 3; y++) {
+                for (int y = 0; y < h / 5; y++) {
                     int c = image.getPixel(Math.max(0, Math.min(w - 1, x)), y);
                     if (Color.alpha(c) < 255) continue;
                     Integer n = counts.get(c);
