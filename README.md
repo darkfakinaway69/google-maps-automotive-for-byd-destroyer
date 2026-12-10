@@ -11,6 +11,8 @@ services.
 | Google Maps Automotive + YouTube Music | [Now Playing Card](#now-playing-card) | Maps shows the song YouTube Music is playing, with controls and scrolling lyrics. **Select it for both apps.** |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB Drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
+| Files by Google | [Disable Recents](#files-by-google) | Removes the Recents row from the Browse screen. Off unless you select it. |
+| Files by Google | [Disable Safe folder](#files-by-google) | Removes Safe folder from Browse, Settings and the file menus. Off unless you select it. |
 | YouTube Music | [Assistant Autoplay](#assistant-autoplay) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in the background, like native Google Assistant. |
 | All three | [Patch log](#patch-log) | **For the developer only, don't select it.** |
 
@@ -82,12 +84,16 @@ own: it only lets Maps patched with these patches show the card. For lyrics, als
 ## Files by Google
 
 Install **MicroG-RE** ([MorpheApp/MicroG-RE](https://github.com/MorpheApp/MicroG-RE)) first, then patch Files by Google
-with both patches.
+with both patches. **Disable Recents** and **Disable Safe folder** are optional: select them if you want them.
 
 - **MicroG-RE support**: runs without Google Play services. The patched app replaces the original (uninstall the
   original first if Android refuses).
 - **USB drives**: the drive appears under **USB storage**; Files asks once for access to it. To eject, use the car's
   settings or just unplug it.
+- **Disable Recents**: the Browse screen no longer shows the Recents row of recently added and opened files.
+- **Disable Safe folder**: no Safe folder card in Browse's Collections, no Safe folder row in Settings, and no "Move
+  to Safe folder", "Move out of Safe folder" or "Show/Hide Safe folder" in the menus. Files already in Safe folder
+  stay there: move them out before patching if you want them.
 
 ## YouTube Music
 

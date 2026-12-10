@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.0
+
+- **Files by Google: Disable Recents** (new, off unless selected): removes the Recents row from the Browse screen.
+- **Files by Google: Disable Safe folder** (new, off unless selected): removes Safe folder's card from Browse's
+  Collections, its row in Settings, and the "Move to Safe folder", "Move out of Safe folder" and "Show/Hide Safe
+  folder" menu entries. Files already in Safe folder are left as they are.
+
 ## 1.14.5
 
 - **Now playing card**: closed, the round button looks like Maps' settings and speaker buttons in day and night:
