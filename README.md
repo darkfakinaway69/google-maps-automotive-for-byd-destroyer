@@ -16,6 +16,12 @@ services.
 
 How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
 
+## NOTE
+Almost daily updates due to aggressive bug fixing and feature optimizations and additions
+1. Google Maps Automotive + Youtube Music: Now Playing Card - ongoing updates, main cause of daily updates
+2. Files by Google: USB Drives - just started working on Android 10 BYD Destroyer 05 Dilink 3.0
+3. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
+
 ## Install
 
 1. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/byd-app-morphe-patches`
