@@ -382,8 +382,6 @@ public final class AssistantButton extends ContentProvider {
     public static ComponentName assistantScreen(Context context) {
         try {
             if (context == null || !isInstalled(context)) return null;
-            // Maps is about to show its assistant button: Gemini's star on it, in place of Maps' mic.
-            if (context instanceof Activity) AssistantIcon.watch((Activity) context);
             PackageManager pm = context.getPackageManager();
             List<ResolveInfo> found = pm.queryIntentActivities(new Intent(Intent.ACTION_ASSIST).setPackage(APP), 0);
             if (found != null && !found.isEmpty() && found.get(0).activityInfo != null) {
@@ -394,6 +392,29 @@ public final class AssistantButton extends ContentProvider {
         } catch (Throwable error) {
             Log.w(TAG, "assistant screen lookup failed", error);
             return null;
+        }
+    }
+
+    private static volatile Boolean geminiLogged;
+
+    /**
+     * Injection point: Maps' check for Gemini's car screen (26.10: gzi.e()), which gives its assistant button Gemini's
+     * look (Maps' own Gemini logo and listening animation). True while the assistant app is installed; false and Maps
+     * checks for Google's Gemini as before.
+     */
+    public static boolean geminiButton() {
+        try {
+            Context context = (Context) Class.forName("android.app.ActivityThread")
+                    .getMethod("currentApplication").invoke(null);
+            boolean yes = context != null && isInstalled(context);
+            if (geminiLogged == null || geminiLogged != yes) {
+                geminiLogged = yes;
+                Log.i(TAG, yes ? "Maps' assistant button: Gemini look (" + APP + " installed)"
+                        : "Maps' assistant button: Maps' own check (" + APP + " not installed)");
+            }
+            return yes;
+        } catch (Throwable error) {
+            return false;
         }
     }
 

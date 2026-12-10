@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.3
+
+- **Assistant button**: Maps shows its real Gemini button (Maps' own Gemini logo and listening animation) instead of
+  the old mic: Maps' check for Google's Gemini says yes while the BYD Destroyer Assistant is installed. The Gemini
+  star painted over the mic in 1.14.2 is gone. The button still opens the BYD Destroyer Assistant.
+
 ## 1.14.2
 
 - **Now playing card**: a little narrower (400 dp at most). The large card is as tall as the space between Maps'

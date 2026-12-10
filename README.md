@@ -7,7 +7,7 @@ services.
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#navigation-voice-engine) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work. |
-| Google Maps Automotive | [Assistant button](#assistant-button) | Maps' own assistant (Gemini) button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
+| Google Maps Automotive | [Assistant button](#assistant-button) | Maps' own Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Google Maps Automotive + YouTube Music | [Now playing card](#now-playing-card) | Maps shows the song YouTube Music is playing, with controls and scrolling lyrics. **Select it for both apps.** |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
@@ -44,10 +44,10 @@ searching for places called "Home". Home and Work must be set in Maps.
 
 ### Assistant button
 
-Maps' own **assistant** (Gemini) button opens the
+Maps' own **Gemini** button opens the
 [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). Maps normally shows that button
-only with Google's car assistant; with this patch it shows while the BYD Destroyer Assistant is installed, with
-Gemini's star in place of Maps' mic.
+only with Google's car assistant; with this patch it shows while the BYD Destroyer Assistant is installed, in Maps'
+own Gemini look (its Gemini logo and listening animation) instead of the old mic.
 
 | Option | Default | |
 |---|---|---|

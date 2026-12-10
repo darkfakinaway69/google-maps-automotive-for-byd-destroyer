@@ -28,6 +28,9 @@ import java.util.logging.Logger
 //   its button and opens that app. Otherwise Maps looks for Google's assistant as before.
 // - Maps opens the screen with an intent that only names it (and the extra "gmm_mic_button"): right before
 //   startActivity, AssistantButton.prepareOpen() gives it ACTION_ASSIST, as the car's assistant key does.
+// - Maps draws that button in Gemini's look (its own Gemini logo and listening animation) when its Gemini check
+//   finds Gemini's car screen (26.10: gzi.e(), naming RobinActivity and Robin2025Activity). The check first asks
+//   AssistantButton.geminiButton(): true while the assistant app is installed, so Maps shows its real Gemini button.
 // - Option "Extra floating button": also the round Gemini button above the zoom buttons from earlier versions
 //   (a starter, AssistantButton, a content provider Android creates when Maps starts).
 
@@ -43,6 +46,14 @@ internal object AssistantScreenFingerprint : Fingerprint(
     parameters = listOf(),
     filters = listOf(
         string("com.google.android.apps.gsa.binaries.auto.app.voiceplate.VoicePlateActivity"),
+    ),
+)
+
+/** Maps' check for Gemini's car screen (its assistant button's Gemini look): (state) -> boolean. */
+internal object GeminiCheckFingerprint : Fingerprint(
+    returnType = "Z",
+    filters = listOf(
+        string("com.google.android.libraries.assistant.auto.tng.assistant.ui.activity.Robin2025Activity"),
     ),
 )
 
@@ -66,7 +77,7 @@ private val floatingButtonOption = booleanOption(
 @Suppress("unused")
 val assistantButtonPatch = patch(
     name = "Assistant button",
-    description = "Maps' own assistant (Gemini) button opens the BYD Destroyer Assistant. Maps shows that button " +
+    description = "Maps' own Gemini button opens the BYD Destroyer Assistant. Maps shows that button, in its Gemini look, " +
         "while the assistant app is installed.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
@@ -110,6 +121,25 @@ val assistantButtonPatch = patch(
                 ExternalLabel("maps", getInstruction(0)),
             )
             assistantLogger.info("Assistant button: assistant screen lookup patched in $this")
+        }
+
+        // The Gemini look: Maps' Gemini check says yes while the assistant app is installed.
+        GeminiCheckFingerprint.method.apply {
+            val locals = (implementation?.registerCount ?: 0) - parameters.size - 1
+            if (AccessFlags.STATIC.isSet(accessFlags) || locals < 1) {
+                throw PatchException("Assistant button: unexpected Gemini check $this")
+            }
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { }, $EXTENSION_CLASS->geminiButton()Z
+                    move-result v0
+                    if-eqz v0, :maps
+                    return v0
+                """,
+                ExternalLabel("maps", getInstruction(0)),
+            )
+            assistantLogger.info("Assistant button: Gemini check patched in $this")
         }
 
         // Opening it: ACTION_ASSIST for the assistant app's screen.
