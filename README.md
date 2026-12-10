@@ -27,7 +27,7 @@ Almost daily updates due to aggressive bug fixing and feature optimizations and 
 
 ## FUTURE PLANS
 1. Spotify support for Assistant Autoplay (need to test with different spotify versions including the already patched versions and automotive version)
-2. Spotify support for Now Playing Cards patch (After I have finalized the Youtube Music patch)
+2. Spotify support for Now Playing Cards patch (After I have finalized the Youtube music now playing cards patch)
 
 ## INSTALLATION
 1. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/byd-app-morphe-patches`
