@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.3
+
+- **Now playing card**: closed, the round button takes its colour from the fill Maps gives its settings button (the
+  button's background or tint, for day or night), not from the pixels it draws. Reading pixels is only the fallback
+  if Maps ever uses a drawable it can't read. The Patch log says which one was used ("round button colour from …").
+
 ## 1.15.2
 
 - **Now playing card**: closed, the round button no longer turns dark in day mode after closing it a second time
