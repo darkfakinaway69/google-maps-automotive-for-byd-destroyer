@@ -52,9 +52,9 @@ own Gemini look (its Gemini logo and listening animation) instead of the old mic
 A card on the map with the song YouTube Music is playing: its picture, title and artist, a wavy seek bar,
 play/pause, previous and next, and the song's lyrics scrolling with it.
 
-Select **Now playing card** when patching **both** Maps and YouTube Music. In YouTube Music it does nothing on its
-own: it only lets Maps patched with these patches show the card. For lyrics, also select Morphe's
-**Third-party lyrics** for YouTube Music.
+Select **Now playing card** when patching **both** Maps and YouTube Music. In YouTube Music it is a compatibility
+fix, not a feature: see [Now playing card (compatibility)](#now-playing-card-compatibility). For lyrics, also select
+Morphe's **Third-party lyrics** for YouTube Music.
 
 | Large | Small |
 |---|---|
@@ -97,6 +97,16 @@ with both patches. **Disable Recents** and **Disable Safe folder** are optional:
   stay there: move them out before patching if you want them.
 
 ## YouTube Music
+
+### Now playing card (compatibility)
+
+The same **Now playing card** patch, selected for YouTube Music. It adds nothing you can see in YouTube Music; it
+lets the patched Maps talk to YouTube Music's player:
+
+- YouTube Music only lets apps on its own list connect to its player (as Android Auto does). Google's Maps is on
+  that list because of Google's signature, and a patched Maps loses that signature, so YouTube Music turns it away.
+  The patch adds the patched Maps to the list. Without it, Maps' card stays empty.
+- With **Third-party lyrics** also selected, it passes the line being sung on to Maps, for the card's lyrics.
 
 ### Assistant autoplay
 
