@@ -23,6 +23,7 @@ Almost daily updates due to aggressive bug fixing and feature optimizations and 
 1. Google Maps Automotive + Youtube Music: Now Playing Card - ongoing updates, main cause of daily updates
 2. Files by Google: USB Drives - just started working on Android 10 BYD Destroyer 05 Dilink 3.0
 3. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
+4. Files by Google: Disable Safe Folder - still not working
 
 ## FUTURE PLANS
 1. Spotify support for Now Playing Cards patch (After I have finalized the Youtube Music patch)
