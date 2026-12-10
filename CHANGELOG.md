@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.1
+
+- **Now playing card**: the **Driving side** setting is gone. The card now finds its side by itself: away from
+  Maps' own controls (the navigation card, the search box and the round map buttons), measured where they are on the
+  screen, so it never sits on top of them. When none is shown, it keeps the side it found last.
+
 ## 1.14.0
 
 - **Now playing card**: the **Map centre** setting is back (Settings → Now playing card → Map centre). While the card

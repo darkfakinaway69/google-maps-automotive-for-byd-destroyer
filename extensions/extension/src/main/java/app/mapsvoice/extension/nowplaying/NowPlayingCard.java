@@ -93,10 +93,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** Small, medium or large (NowPlayingSettings.Styles); a tap goes to the next one that is on in Maps' Settings. */
     private int style;
     private final SharedPreferences.OnSharedPreferenceChangeListener stylesChanged = (prefs, key) -> {
-        if (NowPlayingSettings.DRIVE_KEY.equals(key)) {
-            switchSide();
-            return;
-        }
         if (MapCentre.KEY.equals(key)) {
             trackCentre();
             return;
@@ -1083,7 +1079,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     // Moving: drag the card up or down from anywhere on it (not the seek bar or the lyrics, which scroll). It stays at
-    // one side of Maps' screen (Settings → Now playing card → Driving side), lifts a little while held, stretches a little past the top and bottom, and springs
+    // one side of Maps' screen (away from Maps' own controls), lifts a little while held, stretches a little past the top and bottom, and springs
     // into place when let go.
 
     @Override
@@ -1195,7 +1191,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return v;
     }
 
-    /** The driving side changed in Maps' Settings: the card springs over to the other side of the map. */
+    /** Maps' controls moved to the card's side: the card springs over to the other side of the map. */
     private void switchSide() {
         if (dragging || morphing) return;
         float[] b = bounds();
@@ -1260,23 +1256,25 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         setTranslationY(b[2] + clamp(fy) * (b[3] - b[2]));
     }
 
-    private final int[] parentAt = new int[2];
-    /** The side the card was last placed at (null: not yet), to spring over when Maps' navigation card moves. */
+    /** The side the card was last placed at (null: not yet), to spring over when Maps' controls change sides. */
     private Boolean placedOnRight;
 
+    /** The side the card last found Maps' controls away from (kept, for when none is on the screen). */
+    private static final String SIDE_KEY = "card_on_right";
+
     /**
-     * The card's side: away from Maps' navigation card while that is shown (navigating), whatever the driving side
-     * setting says, so the two never sit on top of each other; otherwise the driving side's (the right for a
-     * left-hand-drive car, the left for a right-hand-drive one).
+     * The card's side: away from Maps' own controls (its navigation card, search box and round buttons), measured where
+     * they are on the screen, so the card never sits on them. When none is shown, the side it found last (the first
+     * time: the right, or the driving side set in versions before 1.14.1).
      */
     private boolean cardOnRight(View parent) {
-        boolean right = !NowPlayingSettings.rightHandDrive(preferences);
+        boolean right = preferences.getBoolean(SIDE_KEY,
+                !"right".equals(preferences.getString(NowPlayingSettings.OLD_DRIVE_KEY, "left")));
         try {
-            int[] nav = MapCentre.navCardStrip(this);
-            if (nav != null && parent.getWidth() > 0) {
-                parent.getLocationInWindow(parentAt);
-                boolean navOnRight = nav[0] + nav[1] >= 2 * parentAt[0] + parent.getWidth();
-                right = !navOnRight;
+            Boolean controlsRight = MapCentre.controlsOnRight(this);
+            if (controlsRight != null && controlsRight == right) {
+                right = !controlsRight;
+                preferences.edit().putBoolean(SIDE_KEY, right).apply();
             }
         } catch (Throwable ignored) {
         }
@@ -1399,7 +1397,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             if (morphing || dragging || posX.running()) return;
             View parent = (View) getParent();
             if (parent != null && parent.getWidth() > 0) {
-                // Maps' navigation card came or went on the card's side: the card springs over to the other side.
+                // Maps' controls are on the card's side now (say navigation started): the card springs over to the other side.
                 boolean right = cardOnRight(parent);
                 if (placedOnRight != null && placedOnRight != right) {
                     placedOnRight = right;

@@ -16,9 +16,9 @@ import java.util.Arrays;
  * <li>navigating: between the card and Maps' navigation card (the next turn) with its Re-center button;</li>
  * <li>not navigating: between the card and the other edge of the screen.</li>
  * </ul>
- * Everything is measured where it is on the screen, not taken from the driving side setting: with the setting wrong,
- * or the card and Maps' navigation card on the same side, the centre still lands in the part neither covers. (The card
- * itself also keeps to the side away from Maps' navigation card, see {@link NowPlayingCard}.) Maps' own buttons keep
+ * Everything is measured where it is on the screen: even with the card and Maps' navigation card on the same side,
+ * the centre lands in the part neither covers. (The card itself keeps to the side away from Maps' own controls, see
+ * {@link #controlsOnRight}.) Maps' own buttons keep
  * their places (they follow the other, primary bounds), and so do Maps' panels (fixed margins).
  * <p>
  * The card tells it where everything is as it draws ({@link #track}); when that changes, it asks Maps to build its
@@ -164,6 +164,44 @@ public final class MapCentre {
         return strip(navCard);
     }
 
+    /**
+     * Maps' own controls, with how much each counts towards its side: the navigation card and the search box (3), and
+     * the round map buttons (1 each).
+     */
+    private static final String[] CONTROLS = {NAV_CARD, "main_suggested_destinations_search_box",
+            "map_buttons_view_settings_button", "map_buttons_view_mute_container", "map_buttons_view_zoom_in",
+            "map_buttons_view_compass_container"};
+    private static final int[] WEIGHTS = {3, 3, 1, 1, 1, 1};
+    private static final View[] controls = new View[CONTROLS.length];
+    private static long controlsLookedUp;
+
+    /**
+     * Which side of the screen Maps' own controls are on, as they are shown now: true at the right, false at the left,
+     * null when none is shown or they are evenly on both sides.
+     */
+    static Boolean controlsOnRight(View view) {
+        View root = view.getRootView();
+        if (root == null || root.getWidth() == 0) return null;
+        long now = SystemClock.uptimeMillis();
+        boolean missing = false;
+        for (View control : controls) missing |= control == null || !control.isAttachedToWindow();
+        if (missing && now - controlsLookedUp >= 1000) {
+            controlsLookedUp = now;
+            for (int i = 0; i < CONTROLS.length; i++) {
+                if (controls[i] == null || !controls[i].isAttachedToWindow()) controls[i] = find(view, root, CONTROLS[i]);
+            }
+        }
+        int right = 0, left = 0;
+        for (int i = 0; i < CONTROLS.length; i++) {
+            int[] s = strip(controls[i]);
+            // Skipped: not shown, or as wide as half the screen (an open search, say: no side).
+            if (s == null || (s[1] - s[0]) * 2 > root.getWidth()) continue;
+            if (s[0] + s[1] >= root.getWidth()) right += WEIGHTS[i]; else left += WEIGHTS[i];
+        }
+        if (right == left) return null;
+        return right > left;
+    }
+
     /** Looks Maps' panels up by their ids (again at most once a second while one is missing). */
     private static void findPanels(View view, View root) {
         boolean missing = navCard == null || !navCard.isAttachedToWindow()
@@ -184,7 +222,6 @@ public final class MapCentre {
             return null;
         }
     }
-
     /** Where [panel] is across the window, or null when it isn't shown. */
     private static int[] strip(View panel) {
         try {
