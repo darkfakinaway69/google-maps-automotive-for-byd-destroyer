@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.1
+
+- **Now playing card**: the Patch log (tag MapsNowPlaying) now also shows each time Maps works out the map's free
+  area ("map centre: safe area ..."), and whether the open card's side was left out ("narrowed"), to find why the
+  map centre doesn't move beside the card.
+
 ## 1.13.0
 
 - **Assistant button**: Maps' own assistant (Gemini) button now opens the BYD Destroyer Assistant, instead of a

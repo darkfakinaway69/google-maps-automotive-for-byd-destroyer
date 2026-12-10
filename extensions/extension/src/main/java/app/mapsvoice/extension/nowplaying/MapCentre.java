@@ -34,20 +34,47 @@ public final class MapCentre {
 
     /** The map's left edge: right of the card when the card is open at the left of the map. */
     public static int mapLeft(int left, int right) {
+        int result = left;
         int[] c = card;
-        if (c == null || right - left <= 0) return left;
-        boolean cardOnLeft = c[0] + c[1] < c[2];   // its centre left of the window's
-        if (!cardOnLeft || c[1] <= left) return left;
-        return Math.min(c[1], left + (right - left) * 2 / 3);   // keep at least a third of the map
+        if (c != null && right - left > 0) {
+            boolean cardOnLeft = c[0] + c[1] < c[2];   // its centre left of the window's
+            if (cardOnLeft && c[1] > left) {
+                result = Math.min(c[1], left + (right - left) * 2 / 3);   // keep at least a third of the map
+            }
+        }
+        report(true, left, right, result);
+        return result;
     }
 
     /** The map's right edge: left of the card when the card is open at the right of the map. */
     public static int mapRight(int left, int right) {
+        int result = right;
         int[] c = card;
-        if (c == null || right - left <= 0) return right;
-        boolean cardOnRight = c[0] + c[1] >= c[2];
-        if (!cardOnRight || c[0] >= right) return right;
-        return Math.max(c[0], right - (right - left) * 2 / 3);
+        if (c != null && right - left > 0) {
+            boolean cardOnRight = c[0] + c[1] >= c[2];
+            if (cardOnRight && c[0] < right) result = Math.max(c[0], right - (right - left) * 2 / 3);
+        }
+        report(false, left, right, result);
+        return result;
+    }
+
+    // The log: one line each time Maps builds its safe area with a different result, so a log shows whether Maps
+    // rebuilt it after the card moved ("safe area") and whether the card's side was left out ("narrowed").
+
+    private static volatile String lastLeft, lastRight;
+
+    private static void report(boolean leftEdge, int left, int right, int result) {
+        try {
+            int[] c = card;
+            String line = "safe area " + (leftEdge ? "left" : "right") + " edge: map " + left + ".." + right
+                    + (leftEdge ? (result != left ? ", narrowed to start at " + result : ", kept")
+                                : (result != right ? ", narrowed to end at " + result : ", kept"))
+                    + (c == null ? " (no open card)" : " (card at " + c[0] + ".." + c[1] + ")");
+            if (line.equals(leftEdge ? lastLeft : lastRight)) return;
+            if (leftEdge) lastLeft = line; else lastRight = line;
+            Log.i(TAG, "map centre: " + line);
+        } catch (Throwable ignored) {
+        }
     }
 
     // The card.
