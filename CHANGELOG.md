@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.14.4
+
+- **Now playing card**: going between small and large (and opening / closing), the song's picture follows the card's
+  shape smoothly instead of jumping at the end.
+- **Now playing card**: on the side of Maps' controls, the large card turns small when there isn't room for it there
+  (say navigation starts), instead of jumping to the other side, and turns large again when there is room. Your
+  chosen style doesn't change.
+- **Now playing card**: the large card is never shorter than what it shows (title, artist, progress line, controls
+  and two lines of lyrics, at the screen's text size), so nothing on it is cut off, also on low-density screens;
+  where there isn't that much room, the small card shows. Its height is measured only from Maps' navigation card
+  down to the card under it, so an open Maps panel (Settings) no longer changes it.
+
 ## 1.14.3
 
 - **Assistant button**: Maps shows its real Gemini button (Maps' own Gemini logo and listening animation) instead of

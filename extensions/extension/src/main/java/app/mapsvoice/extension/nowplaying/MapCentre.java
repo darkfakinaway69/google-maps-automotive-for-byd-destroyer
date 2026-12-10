@@ -164,6 +164,18 @@ public final class MapCentre {
         if (root != null) root.post(root::requestApplyInsets);
     }
 
+    /** Maps' navigation card on the screen, in the window (px); null when it isn't shown (not navigating). */
+    static Rect navCardRect(View view) {
+        View root = view.getRootView();
+        if (root == null) return null;
+        findPanels(view, root);
+        int[] x = strip(navCard);
+        if (x == null) return null;
+        int[] at = new int[2];
+        navCard.getLocationInWindow(at);
+        return new Rect(at[0], at[1], at[0] + navCard.getWidth(), at[1] + navCard.getHeight());
+    }
+
     /** Maps' navigation card on the screen, {left, right} in the window; null when it isn't shown (not navigating). */
     static int[] navCardStrip(View view) {
         View root = view.getRootView();

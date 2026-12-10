@@ -855,6 +855,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         float out = clamp(1f - t / 0.33f), in = clamp((t - 0.3f) / 0.45f);
         ride(oldContent, out);
         ride(content, in);
+        // The picture and its scrim follow the shape (cropped to it as it changes, not to the whole box).
+        followShape(art0);
+        followShape(scrim0);
         float art = content == bubble ? out : oldContent == bubble ? in : 1f;
         art0.setAlpha(art * clamp(artAlpha.value()));
         scrim0.setAlpha(art);
@@ -886,8 +889,35 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         v.setVisibility(visibility);
     }
 
+    private void followShape(View v) {
+        LayoutParams lp = (LayoutParams) v.getLayoutParams();
+        int w = Math.max(1, Math.round(morphNow.width())), h = Math.max(1, Math.round(morphNow.height()));
+        if (lp.width != w || lp.height != h || lp.gravity != (Gravity.TOP | Gravity.LEFT)) {
+            lp.width = w;
+            lp.height = h;
+            lp.gravity = Gravity.TOP | Gravity.LEFT;
+            v.setLayoutParams(lp);
+        }
+        v.setTranslationX(morphNow.left - morphBox.left);
+        v.setTranslationY(morphNow.top - morphBox.top);
+    }
+
+    private void fillCard(View v) {
+        LayoutParams lp = (LayoutParams) v.getLayoutParams();
+        if (lp.width != LayoutParams.MATCH_PARENT || lp.height != LayoutParams.MATCH_PARENT || lp.gravity != -1) {
+            lp.width = LayoutParams.MATCH_PARENT;
+            lp.height = LayoutParams.MATCH_PARENT;
+            lp.gravity = -1;
+            v.setLayoutParams(lp);
+        }
+        v.setTranslationX(0f);
+        v.setTranslationY(0f);
+    }
+
     /** The end of a transform (or none was shown): the plain card at its place. */
     private void finishMorph() {
+        fillCard(art0);
+        fillCard(scrim0);
         morphing = false;
         morphSpring.stop();
         if (oldContent != null) resetContent(oldContent, GONE);
@@ -993,6 +1023,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     protected void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         post(() -> mapsLook(true));   // day / night
+        minBigW = -1;   // text size or density changed: measure the large card's contents again
+        post(this::place);
     }
 
     private void applyCompact() {
@@ -1026,14 +1058,54 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return sc[1] - 2 * dp(EDGE_DP);
     }
 
-    /** The big card fits this screen's height (a short screen, like a phone on its side, gets the small one). */
+    /**
+     * The big card fits this screen's height (a short screen, like a phone on its side, gets the small one): there is
+     * room for all it shows (see {@link #minBigHeight}).
+     */
     private boolean bigFits() {
         int[] sc = screen();
-        return sc == null || roomH(sc) >= dp(290);
+        return sc == null || roomH(sc) >= minBigHeight();
     }
 
+    /**
+     * Small for now (the large style is chosen): on the side of Maps' controls there isn't room for the large card
+     * (say navigation started there). Large again when there is room.
+     */
+    private boolean forcedSmall;
+
     private boolean isCompact() {
-        return style == NowPlayingSettings.Styles.SMALL || !bigFits();
+        return style == NowPlayingSettings.Styles.SMALL || forcedSmall || !bigFits();
+    }
+
+    private int minBigW = -1, minBigH;
+
+    /**
+     * The large card's least height: all it shows - the icon row, title, artist, progress line, times and controls,
+     * at this screen's text size - plus two lines of lyrics when lyrics are on. The large card is never shorter, so
+     * nothing on it is ever cut off or squeezed; where there isn't that much room, the small card shows instead.
+     */
+    private int minBigHeight() {
+        if (big == null || lyricsScroll == null || lyricsSpace == null) return dp(290);
+        int w = openWidth();
+        if (w == minBigW) return minBigH;
+        int lyrics = lyricsScroll.getVisibility(), space = lyricsSpace.getVisibility();
+        lyricsScroll.setVisibility(GONE);
+        lyricsSpace.setVisibility(GONE);
+        big.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        int h = big.getMeasuredHeight();
+        lyricsScroll.setVisibility(lyrics);
+        lyricsSpace.setVisibility(space);
+        minBigW = w;
+        minBigH = h + (lyricsOn ? dp(56) : 0);
+        return minBigH;
+    }
+
+    /** The small card's height at the open width. */
+    private int smallHeight() {
+        small.measure(MeasureSpec.makeMeasureSpec(openWidth(), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        return small.getMeasuredHeight();
     }
 
     /**
@@ -1041,7 +1113,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      * 320 dp); a narrow screen (under 600 dp, like a phone upright) gets all its width. Closed: Maps' button size.
      */
     private int targetWidth() {
-        if (closed) return closedSize;
+        return closed ? closedSize : openWidth();
+    }
+
+    /** The open card's width (big or small). */
+    private int openWidth() {
         int[] sc = screen();
         if (sc == null) return dp(400);
         int room = roomW(sc);
@@ -1053,23 +1129,20 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** Large: 440 dp tall, at most the screen's height. Small: as tall as its rows. */
     private int targetHeight() {
         if (closed) return closedSize;
-        if (isCompact()) {
-            small.measure(MeasureSpec.makeMeasureSpec(targetWidth(), MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-            return small.getMeasuredHeight();
-        }
+        if (isCompact()) return smallHeight();
         return largeHeight();
     }
 
     /**
      * The large card: as tall as the free space between Maps' navigation card and trip card, less the space above and
-     * below ({@link #LARGE_KEY}, measured while navigating and kept); 440 dp until that is known. Not under 290 dp
-     * (the controls need it), and at most the room on the screen.
+     * below ({@link #LARGE_KEY}, measured while navigating and kept); 440 dp until that is known. Never under what it
+     * shows ({@link #minBigHeight}), and at most the room on the screen.
      */
     private int largeHeight() {
         int want = dp(440);
         int measured = preferences.getInt(LARGE_KEY, 0);
-        if (measured > 0) want = Math.max(dp(290), Math.min(want, measured));
+        if (measured > 0) want = Math.min(want, measured);
+        want = Math.max(want, minBigHeight());
         int[] sc = screen();
         if (sc != null) want = Math.min(want, roomH(sc));
         return Math.max(1, want);
@@ -1205,6 +1278,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         int w = p != null && p.width > 0 ? p.width : getWidth();
         int h = p != null && p.height > 0 ? p.height : getHeight();
         if (parent == null || w <= 0 || h <= 0) return null;
+        // The large card can go there if the small one fits: it turns small there (fitStyle).
+        if (!closed && !isCompact()) h = Math.min(h, smallHeight());
         float[] near = nearBounds(parent, w, h);
         if (near == null) return null;
         return new float[]{awayBounds(parent, w, h)[0], near[0]};
@@ -1247,6 +1322,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (near != nearSide) {
             nearSide = near;
             preferences.edit().putBoolean(NEAR_KEY, near).apply();
+            View parent = (View) getParent();
+            fittedAt = 0;
+            if (parent != null && fitStyle(parent)) return;   // small or large for that side, moving there
         }
         float[] b = bounds();
         if (b == null) return;
@@ -1444,16 +1522,50 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      */
     private long measuredAt;
 
+    private long fittedAt;
+
+    /**
+     * On the side of Maps' controls: the large card turns small when there isn't room for it there (say navigation
+     * started), and large again when there is. The chosen style doesn't change. True if the card changes now.
+     */
+    private boolean fitStyle(View parent) {
+        if (closed || morphing || dragging) return false;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - fittedAt < 300) return false;
+        fittedAt = now;
+        boolean large = style == NowPlayingSettings.Styles.LARGE && bigFits();
+        boolean small;
+        if (!large || !nearSide) {
+            small = false;
+        } else {
+            float[] free = nearSpace(parent, openWidth());
+            float room = free == null ? 0 : free[2] - free[1];
+            if (room >= largeHeight()) small = false;
+            else if (room >= smallHeight()) small = true;
+            else small = forcedSmall;   // neither fits there: the card goes to the other side as it is
+        }
+        if (small == forcedSmall) return false;
+        Log.i("MapsNowPlaying", small ? "large card: small for now (no room for it there)" : "large card again");
+        morph(() -> forcedSmall = small);
+        return true;
+    }
+
     private void measureLargeHeight(View parent) {
         try {
             long now = android.os.SystemClock.uptimeMillis();
             if (now - measuredAt < 500) return;
             measuredAt = now;
-            if (MapCentre.navCardStrip(this) == null) return;
-            float[] free = nearSpace(parent, targetWidth());
-            if (free == null) return;
-            int measured = Math.round(free[2] - free[1]);
-            if (measured < dp(290) || measured > dp(440)) measured = measured < dp(290) ? dp(290) : dp(440);
+            Rect nav = MapCentre.navCardRect(this);
+            if (nav == null) return;
+            // Right under Maps' navigation card, down to the next of Maps' panels under it (its trip card). Nothing
+            // under it (no trip card, a panel open over it): not measured this time.
+            int below = Integer.MAX_VALUE;
+            for (Rect p : MapCentre.panels(this)) {
+                if (p.left < nav.right && p.right > nav.left && p.top >= nav.bottom - dp(4)) below = Math.min(below, p.top);
+            }
+            if (below == Integer.MAX_VALUE) return;
+            int measured = Math.min(dp(440), below - nav.bottom - 2 * dp(EDGE_DP));
+            if (measured <= 0) return;
             int saved = preferences.getInt(LARGE_KEY, 0);
             if (Math.abs(measured - saved) < dp(4)) return;
             preferences.edit().putInt(LARGE_KEY, measured).apply();
@@ -1552,6 +1664,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             View parent = (View) getParent();
             if (parent != null && parent.getWidth() > 0) {
                 measureLargeHeight(parent);
+                if (fitStyle(parent)) return;   // turning small or large again: the card's place follows
                 // Maps' controls or panels moved (say navigation started): the card springs to its place.
                 if (!posY.running() && settle()) return;   // the map centre follows once the card is there
             }
