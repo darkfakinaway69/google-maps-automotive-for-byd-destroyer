@@ -7,11 +7,11 @@ services.
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#navigation-voice-engine) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work. |
-| Google Maps Automotive | [Assistant button](#assistant-button) | Maps' own Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
-| Google Maps Automotive + YouTube Music | [Now playing card](#now-playing-card) | Maps shows the song YouTube Music is playing, with controls and scrolling lyrics. **Select it for both apps.** |
+| Google Maps Automotive | [Assistant Button](#assistant-button) | Maps' own Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
+| Google Maps Automotive + YouTube Music | [Now Playing Card](#now-playing-card) | Maps shows the song YouTube Music is playing, with controls and scrolling lyrics. **Select it for both apps.** |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
-| Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
-| YouTube Music | [Assistant autoplay](#assistant-autoplay) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in the background, like native Google Assistant. |
+| Files by Google | [USB Drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
+| YouTube Music | [Assistant Autoplay](#assistant-autoplay) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in the background, like native Google Assistant. |
 | All three | [Patch log](#patch-log) | **For the developer only, don't select it.** |
 
 How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
@@ -21,6 +21,9 @@ Almost daily updates due to aggressive bug fixing and feature optimizations and 
 1. Google Maps Automotive + Youtube Music: Now Playing Card - ongoing updates, main cause of daily updates
 2. Files by Google: USB Drives - just started working on Android 10 BYD Destroyer 05 Dilink 3.0
 3. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
+
+## FUTURE PLANS
+1. Spotify support for Now Playing Cards patch (After I have finalized the Youtube Music patch)
 
 ## Install
 
