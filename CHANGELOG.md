@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.2
+
+- **Now playing card**: Map centre also keeps clear of Maps' navigation card and Re-center button on the other side
+  of the map. With the centre moved away from the card, they could cover the car's position instead; now, while the
+  card is open, Maps centres the map between the card and those panels.
+
 ## 1.13.1
 
 - **Now playing card**: the Patch log (tag MapsNowPlaying) now also shows each time Maps works out the map's free
