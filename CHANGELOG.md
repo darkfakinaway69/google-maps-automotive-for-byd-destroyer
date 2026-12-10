@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.3
+
+- **Now playing card**: removed the Map centre setting. Moving the map centre beside the card made the road lean
+  sideways in Maps' 3D (tilted) view. Maps centres the map in the middle of the screen again, as before 1.13.0.
+
 ## 1.13.2
 
 - **Now playing card**: Map centre also keeps clear of Maps' navigation card and Re-center button on the other side

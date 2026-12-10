@@ -75,7 +75,6 @@ own: it only lets Maps patched with these patches show the card. For lyrics, als
 |---|---|---|
 | Card styles | Small and Large | Which of the two styles the card uses: **Small** (title, artist and controls) and **Large** (tall, with lyrics). With both on, a tap on the card switches between them; with only one on, the card stays in that style. |
 | Driving side | Left-hand drive | Left-hand drive: the card is at the right of the map. Right-hand drive: at the left. |
-| Map centre | Beside the card | While the card is open, Maps centres the map (and the car, when navigating) in the part of the map the card doesn't cover, also clear of Maps' navigation card and Re-center button on the other side. **Maps' own**: the middle of the screen, which the card can cover. |
 
 **Patch options** (Maps)
 
