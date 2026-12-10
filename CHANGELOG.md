@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.4
+
+- **Now playing card**: closed, the round button has fixed colours: Google's dark grey (#303134) at night, so it
+  stands apart from Maps' fixed buttons, and white by day. It no longer tries to read Maps' button colour, which is
+  what made it turn dark by day at times. Its shadow still follows Maps' buttons.
+
 ## 1.15.3
 
 - **Now playing card**: closed, the round button takes its colour from the fill Maps gives its settings button (the

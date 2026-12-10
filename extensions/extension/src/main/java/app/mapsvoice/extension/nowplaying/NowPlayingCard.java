@@ -987,31 +987,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                     closedAmbient = circle.getOutlineAmbientShadowColor();
                     closedSpot = circle.getOutlineSpotShadowColor();
                 }
-                // The colour Maps gave the button's circle (its background), or else the colour it draws.
-                color = backgroundColor(settingsButton, 0);
-                String source = "Maps' button background";
-                if (Color.alpha(color) < 200) {
-                    color = buttonColor(settingsButton);
-                    source = "drawn pixels (background: " + (settingsButton.getBackground() == null ? "none"
-                            : settingsButton.getBackground().getClass().getName()) + ")";
-                }
-                String seen = source + " #" + Integer.toHexString(color);
-                if (!seen.equals(colorSource)) {
-                    colorSource = seen;
-                    Log.i("MapsNowPlaying", "round button colour from " + seen);
-                }
             }
         } catch (Throwable ignored) {
         }
+        // Fixed colours: white by day, Google's dark grey at night.
         boolean night = (getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        // A colour that doesn't suit day or night came from the icon, not the circle: keep the last good one.
-        if (Color.alpha(color) >= 200 && (Color.luminance(color) > 0.5f) == night) color = 0;
-        if (Color.alpha(color) < 200) {
-            boolean lastFits = closedColor != 0 && (Color.luminance(closedColor) > 0.5f) != night;
-            color = lastFits ? closedColor : night ? 0xFF303134 : Color.WHITE;
-        }
+        color = night ? 0xFF303134 : Color.WHITE;
         closedColor = color | 0xFF000000;
         closedElevation = elevation;
         bubbleBackground.setColor(closedColor);
@@ -1039,7 +1022,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     private boolean bubbleAdaptive;
-    private String colorSource;
     private int scrimBackground = Color.BLACK;
     private int closedAmbient = Color.BLACK, closedSpot = Color.BLACK;
 
@@ -1053,99 +1035,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             setOutlineAmbientShadowColor(round ? closedAmbient : Color.BLACK);
             setOutlineSpotShadowColor(round ? closedSpot : Color.BLACK);
-        }
-    }
-
-    /**
-     * The fill colour Maps set for the round button: its background tint, or the colour of its background drawable
-     * (a plain colour, a shape or one inside a ripple / layer / state list), for its current state. The button's own
-     * background first, then the views inside it (the circle may be drawn by one of them). 0 if none is a solid
-     * colour (for example a drawable class only Maps knows).
-     */
-    private static int backgroundColor(View v, int depth) {
-        try {
-            int[] state = v.getDrawableState();
-            android.content.res.ColorStateList tint = v.getBackgroundTintList();
-            if (v.getBackground() != null && tint != null) {
-                int c = tint.getColorForState(state, tint.getDefaultColor());
-                if (Color.alpha(c) >= 200) return c;
-            }
-            int c = drawableColor(v.getBackground(), state, 0);
-            if (Color.alpha(c) >= 200) return c;
-            if (depth < 2 && v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    c = backgroundColor(g.getChildAt(i), depth + 1);
-                    if (Color.alpha(c) >= 200) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0;
-    }
-
-    private static int drawableColor(Drawable d, int[] state, int depth) {
-        if (d == null || depth > 4) return 0;
-        if (d instanceof android.graphics.drawable.ColorDrawable) {
-            return ((android.graphics.drawable.ColorDrawable) d).getColor();
-        }
-        if (d instanceof GradientDrawable) {
-            android.content.res.ColorStateList fill = ((GradientDrawable) d).getColor();
-            return fill == null ? 0 : fill.getColorForState(state, fill.getDefaultColor());
-        }
-        if (d instanceof android.graphics.drawable.ShapeDrawable) {
-            return ((android.graphics.drawable.ShapeDrawable) d).getPaint().getColor();
-        }
-        if (d instanceof android.graphics.drawable.RippleDrawable
-                || d instanceof android.graphics.drawable.LayerDrawable) {
-            android.graphics.drawable.LayerDrawable layers = (android.graphics.drawable.LayerDrawable) d;
-            for (int i = 0; i < layers.getNumberOfLayers(); i++) {
-                if (layers.getId(i) == android.R.id.mask) continue;
-                int c = drawableColor(layers.getDrawable(i), state, depth + 1);
-                if (Color.alpha(c) >= 200) return c;
-            }
-            return 0;
-        }
-        if (d instanceof android.graphics.drawable.DrawableWrapper) {
-            return drawableColor(((android.graphics.drawable.DrawableWrapper) d).getDrawable(), state, depth + 1);
-        }
-        if (d instanceof android.graphics.drawable.DrawableContainer && d.getCurrent() != d) {
-            return drawableColor(d.getCurrent(), state, depth + 1);
-        }
-        return 0;
-    }
-
-    /**
-     * Fallback: the colour Maps' round button draws: the button is drawn into a bitmap, and the most common fully opaque
-     * colour in the middle column, from the top down to a fifth of its height (the circle above the icon), wins. Its
-     * circle may be drawn by the button or by a view inside it, so this doesn't depend on which one has the outline.
-     */
-    private static int buttonColor(View v) {
-        int w = v.getWidth(), h = v.getHeight();
-        if (w <= 0 || h <= 0) return 0;
-        try {
-            android.graphics.Bitmap image = android.graphics.Bitmap.createBitmap(w, h,
-                    android.graphics.Bitmap.Config.ARGB_8888);
-            v.draw(new android.graphics.Canvas(image));
-            java.util.HashMap<Integer, Integer> counts = new java.util.HashMap<>();
-            int best = 0, bestCount = 0;
-            for (int x = w / 2 - 1; x <= w / 2 + 1; x++) {
-                for (int y = 0; y < h / 5; y++) {
-                    int c = image.getPixel(Math.max(0, Math.min(w - 1, x)), y);
-                    if (Color.alpha(c) < 255) continue;
-                    Integer n = counts.get(c);
-                    int count = n == null ? 1 : n + 1;
-                    counts.put(c, count);
-                    if (count > bestCount) {
-                        bestCount = count;
-                        best = c;
-                    }
-                }
-            }
-            image.recycle();
-            return bestCount >= 3 ? best : 0;
-        } catch (Throwable t) {
-            return 0;
         }
     }
 
