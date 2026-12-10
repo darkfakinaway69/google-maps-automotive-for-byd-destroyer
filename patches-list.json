@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "patches": [
     {
       "name": "Assistant autoplay",
@@ -70,17 +70,7 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "floatingButton",
-          "title": "Extra floating button",
-          "description": "Also add the round Gemini button above Maps' zoom buttons (from earlier versions of this patch). Maps' own assistant button opens the BYD Destroyer Assistant either way.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": false,
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Disable Recents",
