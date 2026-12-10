@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.14.2
+
+- **Now playing card**: a little narrower (400 dp at most). The large card is as tall as the space between Maps'
+  navigation card and trip card, less 24 dp above and below (measured while navigating, then kept).
+- **Now playing card**: drag it sideways to put it on the side of Maps' controls; there it stays between Maps'
+  navigation card and trip card without covering them, 24 dp from each. Drag it back the same way.
+- **Now playing card**: the map centre counts all of Maps' panels on the screen, the trip card too, and no longer
+  falls back to "beside the card only", which put the car under Maps' navigation cards.
+- **Assistant button**: Maps' assistant button shows Gemini's star in place of the mic.
+
 ## 1.14.1
 
 - **Now playing card**: the **Driving side** setting is gone. The card now finds its side by itself: away from

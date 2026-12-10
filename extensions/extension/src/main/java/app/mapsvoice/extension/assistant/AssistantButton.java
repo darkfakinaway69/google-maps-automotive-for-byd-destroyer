@@ -382,6 +382,8 @@ public final class AssistantButton extends ContentProvider {
     public static ComponentName assistantScreen(Context context) {
         try {
             if (context == null || !isInstalled(context)) return null;
+            // Maps is about to show its assistant button: Gemini's star on it, in place of Maps' mic.
+            if (context instanceof Activity) AssistantIcon.watch((Activity) context);
             PackageManager pm = context.getPackageManager();
             List<ResolveInfo> found = pm.queryIntentActivities(new Intent(Intent.ACTION_ASSIST).setPackage(APP), 0);
             if (found != null && !found.isEmpty() && found.get(0).activityInfo != null) {

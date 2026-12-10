@@ -46,7 +46,8 @@ searching for places called "Home". Home and Work must be set in Maps.
 
 Maps' own **assistant** (Gemini) button opens the
 [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). Maps normally shows that button
-only with Google's car assistant; with this patch it shows while the BYD Destroyer Assistant is installed.
+only with Google's car assistant; with this patch it shows while the BYD Destroyer Assistant is installed, with
+Gemini's star in place of Maps' mic.
 
 | Option | Default | |
 |---|---|---|
@@ -66,6 +67,9 @@ own: it only lets Maps patched with these patches show the card. For lyrics, als
 | ![Now playing card, large](.github/assets/now-playing-card-large.webp) | ![Now playing card, small](.github/assets/now-playing-card-small.webp) |
 
 - **Tap** the card to switch between large and small. **Drag** it up or down to move it.
+- It sits away from Maps' own controls. **Drag it sideways** to put it on their side instead: there it stays between
+  Maps' navigation card and trip card, without covering them. Drag it back the same way.
+- The large card is as tall as the space between Maps' navigation card and trip card (measured while navigating).
 - The **lyrics button** (lines icon) hides or shows the lyrics. The **X** closes it to a round button; tap that to
   open it again.
 

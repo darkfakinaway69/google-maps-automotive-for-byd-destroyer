@@ -1,11 +1,20 @@
 package app.mapsvoice.extension.nowplaying;
 
 import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.RippleDrawable;
+import android.view.ViewGroup;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Maps' Settings → Now playing card → Map centre. Maps centres the map (and the car, while navigating) in its "safe
@@ -64,16 +73,15 @@ public final class MapCentre {
     }
 
     /**
-     * The map's {left, right}: the widest gap between the covered strips, if it keeps at least a third of the map;
-     * else the widest gap beside the card alone (Maps' panels left out); else the whole map.
+     * The map's {left, right}: the widest gap between the covered strips (the card and every Maps panel), if it keeps at
+     * least a fifth of the map; else the whole map (Maps' own centre). Never a gap that leaves Maps' panels out: that
+     * put the car under Maps' navigation and trip cards.
      */
     static int[] edges(int left, int right) {
         int[][] c = covered;
         if (c == null || right - left <= 0) return new int[]{left, right};
-        int least = (right - left) / 3;
+        int least = (right - left) / 5;
         int[] gap = widestGap(left, right, c, c.length);
-        if (gap[1] - gap[0] >= least) return gap;
-        gap = widestGap(left, right, c, 1);
         if (gap[1] - gap[0] >= least) return gap;
         return new int[]{left, right};
     }
@@ -140,15 +148,15 @@ public final class MapCentre {
         if (open && view.isShown() && view.getWidth() > 0 && root != null && root.getWidth() > 0
                 && enabled(preferences)) {
             view.getLocationInWindow(where);
-            int[] card = {where[0], where[0] + view.getWidth()};
+            List<int[]> strips = new ArrayList<>();
+            strips.add(new int[]{where[0], where[0] + view.getWidth()});
+            // Every panel Maps shows (navigation card, trip card at the bottom, search box...), found on the screen.
+            for (Rect panel : panels(view)) strips.add(new int[]{panel.left, panel.right});
             findPanels(view, root);
             int[] nav = strip(navCard);
-            if (nav == null) {
-                now = new int[][]{card};
-            } else {
-                int[] button = strip(recenter);
-                now = button == null ? new int[][]{card, nav} : new int[][]{card, nav, button};
-            }
+            int[] button = nav == null ? null : strip(recenter);
+            if (button != null) strips.add(button);
+            now = strips.toArray(new int[0][]);
         }
         if (same(covered, now)) return;
         covered = now;
@@ -182,15 +190,7 @@ public final class MapCentre {
     static Boolean controlsOnRight(View view) {
         View root = view.getRootView();
         if (root == null || root.getWidth() == 0) return null;
-        long now = SystemClock.uptimeMillis();
-        boolean missing = false;
-        for (View control : controls) missing |= control == null || !control.isAttachedToWindow();
-        if (missing && now - controlsLookedUp >= 1000) {
-            controlsLookedUp = now;
-            for (int i = 0; i < CONTROLS.length; i++) {
-                if (controls[i] == null || !controls[i].isAttachedToWindow()) controls[i] = find(view, root, CONTROLS[i]);
-            }
-        }
+        refreshControls(view, root);
         int right = 0, left = 0;
         for (int i = 0; i < CONTROLS.length; i++) {
             int[] s = strip(controls[i]);
@@ -200,6 +200,106 @@ public final class MapCentre {
         }
         if (right == left) return null;
         return right > left;
+    }
+
+    // Maps' panels, found where they are on the screen (not by name, so they are found in any Maps version): the
+    // outermost views that look like a card - raised (elevation) or with a solid background - at least 120 x 48 dp,
+    // and smaller than 60% of the screen's width and 80% of its height (the map and full-screen layers are left out).
+    // The Now playing card and the other views of these patches are left out.
+
+    private static final List<Rect> panels = new ArrayList<>();
+    private static long panelsAt;
+    private static String panelsLogged;
+
+    /** Maps' panels shown now, in the window (px). Looked up again at most four times a second. */
+    static List<Rect> panels(View view) {
+        long now = SystemClock.uptimeMillis();
+        if (now - panelsAt < 250) return panels;
+        panelsAt = now;
+        panels.clear();
+        try {
+            View root = view.getRootView();
+            if (root == null || root.getWidth() == 0) return panels;
+            StringBuilder names = new StringBuilder();
+            collect(root, root.getWidth(), root.getHeight(), view.getResources().getDisplayMetrics().density, names, 0);
+            String line = names.toString();
+            if (!line.equals(panelsLogged)) {
+                panelsLogged = line;
+                Log.i(TAG, "Maps' panels: " + (line.isEmpty() ? "none" : line));
+            }
+        } catch (Throwable error) {
+            panels.clear();
+        }
+        return panels;
+    }
+
+    private static void collect(View v, int width, int height, float density, StringBuilder names, int depth) {
+        if (depth > 60 || v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.05f) return;
+        if (v.getClass().getName().startsWith("app.mapsvoice.")) return;
+        int w = v.getWidth(), h = v.getHeight();
+        if (w >= 120 * density && h >= 48 * density && w <= width * 0.6f && h <= height * 0.8f && looksLikePanel(v)) {
+            int[] at = new int[2];
+            v.getLocationInWindow(at);
+            Rect r = new Rect(at[0], at[1], at[0] + w, at[1] + h);
+            if (r.intersect(0, 0, width, height) && r.width() >= 48 * density && r.height() >= 24 * density) {
+                panels.add(r);
+                names.append(names.length() == 0 ? "" : ", ").append(name(v)).append(' ').append(r.toShortString());
+            }
+            return;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i), width, height, density, names, depth + 1);
+        }
+    }
+
+    private static boolean looksLikePanel(View v) {
+        if (v.getElevation() + v.getTranslationZ() > 0.5f) return true;
+        Drawable background = v.getBackground();
+        if (background == null) return false;
+        if (background instanceof ColorDrawable) return Color.alpha(((ColorDrawable) background).getColor()) > 200;
+        if (background instanceof RippleDrawable && ((RippleDrawable) background).getNumberOfLayers() == 0) return false;
+        return background.getOpacity() != PixelFormat.TRANSPARENT;
+    }
+
+    private static String name(View v) {
+        try {
+            if (v.getId() != View.NO_ID) return v.getResources().getResourceEntryName(v.getId());
+        } catch (Throwable ignored) {
+        }
+        return v.getClass().getSimpleName();
+    }
+
+    /** Maps' round map buttons (settings, mute, zoom, compass) shown now, in the window (px). */
+    static List<Rect> roundButtons(View view) {
+        List<Rect> out = new ArrayList<>();
+        View root = view.getRootView();
+        if (root == null || root.getWidth() == 0) return out;
+        refreshControls(view, root);
+        for (int i = 0; i < CONTROLS.length; i++) {
+            if (WEIGHTS[i] != 1 || controls[i] == null) continue;
+            try {
+                View c = controls[i];
+                if (!c.isShown() || c.getWidth() == 0) continue;
+                int[] at = new int[2];
+                c.getLocationInWindow(at);
+                out.add(new Rect(at[0], at[1], at[0] + c.getWidth(), at[1] + c.getHeight()));
+            } catch (Throwable ignored) {
+            }
+        }
+        return out;
+    }
+
+    private static void refreshControls(View view, View root) {
+        long now = SystemClock.uptimeMillis();
+        boolean missing = false;
+        for (View control : controls) missing |= control == null || !control.isAttachedToWindow();
+        if (missing && now - controlsLookedUp >= 1000) {
+            controlsLookedUp = now;
+            for (int i = 0; i < CONTROLS.length; i++) {
+                if (controls[i] == null || !controls[i].isAttachedToWindow()) controls[i] = find(view, root, CONTROLS[i]);
+            }
+        }
     }
 
     /** Looks Maps' panels up by their ids (again at most once a second while one is missing). */

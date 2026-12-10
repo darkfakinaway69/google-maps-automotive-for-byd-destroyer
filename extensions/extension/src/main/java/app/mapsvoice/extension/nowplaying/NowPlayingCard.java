@@ -199,6 +199,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         closed = preferences.getBoolean("closed", false);
         fx = preferences.getFloat("x", -1);
         fy = preferences.getFloat("y", -1);
+        nearSide = preferences.getBoolean(NEAR_KEY, false);
 
         setTag(TAG_VIEW);
         setClipToOutline(true);
@@ -1036,16 +1037,16 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     /**
-     * The width the card is heading to, big or small: 440 dp, or 60% of a wide screen if that is less (not under
-     * 340 dp); a narrow screen (under 600 dp, like a phone upright) gets all its width. Closed: 64 dp.
+     * The width the card is heading to, big or small: 400 dp, or 55% of a wide screen if that is less (not under
+     * 320 dp); a narrow screen (under 600 dp, like a phone upright) gets all its width. Closed: Maps' button size.
      */
     private int targetWidth() {
         if (closed) return closedSize;
         int[] sc = screen();
-        if (sc == null) return dp(440);
+        if (sc == null) return dp(400);
         int room = roomW(sc);
         if (sc[0] < dp(600)) return Math.max(1, room);
-        int want = Math.min(dp(440), Math.max(dp(340), (int) (sc[0] * 0.6f)));
+        int want = Math.min(dp(400), Math.max(dp(320), (int) (sc[0] * 0.55f)));
         return Math.max(1, Math.min(want, room));
     }
 
@@ -1060,9 +1061,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return largeHeight();
     }
 
-    /** The large card: 440 dp tall, at most the room on the screen. */
+    /**
+     * The large card: as tall as the free space between Maps' navigation card and trip card, less the space above and
+     * below ({@link #LARGE_KEY}, measured while navigating and kept); 440 dp until that is known. Not under 290 dp
+     * (the controls need it), and at most the room on the screen.
+     */
     private int largeHeight() {
         int want = dp(440);
+        int measured = preferences.getInt(LARGE_KEY, 0);
+        if (measured > 0) want = Math.max(dp(290), Math.min(want, measured));
         int[] sc = screen();
         if (sc != null) want = Math.min(want, roomH(sc));
         return Math.max(1, want);
@@ -1179,10 +1186,28 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void dragTo(float x, float y) {
         float[] b = bounds();
         if (b == null) return;
-        // Sideways it gives a little (a quarter of the finger's way, 32 dp at most) and springs back when let go.
-        float side = Math.max(-dp(32), Math.min(dp(32), (x - b[1]) / 4f));
-        setTranslationX(b[1] + side);
+        float[] xs = sideXs();
+        if (xs == null) {
+            // Only one place: sideways it gives a little (a quarter of the finger's way, 32 dp at most) and springs back.
+            float side = Math.max(-dp(32), Math.min(dp(32), (x - b[1]) / 4f));
+            setTranslationX(b[1] + side);
+        } else {
+            // Freely between the two places (stretching a little past them); let go, it goes to the nearer one.
+            setTranslationX(resist(x, Math.min(xs[0], xs[1]), Math.max(xs[0], xs[1])));
+        }
         setTranslationY(resist(y, b[2], b[3]));
+    }
+
+    /** {away x, near x} for this card, or null when it only fits away from Maps' controls. */
+    private float[] sideXs() {
+        View parent = (View) getParent();
+        ViewGroup.LayoutParams p = getLayoutParams();
+        int w = p != null && p.width > 0 ? p.width : getWidth();
+        int h = p != null && p.height > 0 ? p.height : getHeight();
+        if (parent == null || w <= 0 || h <= 0) return null;
+        float[] near = nearBounds(parent, w, h);
+        if (near == null) return null;
+        return new float[]{awayBounds(parent, w, h)[0], near[0]};
     }
 
     private static float resist(float v, float min, float max) {
@@ -1191,18 +1216,38 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return v;
     }
 
-    /** Maps' controls moved to the card's side: the card springs over to the other side of the map. */
-    private void switchSide() {
-        if (dragging || morphing) return;
+    /**
+     * Maps' controls or panels moved: the card springs to its place now (its side, and up or down inside its space).
+     * True if it is on its way.
+     */
+    private boolean settle() {
+        if (dragging || morphing || closedMoving()) return false;
         float[] b = bounds();
-        if (b == null) return;
+        if (b == null) return false;
+        float y = Math.max(b[2], Math.min(b[3], getTranslationY()));
+        float dx = Math.abs(b[0] - getTranslationX()), dy = Math.abs(y - getTranslationY());
+        if (dx < 1 && dy < 1) return false;
         posX.snapTo(getTranslationX());
+        posY.snapTo(getTranslationY());
         posX.animateTo(b[0]);
+        posY.animateTo(y);
+        fy = b[3] > b[2] ? (y - b[2]) / (b[3] - b[2]) : 0f;
+        return true;
+    }
+
+    private boolean closedMoving() {
+        return posX.running() || posY.running();
     }
 
     private void endDrag() {
         dragging = false;
         lift.animateTo(0f);
+        float[] xs = sideXs();
+        boolean near = xs != null && Math.abs(getTranslationX() - xs[1]) < Math.abs(getTranslationX() - xs[0]);
+        if (near != nearSide) {
+            nearSide = near;
+            preferences.edit().putBoolean(NEAR_KEY, near).apply();
+        }
         float[] b = bounds();
         if (b == null) return;
         float x = Math.max(b[0], Math.min(b[1], getTranslationX()));
@@ -1256,8 +1301,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         setTranslationY(b[2] + clamp(fy) * (b[3] - b[2]));
     }
 
-    /** The side the card was last placed at (null: not yet), to spring over when Maps' controls change sides. */
-    private Boolean placedOnRight;
 
     /** The side the card last found Maps' controls away from (kept, for when none is on the screen). */
     private static final String SIDE_KEY = "card_on_right";
@@ -1281,9 +1324,19 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return right;
     }
 
+    // The card's two places: away from Maps' own controls (the default), or on their side ("near", dragged there),
+    // between Maps' panels there - below the navigation card and above the trip card while navigating - so it never
+    // covers them. A drag sideways past the middle between the two moves it; Maps keeps the choice.
+
+    /** The card is on the side of Maps' controls (dragged there). Kept. */
+    private static final String NEAR_KEY = "near_side";
+    /** The large card's height: the free space between Maps' navigation and trip cards, less the padding (px). */
+    private static final String LARGE_KEY = "large_height";
+    private boolean nearSide;
+
     /**
      * Where the card's top left can be (min x, max x, min y, max y): at one side of Maps' screen, up or down - see
-     * {@link #cardOnRight}.
+     * {@link #cardOnRight} and {@link #nearSide}.
      */
     private float[] bounds() {
         ViewGroup.LayoutParams p = getLayoutParams();
@@ -1292,22 +1345,123 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return bounds(w, h);
     }
 
-    /** The same, for a card [w] x [h]. */
+    /** The same, for a card [w] x [h]: the near side if it is chosen and the card fits there, else the away side. */
     private float[] bounds(int w, int h) {
         View parent = (View) getParent();
         if (parent == null || parent.getWidth() == 0) return null;
         if (w <= 0 || h <= 0) return null;
+        float[] side = nearSide ? nearBounds(parent, w, h) : null;
+        if (side == null) side = awayBounds(parent, w, h);
+        return new float[]{side[0], side[0], side[1], side[2]};
+    }
+
+    /** Away from Maps' controls: {x, min y, max y}. */
+    private float[] awayBounds(View parent, int w, int h) {
         int m = dp(EDGE_DP);
-        float maxX = cardOnRight(parent) ? Math.max(m, parent.getWidth() - w - m) : m;
-        float minX = maxX;
+        float x = cardOnRight(parent) ? Math.max(m, parent.getWidth() - w - m) : m;
         float maxY = Math.max(m, parent.getHeight() - h - m);
         // Above Maps' Google logo when it is under the card, with the space Maps leaves between its round buttons.
         // Found by its id: if Google removes or renames it, the card just keeps its usual space from the edge.
         Rect logo = logoRect(parent);
-        if (logo != null && logo.left < maxX + w && logo.right > maxX) {
+        if (logo != null && logo.left < x + w && logo.right > x) {
             maxY = Math.max(m, Math.min(maxY, logo.top - buttonGap() - h));
         }
-        return new float[]{minX, maxX, m, maxY};
+        return new float[]{x, m, maxY};
+    }
+
+    /**
+     * On the side of Maps' controls: {x, min y, max y}, or null when the card doesn't fit there. Its outer edge lines
+     * up with Maps' panels there (else just past Maps' round buttons); up and down, it keeps to the tallest free space
+     * between Maps' panels, with the usual space from them.
+     */
+    private float[] nearBounds(View parent, int w, int h) {
+        float[] free = nearSpace(parent, w);
+        if (free == null || free[2] - free[1] < h) return null;
+        return new float[]{free[0], free[1], free[2] - h};
+    }
+
+    /** On the side of Maps' controls, for a card [w] wide: {x, top, bottom} of the tallest free space there. */
+    private float[] nearSpace(View parent, int w) {
+        int width = parent.getWidth(), height = parent.getHeight(), m = dp(EDGE_DP);
+        boolean right = !cardOnRight(parent);
+        int[] at = new int[2];
+        parent.getLocationInWindow(at);
+        java.util.List<Rect> panels = new java.util.ArrayList<>();
+        for (Rect r : MapCentre.panels(this)) {
+            Rect p = new Rect(r);
+            p.offset(-at[0], -at[1]);
+            panels.add(p);
+        }
+        java.util.List<Rect> buttons = new java.util.ArrayList<>();
+        for (Rect r : MapCentre.roundButtons(this)) {
+            Rect p = new Rect(r);
+            p.offset(-at[0], -at[1]);
+            buttons.add(p);
+        }
+        // Sideways: lined up with the outer edge of Maps' panels on that side, else past its round buttons.
+        float x = Float.NaN;
+        for (Rect p : panels) {
+            if (right != (p.centerX() * 2 > width)) continue;
+            float px = right ? p.right - w : p.left;
+            x = Float.isNaN(x) ? px : right ? Math.max(x, px) : Math.min(x, px);
+        }
+        if (Float.isNaN(x)) {
+            float edge = right ? width : 0;
+            for (Rect b : buttons) {
+                if (right != (b.centerX() * 2 > width)) continue;
+                edge = right ? Math.min(edge, b.left - buttonGap()) : Math.max(edge, b.right + buttonGap());
+            }
+            x = right ? Math.min(width - w - m, edge - w) : Math.max(m, edge);
+        }
+        x = Math.max(m, Math.min(width - w - m, x));
+        // Up and down: the tallest free space between what is in the card's way there.
+        java.util.List<Rect> inWay = new java.util.ArrayList<>();
+        for (Rect p : panels) if (p.left < x + w && p.right > x) inWay.add(p);
+        for (Rect b : buttons) if (b.left < x + w && b.right > x) inWay.add(b);
+        Rect logo = logoRect(parent);
+        if (logo != null && logo.left < x + w && logo.right > x) inWay.add(new Rect(logo));
+        inWay.sort((a, b) -> Integer.compare(a.top, b.top));
+        float bestTop = 0, bestBottom = 0, from = 0;
+        for (Rect r : inWay) {
+            if (r.top - from > bestBottom - bestTop) {
+                bestTop = from;
+                bestBottom = r.top;
+            }
+            from = Math.max(from, r.bottom);
+        }
+        if (height - from > bestBottom - bestTop) {
+            bestTop = from;
+            bestBottom = height;
+        }
+        float top = bestTop + m, bottom = bestBottom - m;
+        if (bottom - top < dp(48)) return null;
+        return new float[]{x, top, bottom};
+    }
+
+    /**
+     * While navigating (Maps' navigation card shown): the free space between Maps' panels on their side, less the
+     * padding, becomes the large card's height. Kept, so the large card has that height whenever it shows.
+     */
+    private long measuredAt;
+
+    private void measureLargeHeight(View parent) {
+        try {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - measuredAt < 500) return;
+            measuredAt = now;
+            if (MapCentre.navCardStrip(this) == null) return;
+            float[] free = nearSpace(parent, targetWidth());
+            if (free == null) return;
+            int measured = Math.round(free[2] - free[1]);
+            if (measured < dp(290) || measured > dp(440)) measured = measured < dp(290) ? dp(290) : dp(440);
+            int saved = preferences.getInt(LARGE_KEY, 0);
+            if (Math.abs(measured - saved) < dp(4)) return;
+            preferences.edit().putInt(LARGE_KEY, measured).apply();
+            Log.i("MapsNowPlaying", "large card height: " + measured + " px (the space between Maps' panels)");
+            if (!closed && !isCompact()) morph(() -> { });
+        } catch (Throwable error) {
+            Log.w("MapsNowPlaying", "large card height", error);
+        }
     }
 
     private View logo, settingsButton, speakerButton;
@@ -1397,14 +1551,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             if (morphing || dragging || posX.running()) return;
             View parent = (View) getParent();
             if (parent != null && parent.getWidth() > 0) {
-                // Maps' controls are on the card's side now (say navigation started): the card springs over to the other side.
-                boolean right = cardOnRight(parent);
-                if (placedOnRight != null && placedOnRight != right) {
-                    placedOnRight = right;
-                    switchSide();
-                    return;   // the map centre follows once the card is there
-                }
-                placedOnRight = right;
+                measureLargeHeight(parent);
+                // Maps' controls or panels moved (say navigation started): the card springs to its place.
+                if (!posY.running() && settle()) return;   // the map centre follows once the card is there
             }
             MapCentre.track(this, !closed && getVisibility() == VISIBLE, preferences);
         } catch (Throwable error) {
