@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.5
+
+- **Now playing card**: closed, the round button looks like Maps' settings and speaker buttons in day and night:
+  the whole circle has Maps' button colour (no dark ring of the song's colour round its edge), and its shadow has
+  Maps' height and shadow colours. YouTube Music's icon shows without its white tile, at the size of Maps' icons:
+  just the red circle and play mark.
+
 ## 1.14.4
 
 - **Now playing card**: going between small and large (and opening / closing), the song's picture follows the card's
