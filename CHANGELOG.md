@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.13.0
+
+- **Assistant button**: Maps' own assistant (Gemini) button now opens the BYD Destroyer Assistant, instead of a
+  separate button. Maps shows it while that app is installed. The round button from earlier versions is now the
+  **Extra floating button** option (off by default).
+- **Now playing card**: Maps' **Settings → Now playing card → Map centre**. Beside the card (the default): while the
+  card is open, Maps centres the map, and the car when navigating, in the part of the map the card doesn't cover.
+  Maps' own: the middle of the screen, as before.
+- **USB drives** (Files by Google): fixed: a mounted USB drive still didn't show. Files also wanted the drive in
+  Android's USB device list, with a product name, which head units often don't give it (the drive sits behind the
+  car's USB hub). While a USB drive is mounted, Files now shows it under its own name.
+
 ## 1.12.3
 
 - **Now playing card**: Maps' **Settings → Now playing card → Driving side**. Left-hand drive (the default) keeps

@@ -19,6 +19,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.TextUtils;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -26,6 +27,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -93,6 +95,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final SharedPreferences.OnSharedPreferenceChangeListener stylesChanged = (prefs, key) -> {
         if (NowPlayingSettings.DRIVE_KEY.equals(key)) {
             switchSide();
+            return;
+        }
+        if (MapCentre.KEY.equals(key)) {
+            trackCentre();
             return;
         }
         if (!NowPlayingSettings.Styles.KEY.equals(key)) return;
@@ -1358,15 +1364,34 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     // Attached / detached.
 
+    /** Maps' map centre stays clear of the open card (Settings → Now playing card → Map centre). */
+    private final ViewTreeObserver.OnPreDrawListener followCentre = () -> {
+        trackCentre();
+        return true;
+    };
+
+    /** Where the card is now, for Maps' map centre; skipped while it moves (the end of the motion counts). */
+    private void trackCentre() {
+        try {
+            if (morphing || dragging || posX.running()) return;
+            MapCentre.track(this, !closed && getVisibility() == VISIBLE, preferences);
+        } catch (Throwable error) {
+            Log.w("MapsNowPlaying", "map centre", error);
+        }
+    }
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         player.addListener(this);
         preferences.registerOnSharedPreferenceChangeListener(stylesChanged);
+        getViewTreeObserver().addOnPreDrawListener(followCentre);
     }
 
     @Override
     protected void onDetachedFromWindow() {
+        getViewTreeObserver().removeOnPreDrawListener(followCentre);
+        MapCentre.clear(this);
         player.removeListener(this);
         preferences.unregisterOnSharedPreferenceChangeListener(stylesChanged);
         main.removeCallbacks(tick);

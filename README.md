@@ -7,7 +7,7 @@ services.
 |---|---|---|
 | Google Maps Automotive | [Navigation voice engine](#navigation-voice-engine) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work. |
-| Google Maps Automotive | [Assistant button](#assistant-button) | A round Gemini button above the zoom buttons that opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
+| Google Maps Automotive | [Assistant button](#assistant-button) | Maps' own assistant (Gemini) button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Google Maps Automotive + YouTube Music | [Now playing card](#now-playing-card) | Maps shows the song YouTube Music is playing, with controls and scrolling lyrics. **Select it for both apps.** |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
@@ -44,9 +44,13 @@ searching for places called "Home". Home and Work must be set in Maps.
 
 ### Assistant button
 
-A round **Gemini** button above the zoom buttons that opens the
-[BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). It looks like Maps' other round
-buttons, by day and by night, and only shows while the assistant app is installed.
+Maps' own **assistant** (Gemini) button opens the
+[BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). Maps normally shows that button
+only with Google's car assistant; with this patch it shows while the BYD Destroyer Assistant is installed.
+
+| Option | Default | |
+|---|---|---|
+| Extra floating button | off | Also adds the round Gemini button above the zoom buttons from earlier versions. |
 
 ### Now playing card
 
@@ -71,6 +75,7 @@ own: it only lets Maps patched with these patches show the card. For lyrics, als
 |---|---|---|
 | Card styles | Small and Large | Which of the two styles the card uses: **Small** (title, artist and controls) and **Large** (tall, with lyrics). With both on, a tap on the card switches between them; with only one on, the card stays in that style. |
 | Driving side | Left-hand drive | Left-hand drive: the card is at the right of the map. Right-hand drive: at the left. |
+| Map centre | Beside the card | While the card is open, Maps centres the map (and the car, when navigating) in the part of the map the card doesn't cover. **Maps' own**: the middle of the screen, which the card can cover. |
 
 **Patch options** (Maps)
 
