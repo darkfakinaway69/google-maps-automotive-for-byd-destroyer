@@ -19,6 +19,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.TextUtils;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -26,6 +27,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -93,6 +95,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final SharedPreferences.OnSharedPreferenceChangeListener stylesChanged = (prefs, key) -> {
         if (NowPlayingSettings.DRIVE_KEY.equals(key)) {
             switchSide();
+            return;
+        }
+        if (MapCentre.KEY.equals(key)) {
+            trackCentre();
             return;
         }
         if (!NowPlayingSettings.Styles.KEY.equals(key)) return;
@@ -1254,9 +1260,32 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         setTranslationY(b[2] + clamp(fy) * (b[3] - b[2]));
     }
 
+    private final int[] parentAt = new int[2];
+    /** The side the card was last placed at (null: not yet), to spring over when Maps' navigation card moves. */
+    private Boolean placedOnRight;
+
     /**
-     * Where the card's top left can be (min x, max x, min y, max y): at one side of Maps' screen, up or down - the right
-     * for a left-hand-drive car, the left for a right-hand-drive one (Maps' Settings → Now playing card).
+     * The card's side: away from Maps' navigation card while that is shown (navigating), whatever the driving side
+     * setting says, so the two never sit on top of each other; otherwise the driving side's (the right for a
+     * left-hand-drive car, the left for a right-hand-drive one).
+     */
+    private boolean cardOnRight(View parent) {
+        boolean right = !NowPlayingSettings.rightHandDrive(preferences);
+        try {
+            int[] nav = MapCentre.navCardStrip(this);
+            if (nav != null && parent.getWidth() > 0) {
+                parent.getLocationInWindow(parentAt);
+                boolean navOnRight = nav[0] + nav[1] >= 2 * parentAt[0] + parent.getWidth();
+                right = !navOnRight;
+            }
+        } catch (Throwable ignored) {
+        }
+        return right;
+    }
+
+    /**
+     * Where the card's top left can be (min x, max x, min y, max y): at one side of Maps' screen, up or down - see
+     * {@link #cardOnRight}.
      */
     private float[] bounds() {
         ViewGroup.LayoutParams p = getLayoutParams();
@@ -1271,7 +1300,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (parent == null || parent.getWidth() == 0) return null;
         if (w <= 0 || h <= 0) return null;
         int m = dp(EDGE_DP);
-        float maxX = NowPlayingSettings.rightHandDrive(preferences) ? m : Math.max(m, parent.getWidth() - w - m);
+        float maxX = cardOnRight(parent) ? Math.max(m, parent.getWidth() - w - m) : m;
         float minX = maxX;
         float maxY = Math.max(m, parent.getHeight() - h - m);
         // Above Maps' Google logo when it is under the card, with the space Maps leaves between its round buttons.
@@ -1358,15 +1387,45 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     // Attached / detached.
 
+    /** Maps' map centre stays clear of the open card (Settings → Now playing card → Map centre). */
+    private final ViewTreeObserver.OnPreDrawListener followCentre = () -> {
+        trackCentre();
+        return true;
+    };
+
+    /** Where the card is now, for Maps' map centre; skipped while it moves (the end of the motion counts). */
+    private void trackCentre() {
+        try {
+            if (morphing || dragging || posX.running()) return;
+            View parent = (View) getParent();
+            if (parent != null && parent.getWidth() > 0) {
+                // Maps' navigation card came or went on the card's side: the card springs over to the other side.
+                boolean right = cardOnRight(parent);
+                if (placedOnRight != null && placedOnRight != right) {
+                    placedOnRight = right;
+                    switchSide();
+                    return;   // the map centre follows once the card is there
+                }
+                placedOnRight = right;
+            }
+            MapCentre.track(this, !closed && getVisibility() == VISIBLE, preferences);
+        } catch (Throwable error) {
+            Log.w("MapsNowPlaying", "map centre", error);
+        }
+    }
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         player.addListener(this);
         preferences.registerOnSharedPreferenceChangeListener(stylesChanged);
+        getViewTreeObserver().addOnPreDrawListener(followCentre);
     }
 
     @Override
     protected void onDetachedFromWindow() {
+        getViewTreeObserver().removeOnPreDrawListener(followCentre);
+        MapCentre.clear(this);
         player.removeListener(this);
         preferences.unregisterOnSharedPreferenceChangeListener(stylesChanged);
         main.removeCallbacks(tick);

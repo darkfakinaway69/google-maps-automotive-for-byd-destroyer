@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.14.0
+
+- **Now playing card**: the **Map centre** setting is back (Settings → Now playing card → Map centre). While the card
+  is open, Maps centres the map in the widest part nothing covers: navigating, between the card and Maps' navigation
+  card; otherwise, between the card and the other edge of the screen. It measures where the cards really are, so a
+  wrong driving side setting can't put the centre under them.
+- **Now playing card**: while navigating, the card keeps to the side away from Maps' navigation card, even when the
+  driving side is set wrong, so the two never overlap.
+
 ## 1.13.3
 
 - **Now playing card**: removed the Map centre setting. Moving the map centre beside the card made the road lean

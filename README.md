@@ -74,7 +74,8 @@ own: it only lets Maps patched with these patches show the card. For lyrics, als
 | Setting | Default | |
 |---|---|---|
 | Card styles | Small and Large | Which of the two styles the card uses: **Small** (title, artist and controls) and **Large** (tall, with lyrics). With both on, a tap on the card switches between them; with only one on, the card stays in that style. |
-| Driving side | Left-hand drive | Left-hand drive: the card is at the right of the map. Right-hand drive: at the left. |
+| Driving side | Left-hand drive | Left-hand drive: the card is at the right of the map. Right-hand drive: at the left. While navigating, the card always keeps to the side away from Maps' navigation card, even if this is set wrong. |
+| Map centre | Beside the card | While the card is open, Maps centres the map (and the car) in the widest part of the map nothing covers: navigating, between the card and Maps' navigation card; otherwise, between the card and the other edge of the screen. **Maps' own**: the middle of the screen, which the card can cover. In 3D (tilted) view the road can look a little slanted, since Maps' horizon stays in the middle of the screen. |
 
 **Patch options** (Maps)
 
