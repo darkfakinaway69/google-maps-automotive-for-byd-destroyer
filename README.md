@@ -42,13 +42,13 @@ Use it **with** [fangkampanat/google-maps-automotive-patches](https://github.com
 2. Select fangkampanat's patches **except Navigation speech**, and **Navigation voice engine** from this source.
 3. In Maps' **Settings → Voice engine**: choose the engine (Maps restarts).
 ### Saved Home and Work
-When another app asks Maps to "navigate home" or "navigate to work", Maps goes to your saved Home or Work instead of
+When the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) asks Maps to "navigate home" or "navigate to work", Maps goes to your saved Home or Work instead of
 searching for places called "Home". Home and Work must be set in Maps.
 ### Assistant button
 Maps' own **Gemini** button opens the
 [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). Maps normally shows that button
 only with Google's car assistant; with this patch it shows while the BYD Destroyer Assistant is installed, in Maps'
-own Gemini look (its Gemini logo and listening animation) instead of the old mic.
+own Gemini look instead of the old mic.
 ### Now playing card
 A card on the map with the song YouTube Music is playing: its picture, title and artist, a wavy seek bar,
 play/pause, previous and next, and the song's lyrics scrolling with it.
