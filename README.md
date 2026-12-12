@@ -8,12 +8,13 @@ services.
 | Google Maps Automotive | [Navigation voice engine](#navigation-voice-engine) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work. |
 | Google Maps Automotive | [Assistant Button](#assistant-button) | Maps' own Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
-| Google Maps Automotive | [Live card: Now playing](#live-card-now-playing) | Shows the song YouTube Music is playing on the map, with buttons and scrolling lyrics. |
+| Google Maps Automotive | [Live card: Now playing](#live-card-now-playing) | Shows the song YouTube Music or Spotify is playing on the map, with buttons and scrolling lyrics. |
 | Google Maps Automotive | [BYD GPS stability](#byd-gps-stability) | Asks for GPS at the rate the car really gives it, and stops BYD's brief location flips from flashing Maps' "Turn on location" screen. |
 | Google Maps Automotive | [BYD navigation voice volume](#byd-navigation-voice-volume) | Maps speaks on the car's navigation volume instead of the media volume. |
 | Google Maps Automotive | [MicroG-RE support](#microg-re-support-maps) | Runs Maps without Google Play services, using MicroG-RE. Installs next to stock Maps. |
 | Google Maps Automotive | [Android 10 support](#android-10-support) | Runs Maps 26.11 on Android 10 and 11 head units (such as DiLink 3). |
 | YouTube Music | [Live card: Now playing support](#live-card-now-playing-support) | Needed for **Live card: Now playing**: lets Maps connect to YouTube Music. |
+| Spotify | [Live card: Now playing support](#spotify) | Needed for **Live card: Now playing** with Spotify: lets Maps connect to Spotify. |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB Drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
 | Files by Google | [Disable Recents](#files-by-google) | Removes the Recents row from the Browse screen. Off unless you select it. |
@@ -31,7 +32,6 @@ Almost daily updates due to aggressive bug fixing and feature optimizations and 
 
 ## FUTURE PLANS
 1. Spotify support for Assistant Autoplay (need to test with different spotify versions including the already patched versions and automotive version)
-2. Spotify support for Live card: Now playing (After I have finalized it for YouTube Music)
 
 ## INSTALLATION
 1. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/byd-app-morphe-patches`
@@ -90,22 +90,25 @@ Maps 26.11 is built for Android 12L and up and stops at once on older Android. W
 - Made for **Maps 26.11**. Other versions may use features it doesn't cover yet; the patch log lists them.
 - Select **MicroG-RE support** too.
 ### Live card: Now playing
-A card on the map with the song YouTube Music is playing: its picture, title and artist, a wavy seek bar,
+A card on the map with the song YouTube Music or Spotify is playing: its picture, title and artist, a wavy seek bar,
 play/pause, previous and next, and the song's lyrics scrolling with it.
 
-Also patch YouTube Music with [Live card: Now playing support](#live-card-now-playing-support): without it Maps can't
-connect to YouTube Music. The card (and its bar) only shows while a connected music app has a song playing or paused;
+Also patch the music app with Live card: Now playing support ([YouTube Music](#live-card-now-playing-support),
+[Spotify](#spotify)): without it Maps can't connect to it. With both installed, the card shows the one playing. The card (and its bar) only shows while a connected music app has a song playing or paused;
 with none, nothing is added to the map.
 
-| Large | Small |
+| Background | Cover |
 |---|---|
-| ![Live card: Now playing, large](.github/assets/now-playing-card-large.webp) | ![Live card: Now playing, small](.github/assets/now-playing-card-small.webp) |
+| ![Live card: Now playing, Background layout](.github/assets/now-playing-card-background.webp) | ![Live card: Now playing, Cover layout](.github/assets/now-playing-card-cover.webp) |
 
 - It sits in the middle of the screen's height. **Tap** it to switch between large and small (once Small is on in
   Card size; Tap to change size turns tapping off).
 - **Swipe** the large card sideways to switch its layout: the album art behind the whole card, or a square **cover**
   in the middle, the lyrics under it and the title under them. A row of dots at
   the top shows which layout is on; it fades away after a moment.
+- **Swipe** the large card up or down to switch between the music apps that have a song, playing or paused (for
+  example a paused YouTube Music and a playing Spotify). Dots on its inner side show how many there are and which
+  one is showing. When another app starts playing, the card goes to it.
 - It stays on the side away from Maps' buttons and cards, and keeps off Maps' panels and search results. Where there
   is no room, it turns small or closes, and opens again by itself when there is room.
 - The **lyrics button** (lines icon) hides or shows the lyrics. The **X** closes the card.
@@ -132,7 +135,7 @@ with none, nothing is added to the map.
 | Option | Default | |
 |---|---|---|
 | Lyrics | On | Off: no lyrics and no lyrics button. |
-| Music apps | empty | Empty: YouTube Music. Otherwise the apps' **package names** (not their names), separated by commas, for example `com.google.android.apps.youtube.music, com.spotify.music`. With more than one, the card shows the app that is playing. |
+| Music apps | empty | Empty: YouTube Music and Spotify. Otherwise the apps' **package names** (not their names), separated by commas, for example `com.google.android.apps.youtube.music, com.spotify.music`. With more than one, the card shows the app that is playing. |
 
 ## Files by Google
 
@@ -168,6 +171,18 @@ own YouTube Music patches. Tested with YouTube Music **9.35.54**.
 | Option | Default | |
 |---|---|---|
 | Every request | off | Off: only the BYD Destroyer Assistant's requests play straight away. On: every app's do. |
+
+## Spotify
+
+### Live card: Now playing support
+
+The same patch for Spotify (**com.spotify.music**, tested with **9.2.8.2987**). Needed for **Live card: Now playing**
+with Spotify. Nothing else changes in Spotify:
+
+- Spotify only lets apps on its own list connect to its player (as Android Auto does), checked by their name and
+  signature. Google Maps is on it, but a patched Maps has another name and no longer Google's signature, so Spotify
+  ignores it. This patch lets the patched Maps connect, as Google Maps; no other app is let in.
+- Spotify sends no lyrics: the card shows the song's picture instead.
 
 ## Patch log
 

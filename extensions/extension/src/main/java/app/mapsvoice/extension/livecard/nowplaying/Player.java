@@ -40,6 +40,7 @@ final class Player {
 
     private static final String BROWSER_SERVICE = "android.media.browse.MediaBrowserService";
     private static final String STOCK_YOUTUBE_MUSIC = "com.google.android.apps.youtube.music";
+    private static final String SPOTIFY = "com.spotify.";
     /** Wait before connecting again after a refusal or a lost player. */
     private static final long RETRY_MS = 15_000;
 
@@ -50,6 +51,11 @@ final class Player {
     private final Map<String, Link> links = new LinkedHashMap<>();
     /** The music app the card follows, or null. */
     private Link active;
+    /** The app chosen on the card (a vertical swipe), and when: followed until another app starts playing. */
+    private Link chosen;
+    private long chosenAt;
+    /** The apps with a song, as last told to the card. */
+    private List<String> songAppsBefore = new ArrayList<>();
     private boolean wanted;
     private final Runnable retry = this::connect;
 
@@ -177,7 +183,7 @@ final class Player {
                 @Override
                 public void onConnectionFailed() {
                     if (link.browser != b[0]) return;
-                    Log.w(NowPlaying.TAG, service.getPackageName() + " refused the connection (for YouTube Music: "
+                    Log.w(NowPlaying.TAG, service.getPackageName() + " refused the connection (YouTube Music or Spotify: "
                             + "is it patched with \"Live card: Now playing support\"?)");
                     link.browser = null;
                     drop(link);
@@ -237,6 +243,13 @@ final class Player {
                 best = l;
             }
         }
+        // The app chosen on the card stays, unless another one started playing since.
+        if (chosen != null && hasSong(chosen) && links.containsValue(chosen)
+                && (best == null || best == chosen || best.playingSince <= chosenAt)) {
+            best = chosen;
+        } else {
+            chosen = null;
+        }
         if (best == null && active != null && active.metadata != null) best = active;   // paused: stays
         if (best == null) {
             for (Link l : links.values()) {
@@ -250,7 +263,43 @@ final class Player {
         if (active != before && active != null && before != null) {
             Log.i(NowPlaying.TAG, "following " + active.service.getPackageName());
         }
-        if (link == active || active != before) notifyListeners();
+        List<String> apps = songApps();
+        boolean appsChanged = !apps.equals(songAppsBefore);
+        songAppsBefore = apps;
+        if (link == active || active != before || appsChanged) notifyListeners();
+    }
+
+    /** A song is playing or paused in this app (stopped or none: no). */
+    private static boolean hasSong(Link l) {
+        if (l.metadata == null || l.state == null) return false;
+        int st = l.state.getState();
+        return st != PlaybackState.STATE_NONE && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_ERROR;
+    }
+
+    /** The music apps with a song playing or paused, in a steady order: one card each, swiped up and down. */
+    List<String> songApps() {
+        List<String> apps = new ArrayList<>();
+        for (Link l : links.values()) if (hasSong(l)) apps.add(l.service.getPackageName());
+        return apps;
+    }
+
+    /** Where the app the card follows is in {@link #songApps()}, or -1. */
+    int activeIndex() {
+        return active == null ? -1 : songApps().indexOf(active.service.getPackageName());
+    }
+
+    /** The card was swiped to the next (+1) or last (-1) music app with a song; false when there is none that way. */
+    boolean choose(int step) {
+        List<String> apps = songApps();
+        int at = activeIndex() + step;
+        if (apps.size() < 2 || at < 0 || at >= apps.size()) return false;
+        Link l = links.get(apps.get(at));
+        if (l == null) return false;
+        chosen = l;
+        chosenAt = SystemClock.uptimeMillis();
+        Log.i(NowPlaying.TAG, "card swiped to " + l.service.getPackageName());
+        changed(l);
+        return true;
     }
 
     private void notifyListeners() {
@@ -279,32 +328,45 @@ final class Player {
             String[] apps = NowPlaying.musicApps();
             if (apps.length > 0) {
                 for (String app : apps) {
-                    for (ResolveInfo info : all) {
-                        if (info.serviceInfo != null && app.equals(info.serviceInfo.packageName)) {
-                            found.add(new ComponentName(info.serviceInfo.packageName, info.serviceInfo.name));
-                            break;
-                        }
-                    }
+                    ComponentName c = service(all, app);
+                    if (c != null) found.add(c);
                 }
                 return found;
             }
-            ComponentName stock = null;
+            // No "Music apps" option: YouTube Music (a patched one before Google's) and Spotify.
+            String youTubeMusic = null, spotify = null;
             for (ResolveInfo info : all) {
                 if (info.serviceInfo == null) continue;
                 String pkg = info.serviceInfo.packageName;
-                if (!pkg.contains("youtube.music")) continue;
-                ComponentName c = new ComponentName(pkg, info.serviceInfo.name);
-                if (!STOCK_YOUTUBE_MUSIC.equals(pkg)) {
-                    found.add(c);
-                    return found;
+                if (pkg.contains("youtube.music")) {
+                    if (youTubeMusic == null || STOCK_YOUTUBE_MUSIC.equals(youTubeMusic)) youTubeMusic = pkg;
+                } else if (pkg.startsWith(SPOTIFY) && spotify == null) {
+                    spotify = pkg;
                 }
-                stock = c;
             }
-            if (stock != null) found.add(stock);
+            for (String pkg : new String[]{youTubeMusic, spotify}) {
+                ComponentName c = pkg == null ? null : service(all, pkg);
+                if (c != null) found.add(c);
+            }
         } catch (Throwable t) {
             Log.w(NowPlaying.TAG, "could not look for the music apps", t);
         }
         return found;
+    }
+
+    /**
+     * The player service of [pkg]. An app can have two (Spotify: its media browser service and a newer media library
+     * service); the media browser service is the one "Live card: Now playing support" opens to Maps.
+     */
+    private static ComponentName service(List<ResolveInfo> all, String pkg) {
+        ComponentName first = null;
+        for (ResolveInfo info : all) {
+            if (info.serviceInfo == null || !pkg.equals(info.serviceInfo.packageName)) continue;
+            ComponentName c = new ComponentName(pkg, info.serviceInfo.name);
+            if (info.serviceInfo.name.endsWith("MediaBrowserService")) return c;
+            if (first == null) first = c;
+        }
+        return first;
     }
 
     /** The music app the card follows (for its icon), or null. */

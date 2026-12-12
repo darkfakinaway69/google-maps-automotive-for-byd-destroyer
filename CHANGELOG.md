@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.16.12
+
+- **Live card: Now playing** works with **Spotify**: **Live card: Now playing support** can now patch Spotify
+  (com.spotify.music, tested with 9.2.8.2987). Spotify only lets apps on its list connect to its player (by name and
+  signature); a patched Maps is let in as Google Maps, and no other app. With the Music apps option empty, Maps now
+  follows YouTube Music and Spotify, and shows the one playing. Spotify sends no lyrics: its card shows the picture.
+- **Live card: Now playing**: swipe the large card up or down to switch between the music apps that have a song
+  (playing or paused). Dots on its inner side show how many there are; when another app starts playing, the card
+  goes to it.
+- **Live card: Now playing**: the play / previous / next icons and the wave could go missing after Maps came back
+  from the background or the card changed size. The card is now drawn again then.
+
 ## 1.16.11
 
 - **Live card**, Cover layout, turning lyrics on: the cover no longer shows as a wide strip cut off at the bottom while

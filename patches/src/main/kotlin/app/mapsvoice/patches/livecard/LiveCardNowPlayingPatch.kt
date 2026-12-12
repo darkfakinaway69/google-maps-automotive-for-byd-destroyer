@@ -9,6 +9,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -22,6 +25,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -29,7 +33,7 @@ import java.util.logging.Logger
 
 // "Live card: Now playing" (Google Maps Automotive) shows a card with the song YouTube Music is playing: its picture,
 // title and artist, previous / play-pause / next, a seek bar, and the song's lyrics, scrolling with it.
-// "Live card: Now playing support" (YouTube Music) lets Maps connect to YouTube Music's player.
+// "Live card: Now playing support" (YouTube Music, Spotify) lets Maps connect to the app's player.
 // - Maps: a starter (NowPlaying, a content provider Android creates when Maps starts) puts the card on Maps' main
 //   screen and, while Maps is on screen, connects to YouTube Music's player (its MediaBrowserService, as Android Auto
 //   does), to every music app of the "Music apps" option, and follows the one playing. The lyrics: those YouTube Music
@@ -38,6 +42,9 @@ import java.util.logging.Logger
 // - YouTube Music: its player allowlist (AllowlistManager.isAllowlistedForMediaBrowser) also accepts Maps. Google's
 //   Maps is on the list by Google's signature, which a patched Maps no longer has. Once Maps connects, the line being
 //   sung is copied from Morphe's "Third-party lyrics" patch (its LyricsManager) into the session's extras.
+// - Spotify: its player (SpotifyMediaBrowserService) answers only apps on its list, by package and certificate, each
+//   with the setup Spotify keeps for it; Google Maps is on it. onGetRoot first renames a patched Maps (checked by the
+//   calling app's user id) to Google Maps, and its caller check accepts it, so Maps gets Google Maps' setup.
 // - Maps: the map centre. Maps centres the map (and the car, while navigating) in its "safe area", the part of the
 //   screen no panel covers (26.10: SafeArea, lfh; its bounds lfi: the primary bounds for Maps' buttons, the route view
 //   bounds for the map's viewport). SafeArea's constructor first passes the route view's left and right edges
@@ -49,8 +56,25 @@ private const val EXTENSION = "app.mapsvoice.extension.livecard.nowplaying"
 private const val NOW_PLAYING_CLASS = "Lapp/mapsvoice/extension/livecard/nowplaying/NowPlaying;"
 private const val SETTINGS_CLASS = "Lapp/mapsvoice/extension/livecard/nowplaying/NowPlayingSettings;"
 private const val SUPPORT_CLASS = "Lapp/mapsvoice/extension/livecard/nowplaying/youtubemusic/YouTubeMusicSupport;"
+private const val SPOTIFY_SUPPORT_CLASS = "Lapp/mapsvoice/extension/livecard/nowplaying/spotify/SpotifySupport;"
 private const val MAP_CENTRE_CLASS = "Lapp/mapsvoice/extension/livecard/MapCentre;"
 private val nowPlayingLogger = Logger.getLogger("app.mapsvoice.patches.livecard.LiveCardNowPlayingPatch")
+
+internal val COMPATIBILITY_SPOTIFY = Compatibility(
+    name = "Spotify",
+    packageName = "com.spotify.music",
+    apkFileType = ApkFileType.APK_REQUIRED,
+    appIconColor = 0x1DB954,
+    signatures = setOf("6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"),
+    targets = listOf(AppTarget(version = "9.2.8.2987", minSdk = 24)),
+)
+
+/** Spotify's onGetRoot (package, user id, ...): it ignores callers its check doesn't trust. */
+internal object SpotifyOnGetRootFingerprint : Fingerprint(
+    filters = listOf(
+        string("MBS: onGetRoot: IGNORING request from untrusted package %s"),
+    ),
+)
 
 /** Maps' SafeArea.toString(): the class Maps centres the map in. */
 internal object SafeAreaToStringFingerprint : Fingerprint(
@@ -74,7 +98,7 @@ private val musicAppsOption = stringOption(
     key = "musicApps",
     default = "",
     title = "Music apps",
-    description = "Leave empty for YouTube Music. For other apps, type their package names (not their names), " +
+    description = "Leave empty for YouTube Music and Spotify. For other apps, type their package names (not their names), " +
         "separated by commas, e.g. com.google.android.apps.youtube.music, com.spotify.music. " +
         "With more than one, the card shows the app that is playing.",
     required = false,
@@ -87,8 +111,8 @@ private fun musicApps(value: String) = value.split(',', ';', ' ', '\n', '\t').ma
 @Suppress("unused")
 val liveCardNowPlayingPatch = patch(
     name = "Live card: Now playing",
-    description = "Shows the song playing in YouTube Music on the map, with its buttons and lyrics. " +
-        "Also patch YouTube Music with \"Live card: Now playing support\".",
+    description = "Shows the song playing in YouTube Music or Spotify on the map, with its buttons and lyrics. " +
+        "Also patch the music app with \"Live card: Now playing support\".",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
@@ -126,14 +150,15 @@ val liveCardNowPlayingPatch = patch(
 @Suppress("unused")
 val liveCardNowPlayingSupportPatch = patch(
     name = "Live card: Now playing support",
-    description = "Lets Google Maps Automotive show YouTube Music's song on its \"Live card: Now playing\". " +
-        "Nothing changes in YouTube Music itself.",
+    description = "Lets Google Maps Automotive show the song of YouTube Music or Spotify on its " +
+        "\"Live card: Now playing\". Nothing else changes in the music app.",
 ) {
-    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
+    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY)
     extendWith("extensions/extension.mpe")
 
     execute {
-        allowMaps()
+        val spotifyRoot = SpotifyOnGetRootFingerprint.methodOrNull
+        if (spotifyRoot != null) allowMapsInSpotify(spotifyRoot) else allowMaps()
     }
 }
 
@@ -231,6 +256,49 @@ private fun storedParameters(init: Method, count: Int, type: String): List<Field
             ) field else null
         } ?: throw PatchException("Live card: Now playing: ${init.definingClass} doesn't store parameter ${n + 1}")
     }
+}
+
+/**
+ * Spotify: onGetRoot(package p1, user id p2, ...) answers a patched Maps as Google Maps, and the caller check it calls
+ * first (a method of the same class taking the user id and the package, returning a boolean) accepts that Maps.
+ */
+private fun allowMapsInSpotify(root: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
+    if (root.parameterTypes.size < 2 || root.parameterTypes[0].toString() != "Ljava/lang/String;" ||
+        root.parameterTypes[1].toString() != "I" || AccessFlags.STATIC.isSet(root.accessFlags)
+    ) {
+        throw PatchException("Live card: Now playing support: unexpected Spotify onGetRoot $root")
+    }
+    val check = root.instructions.firstNotNullOfOrNull { ins ->
+        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstNotNullOfOrNull null
+        ref.takeIf {
+            ins.opcode == Opcode.INVOKE_VIRTUAL && it.definingClass == root.definingClass && it.returnType == "Z" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/String;")
+        }
+    } ?: throw PatchException("Live card: Now playing support: no caller check in Spotify's $root")
+
+    root.addInstructions(
+        0,
+        """
+            invoke-static { p1, p2 }, $SPOTIFY_SUPPORT_CLASS->callerName(Ljava/lang/String;I)Ljava/lang/String;
+            move-result-object p1
+        """,
+    )
+    mutableClassDefBy(check.definingClass).methods.single {
+        it.name == check.name && it.returnType == "Z" &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/String;")
+    }.apply {
+        addInstructionsAtControlFlowLabel(
+            0,
+            """
+                invoke-static { p1, p2 }, $SPOTIFY_SUPPORT_CLASS->trusted(ILjava/lang/String;)Z
+                move-result t0
+                if-eqz t0, :check
+                return t0
+            """,
+            ExternalLabel("check", getInstruction(0)),
+        )
+    }
+    nowPlayingLogger.info("Live card: Now playing support: Spotify lets Maps connect ($root, ${check.name})")
 }
 
 /** YouTube Music: its player allowlist also accepts Maps. p1 = the calling app. */

@@ -56,12 +56,12 @@ public final class NowPlaying extends ContentProvider {
     }
 
 
-    /** "Music apps" option: package names separated by commas, or "" for YouTube Music. */
+    /** "Music apps" option: package names separated by commas, or "" for YouTube Music and Spotify. */
     static String musicAppsOption() {
         return "";
     }
 
-    /** The "Music apps" option's package names, in its order (none: YouTube Music). */
+    /** The "Music apps" option's package names, in its order (none: YouTube Music and Spotify). */
     static String[] musicApps() {
         java.util.List<String> apps = new java.util.ArrayList<>();
         for (String part : musicAppsOption().split("[,;\\s]+")) {

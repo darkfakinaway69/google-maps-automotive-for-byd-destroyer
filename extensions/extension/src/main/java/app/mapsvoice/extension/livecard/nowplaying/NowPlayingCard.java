@@ -552,7 +552,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         cardDots.setIcon(new Icon(Icon.NOTE, Color.WHITE));
         addView(cardDots, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_VERTICAL | Gravity.LEFT));
-        cardDots.set(LIVE_CARDS, 0, false);   // one Live card so far: it stays hidden
+        cardDots.set(1, 0, false);   // hidden until two music apps have a song
 
         // Open: the bar beside the card, on its side facing the map; pull it toward the screen's edge to close.
         pullBar = new PullBar(context);
@@ -583,6 +583,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     @Override
     public void onPlayerChanged(MediaMetadata m, PlaybackState s, Bundle e) {
+        cardsChanged();
         metadata = m;
         state = s;
         extras = e;
@@ -761,8 +762,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     // ---- The large card's layouts
 
-    /** Live cards there are (Now playing only, so far): the vertical indicator shows from two. */
-    private static final int LIVE_CARDS = 1;
+    /** How far up or down the card is dragged to show the next or last music app. */
+    private static final int APP_SWIPE_DP = 64;
     private static final int COVER_CORNER_DP = 16, COVER_MIN_DP = 112, COVER_GAP_DP = 16;
 
     /** Changes the layout; [byHand]: swiped on the card (kept, and the indicator shows). */
@@ -838,7 +839,44 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             return;
         }
         layoutDots.set(NowPlayingSettings.ArtLayout.LAYOUTS.length, coverLayout ? 1 : 0, flash);
-        cardDots.set(LIVE_CARDS, 0, flash);
+        cardDots.set(liveCards(), Math.max(0, player.activeIndex()), flash);
+    }
+
+    /** Live cards there are: one per music app with a song (playing or paused). The vertical indicator shows from two. */
+    private int liveCards() {
+        return Math.max(1, player.songApps().size());
+    }
+
+    private boolean manyCards;
+
+    /** The number of music apps with a song may have changed: the indicator and the padding beside it follow. */
+    private void cardsChanged() {
+        boolean many = liveCards() > 1;
+        if (many != manyCards) {
+            manyCards = many;
+            if (cardDots.getTag() != null) sideChanged();
+        }
+        if (!closed && !shownCompact) updateDots(false);
+    }
+
+    /** The contents slide in from the swipe's side when the card shows the next or last music app. */
+    private final Spring appSlide = new Spring(Spring.SPATIAL_DEFAULT, 0.5f, this::slideApp);
+
+    private void slideApp(float v) {
+        if (!morphing) big.setTranslationY(v);
+    }
+
+    /**
+     * Swiped up (next) or down (last) on the open card: shows the next or last music app with a song. Nothing that way:
+     * the indicator shows where the card is.
+     */
+    private void swipeApp(float dy) {
+        int step = dy < 0 ? 1 : -1;
+        if (player.choose(step)) {
+            appSlide.snapTo(dp(32) * step);
+            appSlide.animateTo(0f);
+        }
+        cardDots.flash();
     }
 
     /** Lays out its one child as a square in its middle at the top: as big as its width and height allow. */
@@ -1515,6 +1553,31 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         applyCompact();
         applyBackground();
         updateDots(true);
+        redrawAll(this);
+    }
+
+    /**
+     * Has [v] and everything in it drawn again. The icons and the wave are drawn shapes (paths); the screen's renderer
+     * can drop those (Maps going to the background, a size change) while the views keep their last drawing, and then
+     * the buttons' icons and the wave are missing until something draws them again. Text and plain shapes are not
+     * affected.
+     */
+    private static void redrawAll(View v) {
+        v.invalidate();
+        if (v instanceof ImageView) {
+            android.graphics.drawable.Drawable d = ((ImageView) v).getDrawable();
+            if (d != null) d.invalidateSelf();
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) redrawAll(g.getChildAt(i));
+        }
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility == VISIBLE) redrawAll(this);   // back on screen: everything drawn anew
     }
 
     private float restRadius(int w, int h) {
@@ -1549,7 +1612,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         cardDots.setLayoutParams(lp);
         // The same padding all around; a little more on the inside edge only when there is more than one Live card
         // (their indicator sits there).
-        int pad = dp(PAD_DP), inside = LIVE_CARDS > 1 ? dp(PAD_DP + 6) : pad;
+        int pad = dp(PAD_DP), inside = manyCards ? dp(PAD_DP + 6) : pad;
         big.setPadding(edgeRight ? inside : pad, pad, edgeRight ? pad : inside, pad);
         minBigW = -1;
     }
@@ -1756,7 +1819,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     // Touches: a tap switches the size, a sideways swipe on the large card switches its layout, the bar beside it
-    // closes it. Dragged up or down the card gives a little and springs back to the middle of its room.
+    // closes it. Dragged up or down the card gives a little and springs back to the middle of its room; dragged far
+    // enough, it shows the next (up) or last (down) music app with a song.
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent e) {
@@ -1826,7 +1890,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                     swipeVelocity.recycle();
                     swipeVelocity = null;
                 }
-                if (dragging) endDrag();
+                if (dragging) {
+                    // Up or down on the open card: the next or last music app with a song.
+                    float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+                    boolean vertical = Math.abs(dy) > dp(APP_SWIPE_DP) && Math.abs(dy) > Math.abs(dx) * 1.5f;
+                    if (!closed && !pullDone && e.getActionMasked() == MotionEvent.ACTION_UP && vertical) swipeApp(dy);
+                    endDrag();
+                }
                 return true;
             default:
                 return true;
@@ -2509,7 +2579,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         pendingFit = -1;
         main.removeCallbacks(backToLine);
         if (morphing) finishMorph();
-        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, morphSpring, barShown, layoutSpring, swipeX,
+        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, morphSpring, barShown, layoutSpring, swipeX, appSlide,
                 lyricsReveal, flipSpring}) {
             spring.stop();
         }
