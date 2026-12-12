@@ -4,14 +4,14 @@ import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
 import app.mapsvoice.patches.settings.addToBydSettings
 import app.mapsvoice.patches.music.COMPATIBILITY_YOUTUBE_MUSIC
 import app.mapsvoice.patches.music.MediaBrowserAllowlistFingerprint
+import app.mapsvoice.patches.music.COMPATIBILITY_SPOTIFY
+import app.mapsvoice.patches.music.SpotifyOnGetRootFingerprint
+import app.mapsvoice.patches.music.allowSpotifyCaller
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -25,7 +25,6 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -59,22 +58,6 @@ private const val SUPPORT_CLASS = "Lapp/mapsvoice/extension/livecard/nowplaying/
 private const val SPOTIFY_SUPPORT_CLASS = "Lapp/mapsvoice/extension/livecard/nowplaying/spotify/SpotifySupport;"
 private const val MAP_CENTRE_CLASS = "Lapp/mapsvoice/extension/livecard/MapCentre;"
 private val nowPlayingLogger = Logger.getLogger("app.mapsvoice.patches.livecard.LiveCardNowPlayingPatch")
-
-internal val COMPATIBILITY_SPOTIFY = Compatibility(
-    name = "Spotify",
-    packageName = "com.spotify.music",
-    apkFileType = ApkFileType.APK_REQUIRED,
-    appIconColor = 0x1DB954,
-    signatures = setOf("6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"),
-    targets = listOf(AppTarget(version = "9.2.8.2987", minSdk = 24)),
-)
-
-/** Spotify's onGetRoot (package, user id, ...): it ignores callers its check doesn't trust. */
-internal object SpotifyOnGetRootFingerprint : Fingerprint(
-    filters = listOf(
-        string("MBS: onGetRoot: IGNORING request from untrusted package %s"),
-    ),
-)
 
 /** Maps' SafeArea.toString(): the class Maps centres the map in. */
 internal object SafeAreaToStringFingerprint : Fingerprint(
@@ -158,7 +141,12 @@ val liveCardNowPlayingSupportPatch = patch(
 
     execute {
         val spotifyRoot = SpotifyOnGetRootFingerprint.methodOrNull
-        if (spotifyRoot != null) allowMapsInSpotify(spotifyRoot) else allowMaps()
+        if (spotifyRoot != null) {
+            allowSpotifyCaller(spotifyRoot, SPOTIFY_SUPPORT_CLASS, "Live card: Now playing support")
+            nowPlayingLogger.info("Live card: Now playing support: Spotify lets Maps connect")
+        } else {
+            allowMaps()
+        }
     }
 }
 
@@ -256,49 +244,6 @@ private fun storedParameters(init: Method, count: Int, type: String): List<Field
             ) field else null
         } ?: throw PatchException("Live card: Now playing: ${init.definingClass} doesn't store parameter ${n + 1}")
     }
-}
-
-/**
- * Spotify: onGetRoot(package p1, user id p2, ...) answers a patched Maps as Google Maps, and the caller check it calls
- * first (a method of the same class taking the user id and the package, returning a boolean) accepts that Maps.
- */
-private fun allowMapsInSpotify(root: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
-    if (root.parameterTypes.size < 2 || root.parameterTypes[0].toString() != "Ljava/lang/String;" ||
-        root.parameterTypes[1].toString() != "I" || AccessFlags.STATIC.isSet(root.accessFlags)
-    ) {
-        throw PatchException("Live card: Now playing support: unexpected Spotify onGetRoot $root")
-    }
-    val check = root.instructions.firstNotNullOfOrNull { ins ->
-        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstNotNullOfOrNull null
-        ref.takeIf {
-            ins.opcode == Opcode.INVOKE_VIRTUAL && it.definingClass == root.definingClass && it.returnType == "Z" &&
-                it.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/String;")
-        }
-    } ?: throw PatchException("Live card: Now playing support: no caller check in Spotify's $root")
-
-    root.addInstructions(
-        0,
-        """
-            invoke-static { p1, p2 }, $SPOTIFY_SUPPORT_CLASS->callerName(Ljava/lang/String;I)Ljava/lang/String;
-            move-result-object p1
-        """,
-    )
-    mutableClassDefBy(check.definingClass).methods.single {
-        it.name == check.name && it.returnType == "Z" &&
-            it.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/String;")
-    }.apply {
-        addInstructionsAtControlFlowLabel(
-            0,
-            """
-                invoke-static { p1, p2 }, $SPOTIFY_SUPPORT_CLASS->trusted(ILjava/lang/String;)Z
-                move-result t0
-                if-eqz t0, :check
-                return t0
-            """,
-            ExternalLabel("check", getInstruction(0)),
-        )
-    }
-    nowPlayingLogger.info("Live card: Now playing support: Spotify lets Maps connect ($root, ${check.name})")
 }
 
 /** YouTube Music: its player allowlist also accepts Maps. p1 = the calling app. */

@@ -20,6 +20,7 @@ services.
 | Files by Google | [Disable Recents](#files-by-google) | Removes the Recents row from the Browse screen. Off unless you select it. |
 | Files by Google | [Disable Safe folder](#files-by-google) | Removes Safe folder from Browse, Settings and the file menus. Off unless you select it. |
 | YouTube Music | [Assistant Autoplay](#assistant-autoplay) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in the background, like native Google Assistant. |
+| Spotify | [Assistant Autoplay](#assistant-autoplay-1) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Spotify in the background, like native Google Assistant. |
 | All three | [Patch log](#patch-log) | **For the developer only, don't select it.** |
 
 How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
@@ -183,6 +184,13 @@ with Spotify. Nothing else changes in Spotify:
   signature. Google Maps is on it, but a patched Maps has another name and no longer Google's signature, so Spotify
   ignores it. This patch lets the patched Maps connect, as Google Maps; no other app is let in.
 - Spotify sends no lyrics: the card shows the song's picture instead.
+
+### Assistant autoplay
+
+Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Spotify
+in the background, like Google Assistant: no Spotify screen opens. Spotify only lets apps on its list connect to its
+player; Google Assistant is on it. This patch lets the BYD Destroyer Assistant connect, as Google Assistant; no other
+app is let in. Tested with Spotify **9.2.8.2987**. It can be selected together with **Live card: Now playing support**.
 
 ## Patch log
 

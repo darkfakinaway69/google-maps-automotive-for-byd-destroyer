@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.13
+
+- **Assistant autoplay** can now patch **Spotify** (com.spotify.music, tested with 9.2.8.2987): the BYD Destroyer
+  Assistant connects to Spotify's player as Google Assistant and plays songs in the background, with no Spotify
+  screen. No other app is let in.
+
 ## 1.16.12
 
 - **Live card: Now playing** works with **Spotify**: **Live card: Now playing support** can now patch Spotify
