@@ -335,7 +335,10 @@ public final class MapCentre {
 
     public static String name(View v) {
         try {
-            if (v.getId() != View.NO_ID) return v.getResources().getResourceEntryName(v.getId());
+            // Only real resource IDs (a package byte on top): IDs from View.generateViewId() (small numbers) have no
+            // name, and asking made Android log "Invalid resource ID" and throw, several times a second.
+            int id = v.getId();
+            if (id != View.NO_ID && (id >>> 24) != 0) return v.getResources().getResourceEntryName(id);
         } catch (Throwable ignored) {
         }
         return v.getClass().getSimpleName();

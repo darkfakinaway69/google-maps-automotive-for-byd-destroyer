@@ -17,6 +17,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +49,21 @@ final class Player {
     }
     /** Wait before connecting again after a refusal or a lost player. */
     private static final long RETRY_MS = 15_000;
+    /**
+     * An app that refuses (not patched with "Live card: Now playing support") is asked again less and less often:
+     * 15 s, 30 s, 1 min, ... up to 10 min. Each try starts the app's player service, so asking every 15 s kept waking
+     * an unpatched app all the time. Reinstalling or updating the app (patching it) asks again straight away.
+     */
+    private static final long REFUSED_MAX_MS = 10 * 60_000;
+
+    /** An app that refused: how many times in a row, when to ask next, and the install it refused from. */
+    private static final class Refusal {
+        int times;
+        long nextAt;
+        long installed;
+    }
+
+    private final Map<String, Refusal> refusals = new HashMap<>();
 
     private final Context context;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -154,6 +170,10 @@ final class Player {
         for (ComponentName service : services) {
             Link link = links.get(service.getPackageName());
             if (link != null && link.browser != null) continue;
+            if (waitingAfterRefusal(service.getPackageName())) {
+                missing = true;
+                continue;
+            }
             link = new Link(service);
             links.put(service.getPackageName(), link);
             if (!open(link)) missing = true;
@@ -176,6 +196,7 @@ final class Player {
                         link.state = link.controller.getPlaybackState();
                         link.extras = link.controller.getExtras();
                         if (isPlaying(link.state)) link.playingSince = SystemClock.uptimeMillis();
+                        refusals.remove(service.getPackageName());
                         Log.i(NowPlaying.TAG, "connected to " + service.getPackageName());
                         changed(link);
                     } catch (Throwable t) {
@@ -188,8 +209,10 @@ final class Player {
                 @Override
                 public void onConnectionFailed() {
                     if (link.browser != b[0]) return;
+                    long wait = refused(service.getPackageName());
                     Log.w(NowPlaying.TAG, service.getPackageName() + " refused the connection (YouTube Music or Spotify: "
-                            + "is it patched with \"Live card: Now playing support\"?)");
+                            + "is it patched with \"Live card: Now playing support\"?); asking again in "
+                            + (wait / 1000) + " s");
                     link.browser = null;
                     drop(link);
                     later();
@@ -210,6 +233,40 @@ final class Player {
             Log.w(NowPlaying.TAG, "could not connect to " + service, t);
             link.browser = null;
             return false;
+        }
+    }
+
+    /** Notes a refusal by [pkg]; returns how long until it is asked again. */
+    private long refused(String pkg) {
+        Refusal r = refusals.get(pkg);
+        if (r == null) {
+            r = new Refusal();
+            refusals.put(pkg, r);
+        }
+        r.installed = installed(pkg);
+        r.times++;
+        long wait = Math.min(REFUSED_MAX_MS, RETRY_MS << Math.min(r.times - 1, 10));
+        r.nextAt = SystemClock.uptimeMillis() + wait;
+        return wait;
+    }
+
+    /** True while [pkg] refused lately and isn't due to be asked again (unless it was reinstalled or updated). */
+    private boolean waitingAfterRefusal(String pkg) {
+        Refusal r = refusals.get(pkg);
+        if (r == null) return false;
+        if (installed(pkg) != r.installed) {   // patched (reinstalled or updated) since: ask now
+            refusals.remove(pkg);
+            return false;
+        }
+        return SystemClock.uptimeMillis() < r.nextAt;
+    }
+
+    /** When [pkg] was last installed or updated, or 0. */
+    private long installed(String pkg) {
+        try {
+            return context.getPackageManager().getPackageInfo(pkg, 0).lastUpdateTime;
+        } catch (Throwable t) {
+            return 0;
         }
     }
 

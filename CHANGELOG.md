@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.16.22
+
+- **Live card: Now playing**: the card is as tall in every layout (changing layout no longer changes its height), and
+  its top buttons are ordered lyrics, layout, close.
+- **Live card: Now playing**: a music app that refuses Maps (not patched with **Live card: Now playing support**) is
+  asked again less and less often (15 s, doubling, up to 10 min) instead of every 15 s, which kept waking it; patching
+  (reinstalling) it asks again straight away.
+- Fixed Maps logging "Invalid resource ID" several times a second while keeping the map centre clear of the card.
+
 ## 1.16.21
 
 - **Live card: Now playing**: the layout button is one simple icon (three rounded tiles), like the lyrics and close
