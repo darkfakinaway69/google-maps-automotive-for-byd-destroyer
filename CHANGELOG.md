@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.21
+
+- **Live card: Now playing**: the layout button is one simple icon (three rounded tiles), like the lyrics and close
+  buttons. The backdrop picture is drawn a little larger than the card, so a picture's own thin edge no longer shows
+  as a line along the card's top or bottom.
+
 ## 1.16.20
 
 - **Live card: Now playing support** (Spotify) now patches Spotify as modified for BYD head units by
