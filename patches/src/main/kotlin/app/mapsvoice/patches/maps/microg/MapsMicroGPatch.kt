@@ -96,18 +96,38 @@ private val appNameOption = stringOption(
     required = true,
 ) { !it.isNullOrBlank() }
 
+private val packageNameOption = stringOption(
+    key = "packageName",
+    default = PATCHED_MAPS_PACKAGE,
+    values = mapOf(
+        "$PATCHED_MAPS_PACKAGE (renamed, default)" to PATCHED_MAPS_PACKAGE,
+        "$MAPS_PACKAGE (original)" to MAPS_PACKAGE,
+    ),
+    title = "Package name",
+    description = "Renamed ($PATCHED_MAPS_PACKAGE, the default, the way Morphe renames YouTube Music): installs " +
+        "next to stock Maps. Original ($MAPS_PACKAGE): replaces it; uninstall Google's Maps first, as the signature " +
+        "differs.",
+    required = true,
+) { it != null && Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+").matches(it.trim()) }
+
+/** The package name Maps gets (the option's). */
+private var targetPackage = PATCHED_MAPS_PACKAGE
+
 @Suppress("unused")
 val mapsMicroGPatch = patch(
     name = "MicroG-RE support",
     description = "Lets Google Maps Automotive run without Google Play services, using MicroG-RE " +
         "(app.revanced.android.gms) for sign-in, location and traffic. The app becomes " +
-        "$PATCHED_MAPS_PACKAGE, so it installs next to stock Maps. MicroG-RE must be installed.",
+        "$PATCHED_MAPS_PACKAGE by default, so it installs next to stock Maps (Package name option). MicroG-RE must " +
+        "be installed.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
     appNameOption()
+    packageNameOption()
 
     execute {
+        targetPackage = packageNameOption.value!!.trim()
         val manifest = patchManifest(appNameOption.value!!.trim())
         val strings = rewriteStrings(manifest.authorities)
         val checks = passAvailabilityChecks()
@@ -116,7 +136,7 @@ val mapsMicroGPatch = patch(
         val exit = skipSystemUserExit()
         hookMicroGCheck(manifest.mainActivity)
         logger.info(
-            "MicroG-RE support: $PATCHED_MAPS_PACKAGE, ${manifest.renamed} manifest names; $strings code strings; " +
+            "MicroG-RE support: $targetPackage, ${manifest.renamed} manifest names; $strings code strings; " +
                 "$checks availability checks; $locations location actions; $cars Car.createCar calls; " +
                 "system-user exit ${if (exit) "skipped" else "not found"}",
         )
@@ -146,7 +166,7 @@ private fun patchManifest(appName: String): ManifestResult = resourceXml("Androi
     }
     collect(root)
 
-    root.setAttribute("package", PATCHED_MAPS_PACKAGE)
+    root.setAttribute("package", targetPackage)
     // The app's name (under its icon, in recents and choosers), wherever the manifest uses Maps' own names for it.
     val labelled = all.filter { it.attribute("android:label") in appLabels }
     labelled.forEach { it.setAttribute("android:label", appName) }
@@ -160,7 +180,7 @@ private fun patchManifest(appName: String): ManifestResult = resourceXml("Androi
     val ownPermissions = all.filter { it.tag in permissionTags }
         .mapNotNull { it.attribute("android:name") }
         .filter { it.startsWith("$MAPS_PACKAGE.") }
-        .associateWith { PATCHED_MAPS_PACKAGE + it.removePrefix(MAPS_PACKAGE) }
+        .associateWith { targetPackage + it.removePrefix(MAPS_PACKAGE) }
     val authorities = linkedMapOf<String, String>()
     var renamed = 0
     fun rename(element: XmlElement, attribute: String, value: String) {
@@ -174,9 +194,11 @@ private fun patchManifest(appName: String): ManifestResult = resourceXml("Androi
                 attribute == "android:authorities" -> {
                     val names = value.split(';').map { name ->
                         val new = if (name.contains(MAPS_PACKAGE)) {
-                            name.replace(MAPS_PACKAGE, PATCHED_MAPS_PACKAGE)
+                            name.replace(MAPS_PACKAGE, targetPackage)
+                        } else if (targetPackage == MAPS_PACKAGE) {
+                            name   // the original name: Maps' own providers keep theirs
                         } else {
-                            "$PATCHED_MAPS_PACKAGE.$name"
+                            "$targetPackage.$name"
                         }
                         authorities[name] = new
                         new
@@ -186,7 +208,7 @@ private fun patchManifest(appName: String): ManifestResult = resourceXml("Androi
 
                 (attribute == "android:process" || attribute == "android:taskAffinity") &&
                     (value == MAPS_PACKAGE || value.startsWith("$MAPS_PACKAGE:") || value.startsWith("$MAPS_PACKAGE.")) ->
-                    rename(element, attribute, PATCHED_MAPS_PACKAGE + value.removePrefix(MAPS_PACKAGE))
+                    rename(element, attribute, targetPackage + value.removePrefix(MAPS_PACKAGE))
 
                 (attribute == "android:name" && element.tag in permissionUseTags) || attribute in permissionAttributes -> {
                     val new = ownPermissions[value] ?: microGName(value)
@@ -277,7 +299,7 @@ private fun rewriteStrings(authorities: Map<String, String>): Int {
     fun transform(value: String): String = exact[value] ?: when {
         value.startsWith("com.google.android.c2dm.") -> toMicroG(value)
         // Maps compares its process name with these, and the processes are renamed.
-        value.startsWith("$MAPS_PACKAGE:") -> PATCHED_MAPS_PACKAGE + value.removePrefix(MAPS_PACKAGE)
+        value.startsWith("$MAPS_PACKAGE:") -> targetPackage + value.removePrefix(MAPS_PACKAGE)
         value.startsWith("content://") -> contentRoute(value)
         else -> value
     }

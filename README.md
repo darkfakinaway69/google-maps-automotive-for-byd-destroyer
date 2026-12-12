@@ -21,6 +21,7 @@ services.
 | Files by Google | [Disable Recents](#files-by-google) | Removes the Recents row from the Browse screen. Off unless you select it. |
 | Files by Google | [Disable Safe folder](#files-by-google) | Removes Safe folder from Browse, Settings and the file menus. Off unless you select it. |
 | YouTube Music | [Assistant Autoplay](#assistant-autoplay) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Youtube Music in the background, like native Google Assistant. |
+| Spotify | [Rename Spotify](#rename-spotify) | Renames Spotify to `app.morphe.spotify.music` (as Morphe renames YouTube Music), so it installs next to the original Spotify. On by default. |
 | Spotify | [Assistant Autoplay](#assistant-autoplay-1) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Spotify in the background, like native Google Assistant. |
 | Google Maps Automotive, Files by Google | [Patch log](#patch-log) | **For the developer only, don't select it.** |
 
@@ -99,7 +100,10 @@ to him for it and its values.
 ### MicroG-RE support (Maps)
 Runs Google Maps Automotive without Google Play services, using
 [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) (`app.revanced.android.gms`), which must be installed.
-- The patched app is **app.morphe.android.apps.maps**, so it installs **next to** the car's own Maps.
+- The patched app is **app.morphe.android.apps.maps** by default, so it installs **next to** the car's own Maps.
+  The **Package name** option offers **app.morphe.android.apps.maps (renamed, default)** or
+  **com.google.android.apps.maps (original)**; the original name replaces Google's Maps, which must be uninstalled
+  first (the signature differs).
 - It is named **Maps** under its icon; the **App name** option changes that (stock is "Google Maps").
 - Sign-in, location and traffic go through MicroG-RE. Opening Maps says so if MicroG-RE is missing or turned off.
 - On head units without Android Automotive's car service (a BYD on plain Android) Maps runs without it instead of
@@ -212,6 +216,17 @@ Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destro
 in the background, like Google Assistant: no Spotify screen opens. Spotify only lets apps on its list connect to its
 player; Google Assistant is on it. This patch lets the BYD Destroyer Assistant connect, as Google Assistant; no other
 app is let in. Tested with Spotify **9.2.8.2987**. It can be selected together with **Live card: Now playing support**.
+
+### Rename Spotify
+
+On by default. The patched Spotify becomes **app.morphe.spotify.music**, the way Morphe renames YouTube Music
+(`app.morphe.android.apps.youtube.music`), so it installs **next to** the original Spotify (such as one that came with
+the car) instead of replacing it. Its own permissions and providers are renamed with it.
+- The **Package name** option offers **app.morphe.spotify.music (renamed, default)** or **com.spotify.music
+  (original)**; the original name replaces the original Spotify, which must be uninstalled first (the signature
+  differs).
+- **Live card: Now playing** finds Spotify under either name (the renamed one first when both are installed).
+- Sign in with your Spotify email or phone; signing in with Google or Facebook may not work in a patched Spotify.
 
 ## Patch log
 

@@ -28,14 +28,17 @@ public final class SpotifySupport {
         return name.endsWith(".android.apps.maps") || name.endsWith(".android.apps.maps.automotive");
     }
 
-    /** Whether the app with this user id is a patched Maps. */
-    private static boolean uidIsPatchedMaps(int uid) {
+    /**
+     * Whether the app with this user id is Maps: a patched, renamed one, or one that kept Google's name (MicroG-RE
+     * support's Package name option). Package names are unique on a device, so the name is the app's own.
+     */
+    private static boolean uidIsMaps(int uid) {
         try {
             Context context = context();
             if (context == null) return false;
             String[] packages = context.getPackageManager().getPackagesForUid(uid);
             if (packages == null) return false;
-            for (String p : packages) if (isPatchedMaps(p)) return true;
+            for (String p : packages) if (MAPS.equals(p) || isPatchedMaps(p)) return true;
         } catch (Throwable t) {
             Log.w(TAG, "Spotify: could not check the calling app", t);
         }
@@ -47,7 +50,7 @@ public final class SpotifySupport {
      * Maps is answered as Google Maps; every other app keeps its own name.
      */
     public static String callerName(String name, int uid) {
-        if (isPatchedMaps(name) && uidIsPatchedMaps(uid)) {
+        if (isPatchedMaps(name) && uidIsMaps(uid)) {
             Log.i(TAG, "Spotify: " + name + " connects as Google Maps");
             return MAPS;
         }
@@ -56,10 +59,11 @@ public final class SpotifySupport {
 
     /**
      * Injection point: the start of Spotify's caller check (user id, package). True for a patched Maps asking as
-     * Google Maps (see {@link #callerName}), which can't pass Google's certificate check; Spotify checks the rest.
+     * Google Maps (see {@link #callerName}), renamed or not, which can't pass Google's certificate check; Spotify
+     * checks the rest.
      */
     public static boolean trusted(int uid, String name) {
-        return (MAPS.equals(name) || isPatchedMaps(name)) && uidIsPatchedMaps(uid);
+        return (MAPS.equals(name) || isPatchedMaps(name)) && uidIsMaps(uid);
     }
 
     private static Context context() {

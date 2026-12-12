@@ -40,7 +40,12 @@ final class Player {
 
     private static final String BROWSER_SERVICE = "android.media.browse.MediaBrowserService";
     private static final String STOCK_YOUTUBE_MUSIC = "com.google.android.apps.youtube.music";
-    private static final String SPOTIFY = "com.spotify.";
+    private static final String STOCK_SPOTIFY = "com.spotify.music";
+
+    /** Spotify, the original (com.spotify.*) or renamed by "Rename Spotify" (app.morphe.spotify.music). */
+    private static boolean isSpotify(String pkg) {
+        return pkg.startsWith("com.spotify.") || pkg.endsWith(".spotify.music");
+    }
     /** Wait before connecting again after a refusal or a lost player. */
     private static final long RETRY_MS = 15_000;
 
@@ -333,15 +338,15 @@ final class Player {
                 }
                 return found;
             }
-            // No "Music apps" option: YouTube Music (a patched one before Google's) and Spotify.
+            // No "Music apps" option: YouTube Music and Spotify, a patched, renamed one before the original.
             String youTubeMusic = null, spotify = null;
             for (ResolveInfo info : all) {
                 if (info.serviceInfo == null) continue;
                 String pkg = info.serviceInfo.packageName;
                 if (pkg.contains("youtube.music")) {
                     if (youTubeMusic == null || STOCK_YOUTUBE_MUSIC.equals(youTubeMusic)) youTubeMusic = pkg;
-                } else if (pkg.startsWith(SPOTIFY) && spotify == null) {
-                    spotify = pkg;
+                } else if (isSpotify(pkg)) {
+                    if (spotify == null || STOCK_SPOTIFY.equals(spotify)) spotify = pkg;
                 }
             }
             for (String pkg : new String[]{youTubeMusic, spotify}) {

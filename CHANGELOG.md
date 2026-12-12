@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.16.16
+
+- New **Rename Spotify** (on by default): the patched Spotify becomes `app.morphe.spotify.music`, the way Morphe
+  renames YouTube Music, so it installs next to the original Spotify. Its **Package name** option offers the renamed
+  name (default) or the original `com.spotify.music`.
+- **MicroG-RE support** (Maps) has a **Package name** option too: `app.morphe.android.apps.maps` (renamed, default)
+  or the original `com.google.android.apps.maps`.
+- **Live card: Now playing** finds a renamed Spotify (the renamed one first when both are installed), and Spotify lets
+  Maps in under either Maps name.
+
 ## 1.16.15
 
 - Morphe Manager now shows the tested app versions as the stable ones: Google Maps Automotive **26.11.300002.E** and
