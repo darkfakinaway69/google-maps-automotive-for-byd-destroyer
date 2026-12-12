@@ -58,7 +58,7 @@ incident (warning) button.
 ### BYD GPS stability
 Works with the **BYD Destroyer 05, Dolphin and Seal**. Based on fangkampanat's **BYD GPS interval** and **BYD location
 flicker fix** from [fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches);
-thanks to him for finding both problems. Select it **instead of** those two patches.
+thanks to him for finding both problems.
 - **GPS rate**: during guidance Maps asks for a GPS position every 100 ms, but a BYD gives one every 500 ms (DiLink 3)
   whatever is asked. Every GPS request of Maps now asks at the car's real rate: 500 ms on DiLink 3, measured once on
   other BYD head units (and again every 30 days). Never slower than 1 s, and Maps' slower requests stay as they are.
@@ -69,7 +69,7 @@ thanks to him for finding both problems. Select it **instead of** those two patc
 ### BYD navigation voice volume
 Based on fangkampanat's **BYD navigation volume** from
 [fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches); thanks
-to him for finding BYD's navigation stream. Select it **instead of** that patch.
+to him for finding BYD's navigation stream.
 - Maps' voice and alert sounds play on the car's **navigation volume** (its own setting in the car's sound settings,
   and the volume keys while Maps speaks), not the media volume: turning the music down no longer makes Maps quiet.
 - Head units without BYD's navigation volume keep Maps' own volume.
@@ -80,8 +80,6 @@ Runs Google Maps Automotive without Google Play services, using
 - Sign-in, location and traffic go through MicroG-RE. Opening Maps says so if MicroG-RE is missing or turned off.
 - On head units without Android Automotive's car service (a BYD on plain Android) Maps runs without it instead of
   crashing, and it no longer quits at start on BYD's user 0.
-- Use it **instead of** fangkampanat's source, not with it: nearly all of his Maps patches bring his own MicroG-RE
-  patch (**Google Maps Automotive for MicroG-RE**), and the two can't both rename Maps.
 ### Android 10 support
 Maps 26.11 is built for Android 12L and up and stops at once on older Android. With this patch it runs on
 **Android 10 and 11** (BYD DiLink 3, such as the Destroyer 05) as well; on Android 12 and up nothing changes.
