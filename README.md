@@ -219,7 +219,7 @@ own YouTube Music patches. Tested with YouTube Music **9.35.54**.
 
 Only Spotify as patched for BYD head units by [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher)
 (**com.spotify.musia**) is supported for now: patch Spotify in BYD Multi Patcher first, then patch the `.apkm` it saves
-in Morphe Manager. The phone Spotify (com.spotify.music) is no longer supported.
+in Morphe Manager.
 
 | Patch | 9.1.82.2161 | 8.9.76.538 |
 |---|---|---|
