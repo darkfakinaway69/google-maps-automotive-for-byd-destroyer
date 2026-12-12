@@ -80,6 +80,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final SharedPreferences preferences;
 
+    /** How much larger than the card the backdrop picture is drawn, so its own edges stay outside. */
+    private static final float ART_OVERSCAN = 1.04f;
     private final ImageView art, appIcon;
     private final GradientDrawable scrim = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[3]);
     private final View big, small, art0, scrim0;
@@ -300,6 +302,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         art = new ImageView(context);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         addView(art, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        // A little larger than the card: many pictures have a thin light or dark edge of their own, which showed as a
+        // line along the card's top (where the scrim is lightest) and sometimes its bottom.
+        art.setScaleX(ART_OVERSCAN);
+        art.setScaleY(ART_OVERSCAN);
         artAlpha = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, a -> {
             if (!morphing) art.setAlpha(artShown());
         });
