@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.16.25
+
+- **Live card: Now playing**:
+  - Every icon on the card is Google's official Material Symbols (Rounded): play, pause, previous, next, like,
+    shuffle, repeat, lyrics, layout, close and the music note. Like, shuffle and repeat are smaller; the lyrics,
+    layout and close icons are Material's standard 24 dp.
+  - When on, shuffle and repeat get a small dot under them, as in YouTube Music, and like's thumb fills in: it
+    morphs from the outline to the filled thumb the way Material's symbols do (the Material Symbols font's fill
+    axis), instead of switching shape.
+  - The buttons are on three evenly spaced columns, as on Google's card: previous in the middle, each of like,
+    shuffle and repeat straight above play, previous and next. The play button is about a third of the card wide,
+    so the space from it to previous is the same as from next to the card's edge.
+  - More room between the lyrics and the title, and the like/shuffle/repeat row sits centred between the artist and
+    the progress line.
+  - The Cover layout's background is the picture as frosted glass: its colours blurred into soft gradients.
+  - The bar beside the open card is as far from the card (20 dp) as the closed card's bar is from the screen's edge.
+  - Tapping a button no longer makes the card stutter (most visibly the lyrics): the music app resends its song on
+    every change, and the card took the same picture for a new one, redoing its colours and blur on the main thread
+    and fading it in again, and set the same title again, which laid the card out again.
+
 ## 1.16.24
 
 - **Live card: Now playing** follows Google's new media card in Maps:

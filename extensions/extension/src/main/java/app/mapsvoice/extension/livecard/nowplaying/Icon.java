@@ -2,7 +2,6 @@ package app.mapsvoice.extension.livecard.nowplaying;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
-import android.graphics.CornerPathEffect;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -11,46 +10,77 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 
 /**
- * The card's control icons, drawn as shapes (the extension has no image resources).
- * <p>
- * Play, pause, previous and next are copied from Google's own media card in Maps (2026): filled, with softly rounded
- * corners; the skip icons are a pill-shaped bar and a rounded triangle, mirror images of each other. They are drawn on
- * a 48-unit grid around the icon's centre (the screenshot's pixels). Like, shuffle and repeat are the same card's line
- * icons: round-capped strokes on a 24-unit grid, 2 units wide.
+ * The card's icons: Google's Material Symbols (Rounded, weight 400), the icons of Material 3 / Compose Material 3,
+ * exactly as Google publishes them (Apache License 2.0), drawn from their SVG paths on the symbols' 960-unit grid,
+ * filling the icon's box. Play, pause, previous, next, the note and the layout button use the filled style.
  */
 final class Icon extends Drawable {
     static final int PLAY = 0, PAUSE = 1, PREVIOUS = 2, NEXT = 3, NOTE = 4, CLOSE = 5, LYRICS = 6;
-    /** The layout button (one glyph for every layout: three rounded tiles, like Material's layout symbol). */
+    /** The layout button (one symbol for every layout). */
     static final int LAYOUT_BACKDROP = 7, LAYOUT_COVER = 8;
     /** The buttons above the progress line: like (outline / filled when liked), shuffle, repeat (all / one). */
     static final int LIKE = 9, LIKED = 10, SHUFFLE = 11, REPEAT = 12, REPEAT_ONE = 13;
 
+    /** play_arrow, filled */
+    private static final String SVG_PLAY_ARROW_FILL =
+            "M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z";
+    /** pause, filled */
+    private static final String SVG_PAUSE_FILL =
+            "M640-200q-33 0-56.5-23.5T560-280v-400q0-33 23.5-56.5T640-760q33 0 56.5 23.5T720-680v400q0 33-23.5 56.5T640-200Zm-320 0q-33 0-56.5-23.5T240-280v-400q0-33 23.5-56.5T320-760q33 0 56.5 23.5T400-680v400q0 33-23.5 56.5T320-200Z";
+    /** skip_previous, filled */
+    private static final String SVG_SKIP_PREVIOUS_FILL =
+            "M220-280v-400q0-17 11.5-28.5T260-720q17 0 28.5 11.5T300-680v400q0 17-11.5 28.5T260-240q-17 0-28.5-11.5T220-280Zm458-1L430-447q-9-6-13.5-14.5T412-480q0-10 4.5-18.5T430-513l248-166q5-4 11-5t11-1q16 0 28 11t12 29v330q0 18-12 29t-28 11q-5 0-11-1t-11-5Z";
+    /** skip_next, filled */
+    private static final String SVG_SKIP_NEXT_FILL =
+            "M660-280v-400q0-17 11.5-28.5T700-720q17 0 28.5 11.5T740-680v400q0 17-11.5 28.5T700-240q-17 0-28.5-11.5T660-280Zm-440-35v-330q0-18 12-29t28-11q5 0 11 1t11 5l248 166q9 6 13.5 14.5T548-480q0 10-4.5 18.5T530-447L282-281q-5 4-11 5t-11 1q-16 0-28-11t-12-29Z";
+    /** music_note, filled */
+    private static final String SVG_MUSIC_NOTE_FILL =
+            "M287-167q-47-47-47-113t47-113q47-47 113-47 23 0 42.5 5.5T480-418v-382q0-17 11.5-28.5T520-840h160q17 0 28.5 11.5T720-800v80q0 17-11.5 28.5T680-680H560v400q0 66-47 113t-113 47q-66 0-113-47Z";
+    /** close */
+    private static final String SVG_CLOSE =
+            "M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z";
+    /** lyrics */
+    private static final String SVG_LYRICS =
+            "M280-400h80q17 0 28.5-11.5T400-440q0-17-11.5-28.5T360-480h-80q-17 0-28.5 11.5T240-440q0 17 11.5 28.5T280-400Zm480-80q-50 0-85-35t-35-85q0-50 35-85t85-35q11 0 21 2t19 5v-167q0-17 11.5-28.5T840-920h80q17 0 28.5 11.5T960-880q0 17-11.5 28.5T920-840h-40v240q0 50-35 85t-85 35Zm-480-40h200q17 0 28.5-11.5T520-560q0-17-11.5-28.5T480-600H280q-17 0-28.5 11.5T240-560q0 17 11.5 28.5T280-520Zm0-120h200q17 0 28.5-11.5T520-680q0-17-11.5-28.5T480-720H280q-17 0-28.5 11.5T240-680q0 17 11.5 28.5T280-640Zm320 400H240l-92 92q-6 6-13 9t-15 3q-16 0-28-11.5T80-177v-623q0-33 23.5-56.5T160-880h440q33 0 56.5 23.5T680-800v17q-24 11-44 27t-36 36v-80H160v527l47-47h393v-160q16 20 36 36t44 27v97q0 33-23.5 56.5T600-240Zm-440-80v-480 480Z";
+    /** space_dashboard, filled */
+    private static final String SVG_SPACE_DASHBOARD_FILL =
+            "M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h160q33 0 56.5 23.5T440-760v560q0 33-23.5 56.5T360-120H200Zm400 0q-33 0-56.5-23.5T520-200v-200q0-33 23.5-56.5T600-480h160q33 0 56.5 23.5T840-400v200q0 33-23.5 56.5T760-120H600Zm0-440q-33 0-56.5-23.5T520-640v-120q0-33 23.5-56.5T600-840h160q33 0 56.5 23.5T840-760v120q0 33-23.5 56.5T760-560H600Z";
+    /** thumb_up from the Material Symbols Rounded font (fill 0; weight 400, grade 0, 24 px), from its outline points */
+    private static final String SVG_THUMB_UP =
+            "M840 -640Q872 -640 896 -616Q920 -592 920 -560L920 -480Q920 -473 918 -465Q916 -457 914 -450L794 -168Q785 -148 764 -134Q743 -120 720 -120L280 -120Q280 -120 280 -120Q280 -120 280 -120L280 -640Q280 -640 280 -640Q280 -640 280 -640L520 -878Q535 -893 555.5 -895.5Q576 -898 595 -888Q614 -878 623 -860Q632 -842 627 -823L582 -640L840 -640ZM360 -606L360 -200Q360 -200 360 -200Q360 -200 360 -200L720 -200Q720 -200 720 -200Q720 -200 720 -200L840 -480L840 -560Q840 -560 840 -560Q840 -560 840 -560L480 -560L534 -780L360 -606ZM160 -120Q127 -120 103.5 -143.5Q80 -167 80 -200L80 -560Q80 -593 103.5 -616.5Q127 -640 160 -640L280 -640Q280 -640 280 -640Q280 -640 280 -640L280 -560L160 -560Q160 -560 160 -560Q160 -560 160 -560L160 -200Q160 -200 160 -200Q160 -200 160 -200L280 -200L280 -120Q280 -120 280 -120Q280 -120 280 -120L160 -120ZM360 -200L360 -606L360 -606L360 -560L360 -560Q360 -560 360 -560Q360 -560 360 -560L360 -480L360 -200Q360 -200 360 -200Q360 -200 360 -200L360 -200Q360 -200 360 -200Q360 -200 360 -200Z";
+    /** thumb_up, from the same font at fill 1: the same points, so the two blend as the symbol fills in */
+    private static final String SVG_THUMB_UP_FILL =
+            "M840 -640Q872 -640 896 -616Q920 -592 920 -560L920 -480Q920 -473 918.5 -465Q917 -457 914 -450L794 -168Q785 -148 764 -134Q743 -120 720 -120L400 -120Q367 -120 343.5 -143.5Q320 -167 320 -200L320 -607Q320 -623 326.5 -637.5Q333 -652 344 -663L561 -879Q576 -893 596.5 -896Q617 -899 636 -889Q655 -879 663.5 -861Q672 -843 667 -824L622 -640L840 -640ZM400 -606L400 -200Q400 -200 400 -200Q400 -200 400 -200L720 -200Q720 -200 720 -200Q720 -200 720 -200L840 -480L840 -560Q840 -560 840 -560Q840 -560 840 -560L520 -560L574 -780L400 -606ZM160 -120Q127 -120 103.5 -143.5Q80 -167 80 -200L80 -560Q80 -593 103.5 -616.5Q127 -640 160 -640L160 -640Q193 -640 216.5 -616.5Q240 -593 240 -560L240 -560L240 -560Q240 -560 240 -560Q240 -560 240 -560L240 -200Q240 -200 240 -200Q240 -200 240 -200L240 -200L240 -200Q240 -167 216.5 -143.5Q193 -120 160 -120L160 -120ZM400 -200L400 -606L574 -780L520 -560L840 -560Q840 -560 840 -560Q840 -560 840 -560L840 -480L720 -200Q720 -200 720 -200Q720 -200 720 -200L400 -200Q400 -200 400 -200Q400 -200 400 -200Z";
+    /** shuffle */
+    private static final String SVG_SHUFFLE =
+            "M600-160q-17 0-28.5-11.5T560-200q0-17 11.5-28.5T600-240h64l-99-99q-12-12-11.5-28.5T566-396q12-12 28.5-12t28.5 12l97 98v-62q0-17 11.5-28.5T760-400q17 0 28.5 11.5T800-360v160q0 17-11.5 28.5T760-160H600Zm-428-12q-11-11-11-28t11-28l492-492h-64q-17 0-28.5-11.5T560-760q0-17 11.5-28.5T600-800h160q17 0 28.5 11.5T800-760v160q0 17-11.5 28.5T760-560q-17 0-28.5-11.5T720-600v-64L228-172q-11 11-28 11t-28-11Zm-1-560q-11-11-11-28t11-28q11-11 27.5-11t28.5 11l168 167q11 11 11.5 27.5T395-565q-11 11-28 11t-28-11L171-732Z";
+    /** repeat */
+    private static final String SVG_REPEAT =
+            "m274-200 34 34q12 12 11.5 28T308-110q-12 12-28.5 12.5T251-109L148-212q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l103-103q12-12 28.5-11.5T308-370q11 12 11.5 28T308-314l-34 34h406v-120q0-17 11.5-28.5T720-440q17 0 28.5 11.5T760-400v120q0 33-23.5 56.5T680-200H274Zm412-480H280v120q0 17-11.5 28.5T240-520q-17 0-28.5-11.5T200-560v-120q0-33 23.5-56.5T280-760h406l-34-34q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T709-851l103 103q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L709-589q-12 12-28.5 11.5T652-590q-11-12-11.5-28t11.5-28l34-34Z";
+    /** repeat_one */
+    private static final String SVG_REPEAT_ONE =
+            "M460-540h-30q-13 0-21.5-8.5T400-570q0-13 8.5-21.5T430-600h50q17 0 28.5 11.5T520-560v170q0 13-8.5 21.5T490-360q-13 0-21.5-8.5T460-390v-150ZM274-200l34 34q12 12 11.5 28T308-110q-12 12-28.5 12.5T251-109L148-212q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l103-103q12-12 28.5-11.5T308-370q11 12 11.5 28T308-314l-34 34h406v-120q0-17 11.5-28.5T720-440q17 0 28.5 11.5T760-400v120q0 33-23.5 56.5T680-200H274Zm412-480H280v120q0 17-11.5 28.5T240-520q-17 0-28.5-11.5T200-560v-120q0-33 23.5-56.5T280-760h406l-34-34q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T709-851l103 103q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L709-589q-12 12-28.5 11.5T652-590q-11-12-11.5-28t11.5-28l34-34Z";
+
+    private static final Path[] symbols = new Path[14];
+
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    /** Rounded triangles (play, previous, next): the corners are rounded as they are drawn. */
-    private final Paint soft = new Paint(Paint.ANTI_ALIAS_FLAG);
-    /** Line icons: round caps and joins. */
-    private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path path = new Path(), bar = new Path(), tri = new Path(), strokes = new Path();
-    private final Matrix turn = new Matrix();
+    private final Path path = new Path();
+    private final Matrix fit = new Matrix();
     private int kind;
+    /** How filled the like symbol is (0 = outline, 1 = filled): Material's fill axis, animated as a song is liked. */
+    private float fill;
+    private static SvgPath thumbOutline, thumbFilled;
     /** How far the icon is drawn to the side of its place (a skip button's nudge), in pixels. */
     private float shift;
-    private float cornerFor = -1;
 
     Icon(int kind, int color) {
         this.kind = kind;
         paint.setStyle(Paint.Style.FILL);
-        soft.setStyle(Paint.Style.FILL);
-        line.setStyle(Paint.Style.STROKE);
-        line.setStrokeCap(Paint.Cap.ROUND);
-        line.setStrokeJoin(Paint.Join.ROUND);
         setColor(color);
     }
 
     void setColor(int color) {
         paint.setColor(color);
-        soft.setColor(color);
-        line.setColor(color);
         invalidateSelf();
     }
 
@@ -70,183 +100,91 @@ final class Icon extends Drawable {
         return kind;
     }
 
+    /** The like symbol's fill (0..1), blending its outline into its filled form. */
+    void setFill(float fill) {
+        fill = Math.max(0f, Math.min(1f, fill));
+        if (this.fill == fill) return;
+        this.fill = fill;
+        invalidateSelf();
+    }
+
+    private static String svg(int kind) {
+        switch (kind) {
+            case PLAY:
+                return SVG_PLAY_ARROW_FILL;
+            case PAUSE:
+                return SVG_PAUSE_FILL;
+            case PREVIOUS:
+                return SVG_SKIP_PREVIOUS_FILL;
+            case NEXT:
+                return SVG_SKIP_NEXT_FILL;
+            case NOTE:
+                return SVG_MUSIC_NOTE_FILL;
+            case CLOSE:
+                return SVG_CLOSE;
+            case LYRICS:
+                return SVG_LYRICS;
+            case LAYOUT_BACKDROP:
+                return SVG_SPACE_DASHBOARD_FILL;
+            case LAYOUT_COVER:
+                return SVG_SPACE_DASHBOARD_FILL;
+            case LIKE:
+                return SVG_THUMB_UP;
+            case LIKED:
+                return SVG_THUMB_UP_FILL;
+            case SHUFFLE:
+                return SVG_SHUFFLE;
+            case REPEAT:
+                return SVG_REPEAT;
+            default:
+                return SVG_REPEAT_ONE;
+        }
+    }
+
+    /** The symbol for [kind], read once from its SVG path (its grid moved from -960..0 to 0..960). */
+    private static Path symbol(int kind) {
+        if (kind < 0 || kind >= symbols.length) kind = NOTE;
+        if (symbols[kind] == null) {
+            Path p = SvgPath.parse(svg(kind));
+            p.offset(0f, 960f);
+            symbols[kind] = p;
+        }
+        return symbols[kind];
+    }
+
     @Override
     public void draw(Canvas canvas) {
         Rect b = getBounds();
         float s = Math.min(b.width(), b.height());
         if (s <= 0) return;
-        float x = b.centerX() - s / 2f, y = b.centerY() - s / 2f;
-        float cx = b.centerX(), cy = b.centerY();
-        float g = s / 48f;   // one unit of the 48-unit grid
-        float u = s / 24f;   // one unit of the 24-unit grid
-        if (cornerFor != s) {
-            cornerFor = s;
-            soft.setPathEffect(new CornerPathEffect(4f * g));
+        fit.setScale(s / 960f, s / 960f);
+        fit.postTranslate(b.centerX() - s / 2f + shift, b.centerY() - s / 2f);
+        if (kind == LIKE && fill > 0f && fill < 1f) {   // filling in: the outline blended into the filled form
+            if (thumbOutline == null) {
+                thumbOutline = SvgPath.read(SVG_THUMB_UP);
+                thumbFilled = SvgPath.read(SVG_THUMB_UP_FILL);
+            }
+            if (thumbOutline.blends(thumbFilled)) {
+                thumbOutline.blend(thumbFilled, fill, path);
+                path.offset(0f, 960f);
+                path.transform(fit);
+                canvas.drawPath(path, paint);
+                return;
+            }
         }
-        path.reset();
-        tri.reset();
-        strokes.reset();
-        path.setFillType(Path.FillType.WINDING);
-        boolean filledLine = false;
-        switch (kind) {
-            case PLAY:   // the triangle's centre of weight in the middle: its flat side 10 left, its tip 18.7 right
-                tri.moveTo(cx - 10f * g, cy - 17.9f * g);
-                tri.lineTo(cx + 18.7f * g, cy);
-                tri.lineTo(cx - 10f * g, cy + 17.9f * g);
-                tri.close();
-                break;
-            case PAUSE:   // two pills, as tall as the play triangle looks
-                path.addRoundRect(cx - 13f * g, cy - 15f * g, cx - 4f * g, cy + 15f * g, 3f * g, 3f * g,
-                        Path.Direction.CW);
-                path.addRoundRect(cx + 4f * g, cy - 15f * g, cx + 13f * g, cy + 15f * g, 3f * g, 3f * g,
-                        Path.Direction.CW);
-                break;
-            case PREVIOUS:   // a pill bar on the left, the triangle pointing left at it
-                path.addRoundRect(cx - 18.5f * g, cy - 16.5f * g, cx - 12.5f * g, cy + 16.5f * g, 3f * g, 3f * g,
-                        Path.Direction.CW);
-                tri.moveTo(cx + 18.5f * g, cy - 15.9f * g);
-                tri.lineTo(cx + 18.5f * g, cy + 15.9f * g);
-                tri.lineTo(cx - 6.2f * g, cy);
-                tri.close();
-                break;
-            case NEXT:   // the mirror image: the triangle pointing right at a pill bar on the right
-                path.addRoundRect(cx + 12.5f * g, cy - 16.5f * g, cx + 18.5f * g, cy + 16.5f * g, 3f * g, 3f * g,
-                        Path.Direction.CW);
-                tri.moveTo(cx - 18.5f * g, cy - 15.9f * g);
-                tri.lineTo(cx + 6.2f * g, cy);
-                tri.lineTo(cx - 18.5f * g, cy + 15.9f * g);
-                tri.close();
-                break;
-            case LIKED:
-                filledLine = true;
-                // fall through: the same thumb, filled
-            case LIKE:   // a thumb up: the cuff on the left, the thumb rising from the palm
-                strokes.moveTo(x + 2f * u, y + 13.4f * u);
-                strokes.lineTo(x + 2f * u, y + 19f * u);
-                strokes.quadTo(x + 2f * u, y + 19.75f * u, x + 2.8f * u, y + 19.8f * u);
-                strokes.cubicTo(x + 6f * u, y + 20.2f * u, x + 9.6f * u, y + 22.4f * u, x + 13.2f * u, y + 22.4f * u);
-                strokes.cubicTo(x + 15.6f * u, y + 22.4f * u, x + 17.3f * u, y + 22.3f * u, x + 18.4f * u, y + 21.6f * u);
-                strokes.quadTo(x + 19.45f * u, y + 21f * u, x + 19.7f * u, y + 19.8f * u);
-                strokes.lineTo(x + 21.4f * u, y + 12f * u);
-                strokes.quadTo(x + 21.6f * u, y + 10.1f * u, x + 19.9f * u, y + 10.1f * u);
-                strokes.lineTo(x + 13.4f * u, y + 10.1f * u);
-                strokes.lineTo(x + 13.3f * u, y + 8.6f * u);
-                strokes.lineTo(x + 13.85f * u, y + 4.6f * u);
-                strokes.cubicTo(x + 14.05f * u, y + 2.9f * u, x + 12.9f * u, y + 1.75f * u, x + 11.6f * u, y + 1.75f * u);
-                strokes.cubicTo(x + 10.6f * u, y + 1.75f * u, x + 9.9f * u, y + 2.4f * u, x + 9.65f * u, y + 3.1f * u);
-                strokes.lineTo(x + 6.2f * u, y + 11.6f * u);
-                strokes.quadTo(x + 5.9f * u, y + 12.42f * u, x + 5f * u, y + 12.42f * u);
-                strokes.lineTo(x + 3f * u, y + 12.42f * u);
-                strokes.quadTo(x + 2f * u, y + 12.42f * u, x + 2f * u, y + 13.4f * u);
-                strokes.close();
-                break;
-            case SHUFFLE: {   // two crossing curves (the one behind broken where they cross), arrowheads on the right
-                // In front: from the bottom left, up across the middle, to the top right.
-                strokes.moveTo(x + 3.6f * u, y + 17.63f * u);
-                strokes.lineTo(x + 5.6f * u, y + 17.63f * u);
-                strokes.cubicTo(x + 7.4f * u, y + 17.63f * u, x + 8.6f * u, y + 14.7f * u, x + 9.6f * u, y + 13.2f * u);
-                strokes.lineTo(x + 12.8f * u, y + 8.4f * u);
-                strokes.cubicTo(x + 13.69f * u, y + 7.07f * u, x + 14.6f * u, y + 6.37f * u, x + 16f * u, y + 6.37f * u);
-                strokes.lineTo(x + 20.4f * u, y + 6.37f * u);
-                // Behind: from the top left, broken where it passes the other, to the bottom right.
-                strokes.moveTo(x + 3.6f * u, y + 6.37f * u);
-                strokes.lineTo(x + 5.6f * u, y + 6.37f * u);
-                strokes.cubicTo(x + 7.1f * u, y + 6.37f * u, x + 7.9f * u, y + 8f * u, x + 8.4f * u, y + 9.2f * u);
-                strokes.moveTo(x + 12.55f * u, y + 15.1f * u);
-                strokes.lineTo(x + 12.8f * u, y + 15.6f * u);
-                strokes.cubicTo(x + 13.69f * u, y + 16.93f * u, x + 14.6f * u, y + 17.63f * u, x + 16f * u, y + 17.63f * u);
-                strokes.lineTo(x + 20.4f * u, y + 17.63f * u);
-                chevron(x, y, u, 20.5f, 6.37f, -3.8f);
-                chevron(x, y, u, 20.5f, 17.63f, -3.8f);
-                break;
-            }
-            case REPEAT_ONE:
-            case REPEAT: {   // a rounded loop, open at two corners, with an arrowhead at each open end
-                float r = 3.2f;
-                strokes.moveTo(x + 3.9f * u, y + 12.7f * u);
-                strokes.lineTo(x + 3.9f * u, y + (5.33f + r) * u);
-                strokes.quadTo(x + 3.9f * u, y + 5.33f * u, x + (3.9f + r) * u, y + 5.33f * u);
-                strokes.lineTo(x + 20.1f * u, y + 5.33f * u);
-                strokes.moveTo(x + 20.1f * u, y + 11.3f * u);
-                strokes.lineTo(x + 20.1f * u, y + (18.67f - r) * u);
-                strokes.quadTo(x + 20.1f * u, y + 18.67f * u, x + (20.1f - r) * u, y + 18.67f * u);
-                strokes.lineTo(x + 3.9f * u, y + 18.67f * u);
-                chevron(x, y, u, 20.1f, 5.33f, -2.9f);
-                chevron(x, y, u, 3.9f, 18.67f, 2.9f);
-                if (kind == REPEAT_ONE) {   // a small 1 in the middle of the loop
-                    strokes.moveTo(x + 10.9f * u, y + 10.4f * u);
-                    strokes.lineTo(x + 12.2f * u, y + 9.6f * u);
-                    strokes.lineTo(x + 12.2f * u, y + 14.4f * u);
-                }
-                break;
-            }
-            case LAYOUT_BACKDROP:
-            case LAYOUT_COVER: {   // the layout button: three rounded tiles (a tall one, two stacked), one glyph
-                float r = s * 0.07f;
-                path.addRoundRect(x + s * 0.18f, y + s * 0.2f, x + s * 0.44f, y + s * 0.8f, r, r, Path.Direction.CW);
-                path.addRoundRect(x + s * 0.56f, y + s * 0.2f, x + s * 0.82f, y + s * 0.44f, r, r, Path.Direction.CW);
-                path.addRoundRect(x + s * 0.56f, y + s * 0.56f, x + s * 0.82f, y + s * 0.8f, r, r, Path.Direction.CW);
-                break;
-            }
-            case LYRICS: {   // lines of text
-                float r = s * 0.05f;
-                path.addRoundRect(x + s * 0.16f, y + s * 0.22f, x + s * 0.84f, y + s * 0.32f, r, r, Path.Direction.CW);
-                path.addRoundRect(x + s * 0.16f, y + s * 0.45f, x + s * 0.84f, y + s * 0.55f, r, r, Path.Direction.CW);
-                path.addRoundRect(x + s * 0.16f, y + s * 0.68f, x + s * 0.58f, y + s * 0.78f, r, r, Path.Direction.CW);
-                break;
-            }
-            case CLOSE:   // an X: two bars turned 45 degrees
-                for (float angle : new float[]{45f, -45f}) {
-                    bar.reset();
-                    bar.addRoundRect(x + s * 0.16f, y + s * 0.455f, x + s * 0.84f, y + s * 0.545f, s * 0.045f,
-                            s * 0.045f, Path.Direction.CW);
-                    turn.setRotate(angle, b.centerX(), b.centerY());
-                    bar.transform(turn);
-                    path.addPath(bar);
-                }
-                break;
-            default:   // NOTE: a music note, for a song without a picture
-                path.addCircle(x + s * 0.36f, y + s * 0.7f, s * 0.13f, Path.Direction.CW);
-                path.addRect(x + s * 0.45f, y + s * 0.2f, x + s * 0.52f, y + s * 0.7f, Path.Direction.CW);
-                path.moveTo(x + s * 0.45f, y + s * 0.2f);
-                path.lineTo(x + s * 0.72f, y + s * 0.3f);
-                path.lineTo(x + s * 0.45f, y + s * 0.4f);
-                path.close();
-                break;
-        }
-        int saved = shift != 0f ? canvas.save() : -1;
-        if (saved >= 0) canvas.translate(shift, 0f);
-        if (!path.isEmpty()) canvas.drawPath(path, paint);
-        if (!tri.isEmpty()) canvas.drawPath(tri, soft);
-        if (!strokes.isEmpty()) {
-            line.setStrokeWidth(2f * u);
-            line.setStyle(filledLine ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
-            canvas.drawPath(strokes, line);
-        }
-        if (saved >= 0) canvas.restoreToCount(saved);
-    }
-
-    /** An arrowhead (two arms at 45 degrees) with its tip at (tx, ty), its arms reaching [arm] across (- = left). */
-    private void chevron(float x, float y, float u, float tx, float ty, float arm) {
-        float a = Math.abs(arm);
-        strokes.moveTo(x + (tx + arm) * u, y + (ty - a) * u);
-        strokes.lineTo(x + tx * u, y + ty * u);
-        strokes.lineTo(x + (tx + arm) * u, y + (ty + a) * u);
+        symbol(kind == LIKE && fill >= 1f ? LIKED : kind).transform(fit, path);
+        canvas.drawPath(path, paint);
     }
 
     @Override
     public void setAlpha(int alpha) {
         paint.setAlpha(alpha);
-        soft.setAlpha(alpha);
-        line.setAlpha(alpha);
         invalidateSelf();
     }
 
     @Override
     public void setColorFilter(ColorFilter colorFilter) {
         paint.setColorFilter(colorFilter);
-        soft.setColorFilter(colorFilter);
-        line.setColorFilter(colorFilter);
         invalidateSelf();
     }
 

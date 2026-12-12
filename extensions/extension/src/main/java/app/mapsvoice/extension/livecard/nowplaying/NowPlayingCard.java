@@ -82,10 +82,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      * Google's own media card in Maps (2026); the title, lyrics and icon row keep {@link #PAD_DP}.
      */
     private static final int SIDE_DP = 14;
-    /** The play button's width: the first column of both button rows (see {@link Columns}). */
-    private static final int PLAY_W_DP = 136;
-    /** Like, shuffle and repeat: their touch areas (the icon is drawn 43 dp wide in it, as big as Google's). */
-    private static final int ACTION_DP = 64;
+    /** The play button's least width; it is about a third of the card wide (see {@link Columns}). */
+    private static final int PLAY_MIN_DP = 96;
+    /** Like, shuffle and repeat: their touch areas, and the icon's box in them (it shows about 25 dp, like Google's). */
+    private static final int ACTION_DP = 64, ACTION_ICON_DP = 30;
+    /** Previous / next: the space around the icon in its touch area. */
+    private static final int SKIP_PAD_DP = 12;
 
     private final Player player;
     private final boolean lyricsOn;
@@ -116,7 +118,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      * colour), as Google's own media card does. Layer 0 of the scrim view's background, under the scrim.
      */
     private final LayerDrawable scrimLayers;
-    private BitmapDrawable glow;
+    private FrostedDrawable glow;
 
     // The large card's layouts (swipe it sideways, or Settings → Album art): the album art behind the whole card, or a
     // square cover at its top with the music app's icon on its corner, the lyrics under it and the title under them.
@@ -379,7 +381,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         top.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
         if (lyricsOn) {
             lyricsButton = iconButton(context, new Icon(Icon.LYRICS, TEXT), "Lyrics on or off");
-            lyricsButton.setPadding(dp(14), dp(14), dp(14), dp(14));
+            lyricsButton.setPadding(dp(12), dp(12), dp(12), dp(12));   // a 24 dp symbol
             lyricsButton.setOnClickListener(v -> toggleLyrics());
             LinearLayout.LayoutParams lyricsButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
             lyricsButtonParams.topMargin = -dp(CLOSE_INSET_DP);
@@ -390,7 +392,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // The layout button: shows the layout now; a tap goes to the next one (not on/off: one of several).
         layoutIcon = new Icon(coverLayout ? Icon.LAYOUT_COVER : Icon.LAYOUT_BACKDROP, TEXT);
         layoutButton = iconButton(context, layoutIcon, "Change layout");
-        layoutButton.setPadding(dp(13), dp(13), dp(13), dp(13));
+        layoutButton.setPadding(dp(12), dp(12), dp(12), dp(12));
         layoutButton.setOnClickListener(v -> nextLayout());
         LinearLayout.LayoutParams layoutButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
         layoutButtonParams.topMargin = -dp(CLOSE_INSET_DP);
@@ -459,7 +461,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         LinearLayout.LayoutParams lyricsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(90));   // set by lyricsBox()
         lyricsParams.topMargin = dp(8);
-        lyricsParams.bottomMargin = dp(12);
+        lyricsParams.bottomMargin = dp(24);   // clear of the title
         handle.addView(lyricsScroll, lyricsParams);
         lyricsScroll.setVisibility(GONE);
         // Turned back on (or resized), the lyrics open at the line being sung: hidden, they could not follow it, and
@@ -501,7 +503,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         handle.addView(artist);
 
         // Like, shuffle and repeat, on the same columns as play, previous and next under them.
-        Columns actions = new Columns(context, dp(PLAY_W_DP));
+        Columns actions = columns(context);
         like = actionButton(context, Icon.LIKE, "Like", this::toggleLike);
         shuffle = actionButton(context, Icon.SHUFFLE, "Shuffle", this::toggleShuffle);
         repeat = actionButton(context, Icon.REPEAT, "Repeat", this::nextRepeat);
@@ -510,13 +512,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         actions.addColumn(repeat, dp(ACTION_DP), dp(ACTION_DP));
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(ACTION_DP));
-        actionsParams.topMargin = dp(4);
+        // Room above, as Google's card has, and the icons in the middle between the artist and the progress line:
+        // the progress line's own box has 14 dp above its wave, so it is 14 dp closer.
+        actionsParams.topMargin = dp(24);
         bigLayout.addView(actions, actionsParams);
 
         progress = new WavyProgress(context);
         LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(36));
-        progressParams.topMargin = dp(4);
+        progressParams.topMargin = dp(10);
         bigLayout.addView(progress, progressParams);
 
         LinearLayout times = new LinearLayout(context);
@@ -537,17 +541,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
         // Play/pause (a big morphing pill), previous, next: on Google's columns (play at the left edge, previous in the
         // middle, next as far from the right edge as play's centre is from the left).
-        Columns controls = new Columns(context, dp(PLAY_W_DP));
+        Columns controls = columns(context);
         LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(72));
         controlsParams.topMargin = dp(10);
         bigLayout.addView(controls, controlsParams);
         play = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
-        // The triangle a third of the button's height, as on Google's card.
-        int playPad = dp(19.5f);
+        // The symbol's triangle about a third of the button's height, as on Google's card.
+        int playPad = dp(14);
         play.setPadding(playPad, playPad, playPad, playPad);
         play.setOnClickListener(v -> player.playPause());
-        controls.addColumn(play, dp(PLAY_W_DP), dp(72));
+        controls.addColumn(play, Columns.ANCHOR, dp(72));
         previousIcon = new Icon(Icon.PREVIOUS, TEXT);
         previous = skipButton(context, previousIcon, "Previous", -1, () -> player.previous());
         controls.addColumn(previous, dp(SKIP_DP), dp(SKIP_DP));
@@ -587,16 +591,16 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         notTaps.add(smallClose);
         smallTop.addView(smallClose, smallCloseParams);
 
-        Columns smallControls = new Columns(context, dp(120));
+        Columns smallControls = columns(context);
         LinearLayout.LayoutParams smallControlsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(64));
         smallControlsParams.topMargin = dp(6);
         smallLayout.addView(smallControls, smallControlsParams);
         smallPlay = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
-        int smallPlayPad = dp(17.25f);
+        int smallPlayPad = dp(12.5f);
         smallPlay.setPadding(smallPlayPad, smallPlayPad, smallPlayPad, smallPlayPad);
         smallPlay.setOnClickListener(v -> player.playPause());
-        smallControls.addColumn(smallPlay, dp(120), dp(64));
+        smallControls.addColumn(smallPlay, Columns.ANCHOR, dp(64));
         smallPrevious = skipButton(context, new Icon(Icon.PREVIOUS, TEXT), "Previous", -1, () -> player.previous());
         smallControls.addColumn(smallPrevious, dp(SKIP_DP), dp(SKIP_DP));
         smallNext = skipButton(context, new Icon(Icon.NEXT, TEXT), "Next", 1, () -> player.next());
@@ -686,16 +690,18 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsTitle = songTitle;
         lyricsArtist = songArtist;
         mediaId = m.getString(MediaMetadata.METADATA_KEY_MEDIA_ID);
-        title.setText(songTitle);
-        smallTitle.setText(songTitle);
-        artist.setText(hasArtist ? songArtist : "");
-        smallArtist.setText(hasArtist ? songArtist : "");
-        artist.setVisibility(hasArtist ? VISIBLE : GONE);
-        smallArtist.setVisibility(hasArtist ? VISIBLE : GONE);
+        // Only what changed: setting the same text again restarted the scrolling title and laid the card out again
+        // (the lyrics too), every time the app resent its state, as it does on every tap of a button.
+        text(title, songTitle);
+        text(smallTitle, songTitle);
+        text(artist, hasArtist ? songArtist : "");
+        text(smallArtist, hasArtist ? songArtist : "");
+        visible(artist, hasArtist ? VISIBLE : GONE);
+        visible(smallArtist, hasArtist ? VISIBLE : GONE);
 
         duration = Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
         progress.setEnabled(duration > 0 && Player.can(s, PlaybackState.ACTION_SEEK_TO));
-        total.setText(duration > 0 ? time(duration) : "");
+        text(total, duration > 0 ? time(duration) : "");
 
         boolean playing = Player.isPlaying(s);
         play.setPlaying(playing);
@@ -714,12 +720,21 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (playing) main.postDelayed(tick, TICK_MS);
     }
 
+    /** Sets [t] only if it differs (setting the same text again lays the card out again). */
+    private static void text(TextView v, CharSequence t) {
+        if (!TextUtils.equals(v.getText(), t)) v.setText(t);
+    }
+
+    private static void visible(View v, int visibility) {
+        if (v.getVisibility() != visibility) v.setVisibility(visibility);
+    }
+
     private void updateTime() {
         if (metadata == null) return;
         long pos = Player.position(state);
         if (duration > 0) pos = Math.min(pos, duration);
         progress.set(pos, duration, Player.isPlaying(state));
-        if (!progress.isDragging()) elapsed.setText(time(pos));
+        if (!progress.isDragging()) text(elapsed, time(pos));
     }
 
     private void showAppIcon() {
@@ -754,9 +769,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The song [liked] is for (a new song starts not liked, unless its app says otherwise). */
     private String likedFor;
 
+    /** A row of three on the button columns (see {@link Columns}). */
+    private Columns columns(Context context) {
+        return new Columns(context, dp(SIDE_DP), dp(PLAY_MIN_DP));
+    }
+
     private ActionButton actionButton(Context context, int kind, String description, Runnable action) {
-        ActionButton b = new ActionButton(context, new Icon(kind, TEXT), TEXT, description);
-        int p = Math.round((dp(ACTION_DP) - dp(43)) / 2f);
+        ActionButton b = new ActionButton(context, new Icon(kind, TEXT), TEXT, kind != Icon.LIKE, description);
+        int p = Math.round((dp(ACTION_DP) - dp(ACTION_ICON_DP)) / 2f);
         b.setPadding(p, p, p, p);
         b.setOnClickListener(v -> {
             b.popIcon();
@@ -804,7 +824,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     private void applyActionLooks(boolean animate) {
-        like.setKind(liked ? Icon.LIKED : Icon.LIKE);
         like.setOn(liked, animate);
         like.setContentDescription(liked ? "Liked. Tap to unlike" : "Like");
         shuffle.setOn(shuffleOn, animate);
@@ -899,54 +918,61 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     // Picture and colours.
 
+    /**
+     * The song's picture. Known by what it shows, not by which bitmap carries it: music apps resend their song (a new
+     * copy of the same picture) whenever their state changes, as on every tap of like, shuffle or play, and taking that
+     * for a new picture redid its colours and blur and faded it in again, which made the card stutter. Its colours and
+     * frosted blur are worked out away from the main thread.
+     */
     private void showArt(MediaMetadata m) {
         final Bitmap bitmap = Art.bitmapOf(m);
         final String uri = Art.uriOf(m);
-        String key = bitmap != null ? "bitmap:" + System.identityHashCode(bitmap) : uri;
+        String key = bitmap != null ? "bitmap:" + contentKey(bitmap) : uri;
         if (key != null && key.equals(artKey)) return;
         artKey = key;
-        if (bitmap != null) {
-            setArt(bitmap);
-            return;
-        }
-        Bitmap cached = Art.cached(uri);
-        if (cached != null) {
-            setArt(cached);
-            return;
-        }
-        if (uri == null) {
-            setArt(null);
+        if (bitmap == null && uri == null) {
+            setArt(null, ArtColors.of(null), null);
             return;
         }
         final Context app = getContext().getApplicationContext();
         NowPlaying.background(() -> {
-            Bitmap loaded = Art.load(app, uri);
-            ArtColors c = ArtColors.of(loaded);
+            Bitmap shown = bitmap;
+            if (shown == null) shown = Art.cached(uri);
+            if (shown == null) shown = Art.load(app, uri);
+            final Bitmap art = shown;
+            ArtColors c = ArtColors.of(art);
+            FrostedDrawable frost = FrostedDrawable.of(art);
             main.post(() -> {
-                if (uri.equals(artKey)) setArt(loaded, c);
+                if (key == null ? artKey == null : key.equals(artKey)) setArt(art, c, frost);
             });
         });
     }
 
-    private void setArt(Bitmap bitmap) {
-        setArt(bitmap, ArtColors.of(bitmap));
+    /** What a picture shows, in short: its size and 64 of its pixels (the same picture resent gives the same key). */
+    private static String contentKey(Bitmap b) {
+        try {
+            if (b.getConfig() == Bitmap.Config.HARDWARE) return "id" + System.identityHashCode(b);
+            int w = b.getWidth(), h = b.getHeight();
+            long hash = 17;
+            for (int y = 0; y < 8; y++) {
+                for (int x = 0; x < 8; x++) {
+                    hash = hash * 31 + b.getPixel((2 * x + 1) * w / 16, (2 * y + 1) * h / 16);
+                }
+            }
+            return w + "x" + h + ":" + Long.toHexString(hash);
+        } catch (Throwable t) {
+            return "id" + System.identityHashCode(b);
+        }
     }
 
-    private void setArt(Bitmap bitmap, ArtColors c) {
+    private void setArt(Bitmap bitmap, ArtColors c, FrostedDrawable frost) {
         // No picture: no drawable at all (an empty bitmap drawable only made Android warn).
         art.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
         cover.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
         coverGhost.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
-        Bitmap wash = glowOf(bitmap);
-        if (wash == null) {
-            glow = null;
-            scrimLayers.setDrawable(0, new ColorDrawable(Color.TRANSPARENT));
-        } else {
-            glow = new BitmapDrawable(getResources(), wash);
-            glow.setFilterBitmap(true);
-            scrimLayers.setDrawable(0, glow);
-            paintGlow();
-        }
+        glow = frost;
+        scrimLayers.setDrawable(0, glow != null ? glow : new ColorDrawable(Color.TRANSPARENT));
+        paintGlow();
         if (bitmap != null) {
             artAlpha.snapTo(0f);
             artAlpha.animateTo(1f);
@@ -988,20 +1014,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         progress.setColors(accent, track);
         play.setColors(accent, onAccent);
         smallPlay.setColors(accent, onAccent);
-        like.setColors(TEXT, accent, onAccent);
-        shuffle.setColors(TEXT, accent, onAccent);
-        repeat.setColors(TEXT, accent, onAccent);
     }
 
     /**
-     * The scrim: lighter at the top where the picture shows. With the cover, over the picture's colours blurred to a
-     * soft wash (lightest at the top, as on Google's own card), still dark enough at the bottom for white text.
+     * The scrim: lighter at the top where the picture shows. With the cover, a light veil over the frosted picture
+     * ({@link FrostedDrawable}): clear at the top, a little deeper at the bottom where the buttons are.
      */
     private void paintScrim() {
         float c = clamp(layoutV);
-        scrim.setColors(new int[]{withAlpha(scrimColorNow, Math.round(lerp(0x59, 0x8C, c))),
-                withAlpha(scrimColorNow, Math.round(lerp(0xB3, 0xC8, c))),
-                withAlpha(scrimColorNow, Math.round(lerp(0xF0, 0xEB, c)))});
+        scrim.setColors(new int[]{withAlpha(scrimColorNow, Math.round(lerp(0x59, 0x00, c))),
+                withAlpha(scrimColorNow, Math.round(lerp(0xB3, 0x33, c))),
+                withAlpha(scrimColorNow, Math.round(lerp(0xF0, 0x80, c)))});
         scrimBackground = scrimColorNow;
         paintGlow();
         applyBackground();
@@ -1010,53 +1033,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The blurred picture behind the cover's scrim: shown with the cover, fading in with the picture. */
     private void paintGlow() {
         if (glow != null) glow.setAlpha(Math.round(255 * clamp(layoutV) * clamp(artAlpha.value())));
-    }
-
-    /**
-     * [bitmap] blurred to a soft wash of its colours: shrunk to 24 x 24 and blurred three times over (a box blur,
-     * which with three passes is close to a Gaussian one), drawn stretched with filtering. Null if it can't be read.
-     */
-    private static Bitmap glowOf(Bitmap bitmap) {
-        if (bitmap == null) return null;
-        try {
-            Bitmap src = bitmap.getConfig() == Bitmap.Config.HARDWARE ? bitmap.copy(Bitmap.Config.ARGB_8888, false)
-                    : bitmap;
-            int n = 24;
-            Bitmap small = Bitmap.createScaledBitmap(src, n, n, true);
-            if (small.getConfig() == Bitmap.Config.HARDWARE) small = small.copy(Bitmap.Config.ARGB_8888, false);
-            int[] px = new int[n * n];
-            small.getPixels(px, 0, n, 0, 0, n, n);
-            int[] tmp = new int[n * n];
-            for (int pass = 0; pass < 3; pass++) {
-                boxBlur(px, tmp, n, true);
-                boxBlur(tmp, px, n, false);
-            }
-            return Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888);
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    /** One pass of a 7-wide box blur across ([across]) or down an [n] x [n] picture, the edges held. */
-    private static void boxBlur(int[] in, int[] out, int n, boolean across) {
-        int r = 3;
-        for (int line = 0; line < n; line++) {
-            for (int i = 0; i < n; i++) {
-                int a = 0, red = 0, green = 0, blue = 0;
-                for (int k = -r; k <= r; k++) {
-                    int j = Math.max(0, Math.min(n - 1, i + k));
-                    int c = across ? in[line * n + j] : in[j * n + line];
-                    a += c >>> 24;
-                    red += (c >> 16) & 0xFF;
-                    green += (c >> 8) & 0xFF;
-                    blue += c & 0xFF;
-                }
-                int d = 2 * r + 1;
-                int c = ((a / d) << 24) | ((red / d) << 16) | ((green / d) << 8) | (blue / d);
-                if (across) out[line * n + i] = c;
-                else out[i * n + line] = c;
-            }
-        }
     }
 
     /** How much of the picture behind the card shows: none with the cover. */
@@ -1902,7 +1878,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     // was on, with space between it and the edge. Its touch area is much wider and taller than the bar.
 
     /** The bar: {@link #BAR_W} x {@link #BAR_H} dp, {@link #BAR_EDGE} dp from the screen's edge. Touch area in dp. */
-    private static final int BAR_W = 6, BAR_H = 72, BAR_EDGE = 20, BAR_TOUCH_W = 72, BAR_TOUCH_H = 160;
+    private static final int BAR_W = 6, BAR_H = 72, BAR_TOUCH_W = 72, BAR_TOUCH_H = 160;
+    /** The closed bar's space from the screen's edge: the same as the open bar's from the card. */
+    private static final int BAR_EDGE = PullBar.GAP_DP;
     /** The card (and so its bar) is at the right edge of Maps' screen. */
     private boolean edgeRight = true;
 
@@ -2060,8 +2038,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // Lyrics (with a little fade above and below, and their margins) and, in the cover layout, the cover: the room
         // the roomier layout needs, so the card is as tall in every layout (changing layout never changes its height).
         int line = lyricsLine(lyricsSize());
-        int backdrop = lyricsOn ? 3 * line + dp(20) : 0;
-        int cover = (lyricsOn ? 2 * line + dp(20) : 0) + dp(COVER_MIN_DP);
+        int backdrop = lyricsOn ? 3 * line + dp(32) : 0;
+        int cover = (lyricsOn ? 2 * line + dp(32) : 0) + dp(COVER_MIN_DP);
         minBigH = h + Math.max(backdrop, cover);
         return minBigH;
     }
@@ -3086,7 +3064,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private ImageView closeButton(Context context) {
         ImageView b = iconButton(context, new Icon(Icon.CLOSE, TEXT), "Close the music card");
-        b.setPadding(dp(14), dp(14), dp(14), dp(14));
+        b.setPadding(dp(12), dp(12), dp(12), dp(12));
         b.setOnClickListener(v -> setClosed(true));
         return b;
     }
@@ -3098,7 +3076,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private ImageView skipButton(Context context, Icon icon, String description, int direction, Runnable action) {
         ImageView b = new ImageView(context);
         b.setImageDrawable(icon);
-        int p = dp(18);
+        int p = dp(SKIP_PAD_DP);
         b.setPadding(p, p, p, p);
         b.setContentDescription(description);
         b.setClickable(true);
