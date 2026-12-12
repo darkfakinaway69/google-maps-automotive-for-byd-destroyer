@@ -377,7 +377,7 @@ public final class NowPlayingSettings {
         }
 
         static boolean[] enabled(SharedPreferences preferences) {
-            String saved = preferences.getString(KEY, "large");   // small is off until chosen
+            String saved = preferences.getString(KEY, "small,large");   // both on until chosen (1.16.27)
             boolean[] on = new boolean[NAMES.length];
             boolean any = false;
             for (String part : saved.split(",")) {

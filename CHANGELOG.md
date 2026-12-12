@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.27
+
+- **Live card: Now playing**: the small card is on by default (with the large one), so a tap on the card switches
+  between them. Styles chosen before keep their setting.
+
 ## 1.16.26
 
 - **Live card: Now playing**, the small card:
