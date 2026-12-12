@@ -63,6 +63,7 @@ public final class NowPlayingSettings {
         final SharedPreferences preferences = prefs(host);
         String[] items = {
                 "Card size: " + sizesText(preferences).toLowerCase(),
+                "Tap to change size: " + (TapResize.on(preferences) ? "on" : "off"),
                 "Lyrics: " + Lyrics.label(Lyrics.source(preferences)).toLowerCase(),
                 "Album art: " + ArtLayout.label(ArtLayout.get(preferences)).toLowerCase(),
                 "Move the map aside: " + (MapCentre.enabled(preferences) ? "on" : "off"),
@@ -71,8 +72,9 @@ public final class NowPlayingSettings {
                 .setTitle(TITLE)
                 .setItems(items, (d, which) -> {
                     if (which == 0) showSizes(host);
-                    else if (which == 1) showLyrics(host);
-                    else if (which == 2) showArtLayout(host);
+                    else if (which == 1) showTapResize(host);
+                    else if (which == 2) showLyrics(host);
+                    else if (which == 3) showArtLayout(host);
                     else showMapCentre(host);
                 })
                 .setNegativeButton("Close", null)
@@ -94,6 +96,35 @@ public final class NowPlayingSettings {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    /** Tap to change size: a tap on the card switches small / large (the default), or does nothing. */
+    private static void showTapResize(Activity host) {
+        final SharedPreferences preferences = prefs(host);
+        String[] labels = {
+                "On: a tap on the card switches between the sizes",
+                "Off: the card keeps its size",
+        };
+        new AlertDialog.Builder(host, THEME)
+                .setTitle("Tap to change size")
+                .setSingleChoiceItems(labels, TapResize.on(preferences) ? 0 : 1, (d, which) -> {
+                    preferences.edit().putBoolean(TapResize.KEY, which == 0).apply();
+                    d.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    /** Whether a tap on the card changes its size (kept in the card's preferences). */
+    static final class TapResize {
+        static final String KEY = "tap_resize";
+
+        private TapResize() {
+        }
+
+        static boolean on(SharedPreferences preferences) {
+            return preferences.getBoolean(KEY, true);
+        }
     }
 
     /** Album art: behind the whole card (the default), or as a cover at the top. */
@@ -229,7 +260,7 @@ public final class NowPlayingSettings {
         }
 
         static boolean[] enabled(SharedPreferences preferences) {
-            String saved = preferences.getString(KEY, "small,large");
+            String saved = preferences.getString(KEY, "large");   // small is off until chosen
             boolean[] on = new boolean[NAMES.length];
             boolean any = false;
             for (String part : saved.split(",")) {
@@ -239,7 +270,7 @@ public final class NowPlayingSettings {
                     any = true;
                 }
             }
-            if (!any) on = new boolean[]{true, true};
+            if (!any) on = new boolean[]{false, true};
             return on;
         }
 

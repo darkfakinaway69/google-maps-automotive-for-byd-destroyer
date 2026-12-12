@@ -55,10 +55,6 @@ public final class NowPlaying extends ContentProvider {
         return true;
     }
 
-    /** "Card position" option: top-right, top-left, bottom-right or bottom-left (where the card starts). */
-    static String position() {
-        return "top-right";
-    }
 
     /** "Music apps" option: package names separated by commas, or "" for YouTube Music. */
     static String musicAppsOption() {

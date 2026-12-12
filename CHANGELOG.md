@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.16.2
+
+- **Live card: Now playing**: the card and its closed bar are always in the middle of the screen's height (the "Start
+  at" patch option is gone).
+- **Live card: Now playing**: the closed bar is easier to open: further from the edge, a bigger touch area, a shorter
+  pull, and Android's back gesture no longer starts over it. The bar beside the open card is closer to it.
+- **Live card: Now playing**: lyrics show three lines (two with the cover), the line being sung in bold at the top and
+  the next ones under it. Song titles are bold.
+- **Live card: Now playing**: the Cover layout has the cover in the middle, the app's icon at the top left (where the
+  other layout has it) and more room between the cover and the title.
+- **Live card: Now playing**: lyrics on/off and layout changes animate with Material 3 Expressive springs: the cover
+  resizes and the title and lyrics spring to their places instead of jumping.
+- **Live card: Now playing**: the small size is off by default (Settings → Card size), and a new Settings → Tap to
+  change size can turn the tap off.
+
 ## 1.16.1
 
 - **Live card: Now playing**: new "Album art" layout **Cover**: a square cover at the top with the music app's icon on

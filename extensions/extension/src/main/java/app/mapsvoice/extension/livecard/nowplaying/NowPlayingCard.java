@@ -99,7 +99,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The cover's space (it lays the square cover out at its top left), the square, the picture and its badge. */
     private final CoverBox coverBox;
     private final FrameLayout coverSquare;
-    private final ImageView cover, coverBadge;
+    private final ImageView cover;
     private final View handleView;
     /** The cover layout is chosen. */
     private boolean coverLayout;
@@ -213,7 +213,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     /** Where the card is, 0..1 across the room left beside it (-1 = not placed yet: the option's corner). */
-    private float fx, fy;
+    /** Where the card is across its side's room (0 to 1). Up and down it is always in the middle of its room. */
+    private float fx;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -242,7 +243,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         layoutV = coverLayout ? 1f : 0f;
         closed = preferences.getBoolean("closed", false);
         fx = preferences.getFloat("x", -1);
-        fy = preferences.getFloat("y", -1);
         // Always on the side away from Maps' controls (1.16.0): the "near" side of older versions isn't used.
         nearSide = false;
 
@@ -324,7 +324,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         top.addView(close, closeParams);
         handleView = handle;
 
-        // The cover layout's square cover (rounded, Material 3's large shape), with the app's icon on its corner.
+        // The cover layout's square cover (rounded, Material 3's large shape), in the middle; the app's icon stays at the
+        // top left, where the other layout has it.
         coverBox = new CoverBox(context);
         coverSquare = new FrameLayout(context);
         coverSquare.setClipToOutline(true);
@@ -340,36 +341,38 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         cover.setBackgroundColor(0x33FFFFFF);
         coverSquare.addView(cover, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        coverBadge = new ImageView(context);
-        coverBadge.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LayoutParams badgeParams = new LayoutParams(dp(28), dp(28), Gravity.BOTTOM | Gravity.RIGHT);
-        badgeParams.rightMargin = badgeParams.bottomMargin = dp(8);
-        coverSquare.addView(coverBadge, badgeParams);
         coverBox.addView(coverSquare);
         LinearLayout.LayoutParams coverParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                0, 1.25f);
+                0, 1f);
         coverParams.topMargin = dp(4);
+        coverParams.bottomMargin = dp(COVER_GAP_DP);   // room between the cover and the lyrics or title
         handle.addView(coverBox, coverParams);
         coverBox.setVisibility(coverLayout ? VISIBLE : GONE);
-        appIcon.setVisibility(coverLayout ? INVISIBLE : VISIBLE);   // on the cover's corner instead
         // The room between the icon and the title: the lyrics, or the picture when there are none.
         lyricsSpace = new View(context);
         handle.addView(lyricsSpace, new LinearLayout.LayoutParams(1, 0, 1f));
-        lyricsScroll = new ScrollView(context);
+        lyricsScroll = new ScrollView(context) {
+            @Override
+            protected float getTopFadingEdgeStrength() {
+                return 0f;   // the line being sung is at the top: only the lines to come fade
+            }
+        };
         lyricsScroll.setVerticalScrollBarEnabled(false);
         lyricsScroll.setOverScrollMode(OVER_SCROLL_NEVER);
         lyricsScroll.setVerticalFadingEdgeEnabled(true);
-        lyricsScroll.setFadingEdgeLength(dp(36));
+        lyricsScroll.setFadingEdgeLength(dp(FADE_DP));
         lyricsList = new LinearLayout(context);
         lyricsList.setOrientation(LinearLayout.VERTICAL);
         lyricsScroll.addView(lyricsList, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT,
                 ScrollView.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams lyricsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(90));   // set by lyricsBox()
         lyricsParams.topMargin = dp(8);
         lyricsParams.bottomMargin = dp(12);
         handle.addView(lyricsScroll, lyricsParams);
         lyricsScroll.setVisibility(GONE);
+        lyricsBox();
+        applySpace();
         lyricsScroll.setOnTouchListener((v, e) -> {
             int action = e.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
@@ -386,13 +389,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         });
         lyricsScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (b - t != ob - ot) {
-                scaleLyrics(b - t);
                 padLyrics();
                 if (litLine >= 0) lyricsScroll.post(() -> follow(false));
             }
         });
 
         title = scrolling(context, 24, TEXT, true);
+        boldText(title);
         artist = scrolling(context, 16, TEXT_DIM, false);
         handle.addView(title);
         handle.addView(artist);
@@ -461,6 +464,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallTextsParams.rightMargin = dp(4);
         smallTop.addView(smallTexts, smallTextsParams);
         smallTitle = scrolling(context, 20, TEXT, true);
+        boldText(smallTitle);
         smallArtist = scrolling(context, 15, TEXT_DIM, false);
         smallTexts.addView(smallTitle);
         smallTexts.addView(smallArtist);
@@ -616,12 +620,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         try {
             Drawable icon = getContext().getPackageManager().getApplicationIcon(pkg);
             appIcon.setImageDrawable(icon);
-            appIcon.setVisibility(coverLayout ? INVISIBLE : VISIBLE);
-            coverBadge.setImageDrawable(getContext().getPackageManager().getApplicationIcon(pkg));
-            coverBadge.setVisibility(VISIBLE);
+            appIcon.setVisibility(VISIBLE);
         } catch (Throwable t) {
             appIcon.setVisibility(INVISIBLE);
-            coverBadge.setVisibility(GONE);
         }
     }
 
@@ -725,7 +726,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Live cards there are (Now playing only, so far): the vertical indicator shows from two. */
     private static final int LIVE_CARDS = 1;
-    private static final int COVER_CORNER_DP = 16, COVER_MIN_DP = 112;
+    private static final int COVER_CORNER_DP = 16, COVER_MIN_DP = 112, COVER_GAP_DP = 16;
 
     /** Changes the layout; [byHand]: swiped on the card (kept, and the indicator shows). */
     private void setCoverLayout(boolean on, boolean byHand) {
@@ -737,20 +738,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
         layoutDots.set(NowPlayingSettings.ArtLayout.LAYOUTS.length, on ? 1 : 0, !closed && !shownCompact);
         minBigW = -1;   // the large card's least height changes
-        // The title and the rest slide to their new places while the cover grows in or shrinks away.
-        android.animation.LayoutTransition slide = new android.animation.LayoutTransition();
-        slide.disableTransitionType(android.animation.LayoutTransition.APPEARING);
-        slide.disableTransitionType(android.animation.LayoutTransition.DISAPPEARING);
-        slide.setDuration(450);
-        slide.setInterpolator(android.animation.LayoutTransition.CHANGE_APPEARING, EMPHASIZED);
-        slide.setInterpolator(android.animation.LayoutTransition.CHANGE_DISAPPEARING, EMPHASIZED);
-        ((ViewGroup) handleView).setLayoutTransition(slide);
-        main.removeCallbacks(endSlide);
-        main.postDelayed(endSlide, 700);
+        // On: the room for the cover opens (the title and lyrics spring down) and the cover grows in. Off: the cover
+        // shrinks away first, then the room closes the same way (layoutFrame).
         if (on) {
-            coverBox.setVisibility(VISIBLE);
-            appIcon.setVisibility(INVISIBLE);
-            if (lyricsSpace.getVisibility() == VISIBLE) lyricsSpace.setVisibility(GONE);
+            flip(() -> {
+                coverBox.setVisibility(VISIBLE);
+                applySpace();
+                lyricsBox();
+            });
         }
         layoutSpring.animateTo(on ? 1f : 0f);
         View parent = (View) getParent();
@@ -759,30 +754,20 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
     }
 
-    /** Material 3's emphasized easing, for the layout's slide. */
-    private static final android.view.animation.Interpolator EMPHASIZED =
-            new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f);
-
-    private final Runnable endSlide = this::endSlide;
-
-    private void endSlide() {
-        ((ViewGroup) handleView).setLayoutTransition(null);
-    }
-
     /** One frame of the layout change: the cover grows in (a little past its size, then back), the picture fades. */
     private void layoutFrame(float v) {
         layoutV = v;
         float shown = clamp(v);
         coverSquare.setAlpha(shown);
-        float scale = 0.8f + 0.2f * v;
-        coverSquare.setScaleX(scale);
-        coverSquare.setScaleY(scale);
+        applyCoverTransform();
         if (!morphing) art.setAlpha(artShown());
         paintScrim();
-        if (!coverLayout && !layoutSpring.running() && v <= 0.001f) {
-            coverBox.setVisibility(GONE);   // the rest slides up into its room
-            appIcon.setVisibility(iconPackage != null ? VISIBLE : INVISIBLE);
-            if (lyricsScroll.getVisibility() != VISIBLE) lyricsSpace.setVisibility(VISIBLE);
+        if (!coverLayout && !layoutSpring.running() && v <= 0.001f && coverBox.getVisibility() == VISIBLE) {
+            flip(() -> {   // the rest springs up into its room
+                coverBox.setVisibility(GONE);
+                applySpace();
+                lyricsBox();
+            });
         }
     }
 
@@ -817,7 +802,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         cardDots.set(LIVE_CARDS, 0, flash);
     }
 
-    /** Lays out its one child as a square at its top left: as big as its width and height allow. */
+    /** Lays out its one child as a square in its middle at the top: as big as its width and height allow. */
     private static final class CoverBox extends FrameLayout {
         CoverBox(Context context) {
             super(context);
@@ -839,7 +824,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             for (int i = 0; i < getChildCount(); i++) {
                 View c = getChildAt(i);
-                c.layout(0, 0, c.getMeasuredWidth(), c.getMeasuredHeight());
+                int left = Math.max(0, (r - l - c.getMeasuredWidth()) / 2);
+                c.layout(left, 0, left + c.getMeasuredWidth(), c.getMeasuredHeight());
             }
         }
     }
@@ -926,9 +912,164 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsButton.setContentDescription(lyricsHidden ? "Show lyrics" : "Hide lyrics");
     }
 
+    /**
+     * Lyrics on or off (Material 3 Expressive): on, the room opens (the cover shrinks to make it, everything else springs
+     * to its place) and the lyrics rise and fade in; off, they fade out quickly, then the room closes the same way.
+     */
     private void setLyricsShown(boolean shown) {
-        lyricsScroll.setVisibility(shown ? VISIBLE : GONE);
-        lyricsSpace.setVisibility(shown || coverBox.getVisibility() == VISIBLE ? GONE : VISIBLE);
+        boolean visible = lyricsScroll.getVisibility() == VISIBLE;
+        boolean showing = visible && !hidingLyrics;
+        if (shown == showing) return;
+        if (!animatable()) {
+            hidingLyrics = false;
+            lyricsReveal.snapTo(shown ? 1f : 0f);
+            lyricsScroll.setVisibility(shown ? VISIBLE : GONE);
+            applySpace();
+            return;
+        }
+        if (shown) {
+            hidingLyrics = false;
+            if (!visible) {
+                lyricsReveal.snapTo(0f);
+                flip(() -> {
+                    lyricsScroll.setVisibility(VISIBLE);
+                    applySpace();
+                });
+            }
+            lyricsReveal.animateTo(1f, Spring.SPATIAL_DEFAULT);
+        } else {
+            hidingLyrics = true;
+            lyricsReveal.animateTo(0f, Spring.EFFECTS_FAST);
+        }
+    }
+
+    /** The room above the title: free space in the first layout (the picture shows there), none with the cover. */
+    private void applySpace() {
+        int space = coverBox.getVisibility() == VISIBLE ? GONE : VISIBLE;
+        if (lyricsSpace.getVisibility() != space) lyricsSpace.setVisibility(space);
+    }
+
+    private boolean hidingLyrics;
+    private float revealV = 1f, lyricsFlipY;
+    private final Spring lyricsReveal = new Spring(Spring.SPATIAL_DEFAULT, 0.002f, this::revealFrame);
+
+    private void revealFrame(float v) {
+        revealV = v;
+        lyricsScroll.setAlpha(clamp(v));
+        applyLyricsTransform();
+        if (hidingLyrics && !lyricsReveal.running() && v <= 0.01f) {
+            hidingLyrics = false;
+            flip(() -> {
+                lyricsScroll.setVisibility(GONE);
+                applySpace();
+            });
+        }
+    }
+
+    private void applyLyricsTransform() {
+        lyricsScroll.setTranslationY(lyricsFlipY + dp(16) * (1f - revealV));
+    }
+
+    // Moves inside the large card (lyrics on or off, the layout changing) spring from where things were to where they
+    // are now (Material 3 Expressive spatial spring): the cover and texts are laid out at their new places at once and
+    // drawn moved back to the old ones, then spring there.
+
+    private final Spring flipSpring = new Spring(Spring.SPATIAL_DEFAULT, 0.002f, this::flipFrame);
+    private View[] flipViews = new View[0];
+    private float[] flipDx = new float[0], flipDy = new float[0], flipS = new float[0];
+    private float coverFlipX, coverFlipY, coverFlipScale = 1f;
+
+    private boolean animatable() {
+        return !morphing && !closed && !shownCompact && isShown() && big.getWidth() > 0;
+    }
+
+    /** Runs [change] (a layout change in the large card) and springs what moved from its old place to its new one. */
+    private void flip(Runnable change) {
+        if (!animatable()) {
+            change.run();
+            return;
+        }
+        final View[] views = {coverSquare, lyricsScroll, title, artist};
+        final float[][] before = new float[views.length][];
+        for (int i = 0; i < views.length; i++) before[i] = shownBox(views[i]);
+        change.run();
+        final ViewTreeObserver observer = big.getViewTreeObserver();
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (big.getViewTreeObserver().isAlive()) big.getViewTreeObserver().removeOnPreDrawListener(this);
+                flipViews = views;
+                flipDx = new float[views.length];
+                flipDy = new float[views.length];
+                flipS = new float[views.length];
+                for (int i = 0; i < views.length; i++) {
+                    float[] after = layoutBox(views[i]);
+                    flipS[i] = 1f;
+                    if (before[i] == null || after == null) continue;
+                    flipDx[i] = before[i][0] - after[0];
+                    flipDy[i] = before[i][1] - after[1];
+                    if (views[i] == coverSquare && after[2] > 0) flipS[i] = before[i][2] / after[2];
+                }
+                flipSpring.snapTo(0f);
+                flipSpring.animateTo(1f);
+                return true;
+            }
+        });
+    }
+
+    /** [v]'s place in the large card as laid out (x, y, width), or null when it isn't shown. */
+    private float[] layoutBox(View v) {
+        if (v.getVisibility() != VISIBLE || v.getWidth() == 0 || !(big instanceof ViewGroup)) return null;
+        Rect r = new Rect(0, 0, v.getWidth(), v.getHeight());
+        ((ViewGroup) big).offsetDescendantRectToMyCoords(v, r);
+        return new float[]{r.left, r.top, r.width()};
+    }
+
+    /** Where [v] is drawn now (its place moved by a running spring), or null. */
+    private float[] shownBox(View v) {
+        float[] box = layoutBox(v);
+        if (box == null) return null;
+        if (v == coverSquare) {
+            box[0] += v.getTranslationX();
+            box[1] += v.getTranslationY();
+            box[2] *= v.getScaleX();
+        } else {
+            box[0] += v.getTranslationX();
+            box[1] += v == lyricsScroll ? lyricsFlipY : v.getTranslationY();
+        }
+        return box;
+    }
+
+    private void flipFrame(float v) {
+        float k = 1f - v;
+        for (int i = 0; i < flipViews.length; i++) {
+            View view = flipViews[i];
+            if (view == coverSquare) {
+                coverFlipX = flipDx[i] * k;
+                coverFlipY = flipDy[i] * k;
+                coverFlipScale = lerp(flipS[i], 1f, v);
+                applyCoverTransform();
+            } else if (view == lyricsScroll) {
+                lyricsFlipY = flipDy[i] * k;
+                applyLyricsTransform();
+            } else {
+                view.setTranslationX(flipDx[i] * k);
+                view.setTranslationY(flipDy[i] * k);
+            }
+        }
+    }
+
+    /** The cover's scale and place: its grow-in (from its middle) and its move. */
+    private void applyCoverTransform() {
+        float grow = 0.8f + 0.2f * layoutV;
+        float scale = grow * coverFlipScale;
+        float side = coverSquare.getWidth() * coverFlipScale;
+        coverSquare.setPivotX(0f);
+        coverSquare.setPivotY(0f);
+        coverSquare.setScaleX(scale);
+        coverSquare.setScaleY(scale);
+        coverSquare.setTranslationX(coverFlipX + side * (1f - grow) / 2f);
+        coverSquare.setTranslationY(coverFlipY + side * (1f - grow) / 2f);
     }
 
     private void buildLyrics(String[] lines, long[] times, boolean synced) {
@@ -946,11 +1087,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsScroll.scrollTo(0, 0);
     }
 
-    /** The lyrics' text size for the room they have: 20 sp, smaller where fewer lines fit (down to 16). */
+    // The lyrics show in a box of three lines (two with the cover), the line being sung at its top in bold and the
+    // lines to come under it, dimmer and fading at the bottom. A line that wraps takes two of the box's lines.
+
+    /** The lyrics' text size: 20 sp, 18 sp with the cover. */
     private float lyricsSp = 20f;
-    private static final float LYRICS_MIN_SP = 16f;
-    /** The fade above and below the lyrics: 36 dp, less where the room is short (never over two whole lines). */
-    private static final int FADE_DP = 36, FADE_MIN_DP = 8;
+    /** The fade at the bottom of the lyrics box. */
+    private static final int FADE_DP = 20;
     private final android.util.SparseIntArray lineHeights = new android.util.SparseIntArray();
 
     /** One line of lyrics at [sp], with its padding (px). */
@@ -965,51 +1108,65 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return t.getMeasuredHeight();
     }
 
-    /** The biggest size that shows two whole lines (and three from 20 sp where there is room), and the fades. */
-    private void scaleLyrics(int height) {
-        float sp = LYRICS_MIN_SP;
-        for (float size : new float[]{20f, 18f}) {
-            if (height >= (size >= 20f ? 3 : 2) * lyricsLine(size) + 2 * dp(FADE_MIN_DP)) {
-                sp = size;
-                break;
+    private int lyricsLines() {
+        return coverLayout ? 2 : 3;
+    }
+
+    private float lyricsSize() {
+        return coverLayout ? 18f : 20f;
+    }
+
+    /** The lyrics box's height: its lines at its text size. */
+    private int lyricsBoxHeight() {
+        return lyricsLines() * lyricsLine(lyricsSize());
+    }
+
+    /** Sizes the lyrics box and its text for the layout. */
+    private void lyricsBox() {
+        float sp = lyricsSize();
+        if (sp != lyricsSp) {
+            lyricsSp = sp;
+            for (int i = 0; i < lyricsList.getChildCount(); i++) {
+                ((TextView) lyricsList.getChildAt(i)).setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
             }
         }
-        // The fades only take the room past two lines, so two lines always show whole.
-        int fade = Math.max(0, Math.min(dp(FADE_DP), (height - 2 * lyricsLine(sp)) / 2));
-        lyricsScroll.setVerticalFadingEdgeEnabled(fade > 0);
-        lyricsScroll.setFadingEdgeLength(fade);
-        if (sp == lyricsSp) return;
-        lyricsSp = sp;
-        for (int i = 0; i < lyricsList.getChildCount(); i++) {
-            ((TextView) lyricsList.getChildAt(i)).setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        ViewGroup.LayoutParams lp = lyricsScroll.getLayoutParams();
+        int h = lyricsBoxHeight();
+        if (lp != null && lp.height != h) {
+            lp.height = h;
+            lyricsScroll.setLayoutParams(lp);
         }
     }
 
     private TextView lyricsText(String text, float sp) {
         TextView t = new TextView(getContext());
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        t.setTypeface(font(true));
+        t.setTypeface(fontWeight(MEDIUM));
         t.setLineSpacing(0, 1.1f);
         t.setText(text);
         t.setPadding(0, dp(5), 0, dp(5));
         return t;
     }
 
-    /** Timed lyrics get room above and below, so the first and last lines can be in the middle too. */
+    /** Timed lyrics get room below, so the last line can be at the top of the box too. */
     private void padLyrics() {
-        int pad = lyricsSynced ? lyricsScroll.getHeight() / 2 : 0;
-        if (lyricsList.getPaddingTop() != pad) lyricsList.setPadding(0, pad, 0, pad);
+        int pad = lyricsSynced ? lyricsScroll.getHeight() : 0;
+        if (lyricsList.getPaddingBottom() != pad) lyricsList.setPadding(0, 0, 0, pad);
     }
 
-    /** Lights the line being sung and scrolls it to the middle. */
+    /** Lights the line being sung (bright and bold) and scrolls it to the top of the box. */
     private void light(int index) {
         if (index == litLine) return;
         if (litLine >= 0 && litLine < lyricsList.getChildCount()) {
-            ((TextView) lyricsList.getChildAt(litLine)).setTextColor(LYRIC_DIM);
+            TextView old = (TextView) lyricsList.getChildAt(litLine);
+            old.setTextColor(LYRIC_DIM);
+            old.setTypeface(fontWeight(MEDIUM));
         }
         litLine = index;
         if (index >= 0 && index < lyricsList.getChildCount()) {
-            ((TextView) lyricsList.getChildAt(index)).setTextColor(TEXT);
+            TextView now = (TextView) lyricsList.getChildAt(index);
+            now.setTextColor(TEXT);
+            now.setTypeface(fontWeight(BOLD));
         }
         if (!touchingLyrics) {   // a new line ends reading by hand
             scrolledAt = 0;
@@ -1023,8 +1180,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (lyricsScroll.getHeight() == 0) return;
         int y = 0;
         if (litLine >= 0 && litLine < lyricsList.getChildCount()) {
-            View line = lyricsList.getChildAt(litLine);
-            y = line.getTop() + line.getHeight() / 2 - lyricsScroll.getHeight() / 2;
+            y = lyricsList.getChildAt(litLine).getTop();   // the line being sung at the top, the next ones under it
         }
         if (smooth) lyricsScroll.smoothScrollTo(0, Math.max(0, y));
         else lyricsScroll.scrollTo(0, Math.max(0, y));
@@ -1072,6 +1228,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** A tap: the next style that is on (large → medium → small → large). */
     private void nextStyle() {
+        if (!NowPlayingSettings.TapResize.on(preferences)) return;   // Settings → Tap to change size: off
         int next = NowPlayingSettings.Styles.next(style, enabledStyles());
         if (next != style) setStyle(next);
     }
@@ -1129,11 +1286,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             finishMorph();
             return;
         }
-        if (fx < 0 || fy < 0) {
-            fx = 1f;
-            fy = NowPlaying.position().startsWith("bottom") ? 1f : 0f;
-        }
-        float tx = b[0] + clamp(fx) * (b[1] - b[0]), ty = b[2] + clamp(fy) * (b[3] - b[2]);
+        if (fx < 0) fx = 1f;
+        float tx = b[0] + clamp(fx) * (b[1] - b[0]), ty = centreY(b);
         posX.stop();
         posY.stop();
         morphFrom.set(from);
@@ -1274,7 +1428,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     // was on, with space between it and the edge. Its touch area is much wider and taller than the bar.
 
     /** The bar: {@link #BAR_W} x {@link #BAR_H} dp, {@link #BAR_EDGE} dp from the screen's edge. Touch area in dp. */
-    private static final int BAR_W = 6, BAR_H = 72, BAR_EDGE = 12, BAR_TOUCH_W = 44, BAR_TOUCH_H = 120;
+    private static final int BAR_W = 6, BAR_H = 72, BAR_EDGE = 20, BAR_TOUCH_W = 72, BAR_TOUCH_H = 160;
     /** The card (and so its bar) is at the right edge of Maps' screen. */
     private boolean edgeRight = true;
 
@@ -1326,6 +1480,19 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      */
     private void applyBackground() {
         setBackgroundColor(closed && !morphing ? closedColor : scrimBackground);
+    }
+
+    /**
+     * Closed, the bar is at the screen's edge, where Android's back gesture starts: the bar's whole touch area is kept
+     * out of that gesture, so a pull on the bar opens the card instead of going back.
+     */
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            setSystemGestureExclusionRects(closed ? java.util.Collections.singletonList(
+                    new Rect(0, 0, right - left, bottom - top)) : java.util.Collections.<Rect>emptyList());
+        }
     }
 
     @Override
@@ -1424,8 +1591,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsSpace.setVisibility(space);
         minBigW = w;
         // Lyrics: at least two lines at their smallest size, with a little fade above and below, and their margins.
-        minBigH = h + (lyricsOn ? 2 * lyricsLine(LYRICS_MIN_SP) + 2 * dp(FADE_MIN_DP) + dp(20) : 0)
-                + (coverLayout ? dp(COVER_MIN_DP) : 0);
+        minBigH = h + (lyricsOn ? lyricsBoxHeight() + dp(20) : 0) + (coverLayout ? dp(COVER_MIN_DP) : 0);
         return minBigH;
     }
 
@@ -1482,9 +1648,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return isCompact() && !closed ? ViewGroup.LayoutParams.WRAP_CONTENT : targetHeight();
     }
 
-    // Moving: drag the card up or down from anywhere on it (not the seek bar or the lyrics, which scroll). It stays at
-    // one side of Maps' screen (away from Maps' own controls), lifts a little while held, stretches a little past the top and bottom, and springs
-    // into place when let go.
+    // Touches: a tap switches the size, a sideways swipe on the large card switches its layout, the bar beside it
+    // closes it. Dragged up or down the card gives a little and springs back to the middle of its room.
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent e) {
@@ -1643,7 +1808,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             float shown = in > 0 ? Math.min(in, dp(56)) + Math.max(0f, in - dp(56)) / 3f
                     : Math.max(-dp(8), in / 4f);
             setTranslationX(b[0] + (edgeRight ? -shown : shown));
-            setTranslationY(resist(y, b[2], b[3]));
+            setTranslationY(stretchY(y, b));
             return;
         }
         float[] xs = sideXs();
@@ -1655,7 +1820,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             // Freely between the two places (stretching a little past them); let go, it goes to the nearer one.
             setTranslationX(resist(x, Math.min(xs[0], xs[1]), Math.max(xs[0], xs[1])));
         }
-        setTranslationY(resist(y, b[2], b[3]));
+        setTranslationY(stretchY(y, b));
     }
 
     /** {away x, near x} for this card, or null when it only fits away from Maps' controls. */
@@ -1673,6 +1838,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return new float[]{awayBounds(parent, w, h)[0], near[0]};
     }
 
+    /** The middle of the card's room, up and down: where it always is. */
+    private static float centreY(float[] b) {
+        return b[2] + 0.5f * (b[3] - b[2]);
+    }
+
+    /** Dragged up or down: it gives a little (a quarter of the finger's way, 24 dp at most) and springs back. */
+    private float stretchY(float y, float[] b) {
+        float c = centreY(b);
+        return c + Math.max(-dp(24), Math.min(dp(24), (y - c) / 4f));
+    }
+
     private static float resist(float v, float min, float max) {
         if (v < min) return min - (min - v) / 3f;
         if (v > max) return max + (v - max) / 3f;
@@ -1687,14 +1863,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (dragging || morphing || closedMoving()) return false;
         float[] b = bounds();
         if (b == null) return false;
-        float y = Math.max(b[2], Math.min(b[3], getTranslationY()));
+        float y = centreY(b);
         float dx = Math.abs(b[0] - getTranslationX()), dy = Math.abs(y - getTranslationY());
         if (dx < 1 && dy < 1) return false;
         posX.snapTo(getTranslationX());
         posY.snapTo(getTranslationY());
         posX.animateTo(b[0]);
         posY.animateTo(y);
-        if (b[3] > b[2]) fy = (y - b[2]) / (b[3] - b[2]);
         return true;
     }
 
@@ -1709,9 +1884,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             float[] b = bounds();
             if (b != null) {
                 float in = edgeRight ? b[0] - getTranslationX() : getTranslationX() - b[0];
-                float y = Math.max(b[2], Math.min(b[3], getTranslationY()));
-                if (b[3] > b[2]) fy = (y - b[2]) / (b[3] - b[2]);
-                preferences.edit().putFloat("y", fy).apply();
                 if (in >= dp(PULL_OPEN_DP)) {   // pulled out far enough: the card opens from the bar
                     setClosed(false);
                     return;
@@ -1730,10 +1902,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         float[] b = bounds();
         if (b == null) return;
         float x = Math.max(b[0], Math.min(b[1], getTranslationX()));
-        float y = Math.max(b[2], Math.min(b[3], getTranslationY()));
+        float y = centreY(b);   // always back to the middle
         fx = b[1] > b[0] ? (x - b[0]) / (b[1] - b[0]) : 1f;
-        fy = b[3] > b[2] ? (y - b[2]) / (b[3] - b[2]) : 0f;
-        preferences.edit().putFloat("x", fx).putFloat("y", fy).apply();
+        preferences.edit().putFloat("x", fx).apply();
         posX.snapTo(getTranslationX());
         posY.snapTo(getTranslationY());
         posX.animateTo(x);
@@ -1771,13 +1942,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (dragging || posX.running() || posY.running() || pendingFit >= 0) return;
         float[] b = bounds();
         if (b == null) return;
-        if (fx < 0 || fy < 0) {
-            String corner = NowPlaying.position();
-            fx = 1f;
-            fy = corner.startsWith("bottom") ? 1f : 0f;
-        }
+        if (fx < 0) fx = 1f;
         setTranslationX(b[0] + clamp(fx) * (b[1] - b[0]));
-        setTranslationY(b[2] + clamp(fy) * (b[3] - b[2]));
+        setTranslationY(centreY(b));
     }
 
 
@@ -2117,7 +2284,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     // (part of the way) and closes to its bar there once pulled far enough or flung.
 
     /** How far to pull the closed bar out (toward the map), or the open card's bar in (toward the edge), in dp. */
-    private static final int PULL_OPEN_DP = 28, PULL_CLOSE_DP = 64;
+    private static final int PULL_OPEN_DP = 16, PULL_CLOSE_DP = 64;
     private float pullBase = Float.NaN;
     private final Spring barShown = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, this::barAlpha);
 
@@ -2217,7 +2384,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         pendingFit = -1;
         main.removeCallbacks(backToLine);
         if (morphing) finishMorph();
-        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, morphSpring, barShown, layoutSpring, swipeX}) {
+        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, morphSpring, barShown, layoutSpring, swipeX,
+                lyricsReveal, flipSpring}) {
             spring.stop();
         }
         final View bar = pullBar;
@@ -2282,23 +2450,39 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setIncludeFontPadding(false);
         t.setTypeface(font(bold));
-        texts.put(t, bold);
+        texts.put(t, bold ? MEDIUM : REGULAR);
         if (bold) t.setPadding(0, 0, 0, dp(4));
         return t;
+    }
+
+    private static final int REGULAR = 400, MEDIUM = 500, BOLD = 700;
+
+    /** Song titles: bold. */
+    private void boldText(TextView t) {
+        texts.put(t, BOLD);
+        t.setTypeface(fontWeight(BOLD));
     }
 
     // The font: the one Maps' own text uses (Maps asks Google Play services for Google Sans and falls back to a
     // system font without them), copied from a text of Maps on the screen; Android's sans-serif until one is found.
 
-    /** The card's texts and whether each is medium weight (titles, lyrics). */
-    private final java.util.Map<TextView, Boolean> texts = new java.util.HashMap<>();
+    /** The card's texts and the weight of each (regular, medium, or bold for the titles). */
+    private final java.util.Map<TextView, Integer> texts = new java.util.HashMap<>();
     private Typeface mapsFont;
     private long fontLookedAt;
 
     private Typeface font(boolean medium) {
-        if (mapsFont == null) return Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL);
-        if (android.os.Build.VERSION.SDK_INT >= 28) return Typeface.create(mapsFont, medium ? 500 : 400, false);
-        return Typeface.create(mapsFont, Typeface.NORMAL);
+        return fontWeight(medium ? MEDIUM : REGULAR);
+    }
+
+    /** Maps' font (or Android's sans-serif) at [weight]: 400 regular, 500 medium, 700 bold. */
+    private Typeface fontWeight(int weight) {
+        if (mapsFont == null) {
+            if (weight >= BOLD) return Typeface.create("sans-serif", Typeface.BOLD);
+            return Typeface.create(weight >= MEDIUM ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL);
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 28) return Typeface.create(mapsFont, weight, false);
+        return Typeface.create(mapsFont, weight >= BOLD ? Typeface.BOLD : Typeface.NORMAL);
     }
 
     /** Looks for Maps' font (at most once a second until found) and gives it to the card's texts. */
@@ -2312,11 +2496,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             if (sample == null || sample.getTypeface() == null) return;
             mapsFont = sample.getTypeface();
             Log.i("MapsNowPlaying", "font: Maps' own (from " + MapCentre.name(sample) + ")");
-            for (java.util.Map.Entry<TextView, Boolean> t : texts.entrySet()) t.getKey().setTypeface(font(t.getValue()));
+            for (java.util.Map.Entry<TextView, Integer> t : texts.entrySet()) {
+                t.getKey().setTypeface(fontWeight(t.getValue()));
+            }
             for (int i = 0; i < lyricsList.getChildCount(); i++) {
-                ((TextView) lyricsList.getChildAt(i)).setTypeface(font(true));
+                ((TextView) lyricsList.getChildAt(i)).setTypeface(fontWeight(i == litLine ? BOLD : MEDIUM));
             }
             lineHeights.clear();
+            lyricsBox();
             minBigW = -1;
         } catch (Throwable ignored) {
         }

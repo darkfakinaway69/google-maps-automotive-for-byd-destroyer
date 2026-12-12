@@ -62,16 +62,19 @@ empty.
 |---|---|
 | ![Live card: Now playing, large](.github/assets/now-playing-card-large.webp) | ![Live card: Now playing, small](.github/assets/now-playing-card-small.webp) |
 
-- **Tap** the card to switch between large and small. **Drag** it up or down to move it.
+- It sits in the middle of the screen's height. **Tap** it to switch between large and small (once Small is on in
+  Settings → Card size; Settings → Tap to change size turns tapping off).
 - **Swipe** the large card sideways to switch its layout: the album art behind the whole card, or a square **cover**
-  at the top with the music app's icon on its corner, the lyrics under it and the title under them. A row of dots at
+  in the middle, the lyrics under it and the title under them. A row of dots at
   the top shows which layout is on; it fades away after a moment.
 - It stays on the side away from Maps' buttons and cards, and keeps off Maps' panels and search results. Where there
   is no room, it turns small or closes, and opens again by itself when there is room.
 - The **lyrics button** (lines icon) hides or shows the lyrics. The **X** closes the card.
-- Closed, the card is a slim **bar** at the edge of the screen, with a little space from the edge. **Pull** the bar
-  toward the map (or tap it) to open the card; drag it up or down to move it. The open card has the same bar on its
+- Closed, the card is a slim **bar** at the edge of the screen, in the middle of its height. **Pull** the bar toward
+  the map (or tap it) to open the card. Android's back gesture is off over the bar, so the pull doesn't go back. The open card has the same bar on its
   map side: pull it toward the edge to close the card.
+- Lyrics show three lines (two with the cover): the line being sung in bold at the top, the next ones dimmer under
+  it. A long line that wraps takes two of them.
 - Lyrics: from Morphe's **Third-party lyrics** in YouTube Music when it has them, else the lyrics YouTube Music itself
   shows.
 
@@ -79,7 +82,8 @@ empty.
 
 | Setting | Default | |
 |---|---|---|
-| Card size | Small and large | Which sizes a tap on the card switches between. With one, the card stays that size. |
+| Card size | Large | Which sizes a tap on the card switches between. With one, the card stays that size. |
+| Tap to change size | On | Off: a tap on the card never changes its size. |
 | Lyrics | Best available | **Best available**: Third-party lyrics, else YouTube Music's. **YouTube Music**: only YouTube Music's own. **Third-party lyrics**: only Morphe's. |
 | Album art | Background | **Background**: the picture fills the card. **Cover**: a square cover at the top, lyrics under it. Swiping the large card sideways changes it too. |
 | Move the map aside | On | The map moves so the car stays in view beside the open card. Off: the card can cover the car. |
@@ -89,7 +93,6 @@ empty.
 | Option | Default | |
 |---|---|---|
 | Lyrics | On | Off: no lyrics and no lyrics button. |
-| Start at | Top | Where the card first shows: top or bottom. |
 | Music apps | empty | Empty: YouTube Music. Otherwise the apps' **package names** (not their names), separated by commas, for example `com.google.android.apps.youtube.music, com.spotify.music`. With more than one, the card shows the app that is playing. |
 
 ## Files by Google

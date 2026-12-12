@@ -62,7 +62,6 @@ internal object SafeAreaToStringFingerprint : Fingerprint(
 )
 private const val BROWSER_SERVICE_ACTION = "android.media.browse.MediaBrowserService"
 private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
-private val POSITIONS = listOf("top-right", "top-left", "bottom-right", "bottom-left")
 
 private val lyricsOption = booleanOption(
     key = "lyrics",
@@ -70,19 +69,6 @@ private val lyricsOption = booleanOption(
     title = "Lyrics",
     description = "Show the song's lyrics on the large card.",
 )
-
-private val positionOption = stringOption(
-    key = "position",
-    default = "top-right",
-    // The card's side keeps away from Maps' own controls (measured on screen); "-left" values from older versions still work.
-    values = mapOf(
-        "Top" to "top-right",
-        "Bottom" to "bottom-right",
-    ),
-    title = "Start at",
-    description = "Where the card first shows. You can drag it up or down later.",
-    required = true,
-) { it != null && it.trim() in POSITIONS }
 
 private val musicAppsOption = stringOption(
     key = "musicApps",
@@ -107,7 +93,6 @@ val liveCardNowPlayingPatch = patch(
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
     lyricsOption()
-    positionOption()
     musicAppsOption()
 
     execute {
@@ -162,9 +147,7 @@ private fun applyOptions() {
     if (lyricsOption.value == false) {
         method("lyricsEnabled").addInstructions(0, "const/4 v0, 0x0\nreturn v0")
     }
-    // Both are validated above: only letters, digits, '_', '.', ',' and '-', so the literals need no escaping.
-    val position = positionOption.value!!.trim()
-    method("position").addInstructions(0, "const-string v0, \"$position\"\nreturn-object v0")
+    // Validated above: only letters, digits, '_', '.', ',' and '-', so the literals need no escaping.
     // Package names only (validated above), joined with commas.
     val apps = musicApps(musicAppsOption.value.orEmpty()).joinToString(",")
     if (apps.isNotEmpty()) {

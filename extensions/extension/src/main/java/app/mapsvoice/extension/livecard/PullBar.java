@@ -68,8 +68,9 @@ public final class PullBar extends View {
         }
     }
 
+    /** The space between the pill and the card. */
     public int pillGap() {
-        return dp(8);
+        return dp(3);
     }
 
     private int dp(float v) {
