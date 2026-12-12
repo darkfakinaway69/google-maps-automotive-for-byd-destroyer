@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.6
+
+- **Live card: Now playing**: the card appears 2 s after Maps opens (and only then moves the map aside), once Maps'
+  map has started. Opening at once, while the map was still starting, made Maps crash in its map engine 2-4 s after
+  start on the Android emulator.
+
 ## 1.16.5
 
 - **Live card: Now playing**: previous and next are Material 3 Expressive tonal buttons, round and as tall as
