@@ -33,14 +33,6 @@ public final class NowPlaying extends ContentProvider {
     static final String TAG = "MapsNowPlaying";
     /** Maps went to the background: let the player go after this long (not on a quick screen change). */
     private static final long RELEASE_MS = 10_000;
-    /**
-     * How long a new Maps screen runs before the card goes on it. On the Android emulator Maps' map engine crashed
-     * (natively) 2-4 s after start whenever the card opened at once (and pushed the map aside) while the engine was
-     * still starting; with the card added later it ran normally.
-     */
-    private static final long START_DELAY_MS = 2_000;
-    /** The screen whose card is waiting for {@link #START_DELAY_MS}, so a second resume doesn't wait again. */
-    private static java.lang.ref.WeakReference<FrameLayout> waiting;
 
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
@@ -147,23 +139,6 @@ public final class NowPlaying extends ContentProvider {
             existing.bringToFront();   // Maps may have added its own views since
             return;
         }
-        if (waiting != null && waiting.get() == parent) return;   // already waiting
-        waiting = new java.lang.ref.WeakReference<>(parent);
-        parent.postDelayed(() -> {
-            if (waiting != null && waiting.get() == parent) waiting = null;
-            if (activity.isFinishing() || activity.isDestroyed() || !parent.isAttachedToWindow()) return;
-            if (parent.findViewWithTag(NowPlayingCard.TAG_VIEW) != null) return;
-            try {
-                addCard(activity, parent, name);
-            } catch (Throwable error) {
-                Log.w(TAG, "could not show the card on " + activity, error);
-            }
-        }, START_DELAY_MS);
-        Log.i(TAG, "card on " + name + " in " + START_DELAY_MS / 1000 + " s (Maps' map starts first)");
-    }
-
-    /** Adds the card to [parent], the content of Maps' main screen [activity] (named [name]). */
-    private static void addCard(Activity activity, FrameLayout parent, String name) {
         final NowPlayingCard card = new NowPlayingCard(activity, player);
         parent.addView(card, NowPlayingCard.layoutParams(card));
         parent.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {

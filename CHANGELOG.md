@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.8
+
+- **Live card: Now playing**: the card appears as soon as Maps opens again (the 2 s wait from 1.16.6 is gone). The
+  crash it was meant to avoid came from the Android emulator (Maps' map engine crashed there even before the card
+  was added), not from the card.
+
 ## 1.16.7
 
 - **Live card: Now playing**: previous and next are back where they were, just their icons (next's icon lined up
