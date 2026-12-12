@@ -19,6 +19,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaMetadata;
 import android.media.session.PlaybackState;
@@ -460,7 +461,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         });
         lyricsScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (b - t != ob - ot) {
-                padLyrics();
+                // After this layout pass: changing the list's padding during it made Android lay it out twice.
+                lyricsScroll.post(this::padLyrics);
                 if (litLine >= 0) {
                     keepLine();   // the line being sung stays at the top: no jump
                     lyricsScroll.post(this::keepLine);
@@ -732,9 +734,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     private void setArt(Bitmap bitmap, ArtColors c) {
-        art.setImageBitmap(bitmap);
-        cover.setImageBitmap(bitmap);
-        coverGhost.setImageBitmap(bitmap);
+        // No picture: no drawable at all (an empty bitmap drawable only made Android warn).
+        art.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
+        cover.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
+        coverGhost.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
         if (bitmap != null) {
             artAlpha.snapTo(0f);
             artAlpha.animateTo(1f);

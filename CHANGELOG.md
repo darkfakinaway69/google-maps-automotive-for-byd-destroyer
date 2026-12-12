@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.23
+
+- **Live card: Now playing**: the lyrics no longer make Android lay the card out twice when the lyrics box changes
+  size, and a song without a picture no longer makes Android warn about an empty picture.
+
 ## 1.16.22
 
 - **Live card: Now playing**: the card is as tall in every layout (changing layout no longer changes its height), and
