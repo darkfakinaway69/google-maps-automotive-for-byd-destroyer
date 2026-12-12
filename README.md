@@ -21,9 +21,9 @@ services.
 | Files by Google | [Disable Recents](#files-by-google) | Removes the Recents row from the Browse screen. Off unless you select it. |
 | Files by Google | [Disable Safe folder](#files-by-google) | Removes Safe folder from Browse, Settings and the file menus. Off unless you select it. |
 | YouTube Music | [Assistant Autoplay](#assistant-autoplay) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Youtube Music in the background, like native Google Assistant. |
-| Spotify | [MicroG-RE support](#microg-re-support-spotify) | Uses MicroG-RE instead of Google Play services, for Google sign-in, Cast and push messages. |
-| Spotify | [Rename Spotify](#rename-spotify) | Renames Spotify to `app.morphe.spotify.music` (as Morphe renames YouTube Music), so it installs next to the original Spotify. On by default. |
-| Spotify | [Assistant Autoplay](#assistant-autoplay-1) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Spotify in the background, like native Google Assistant. |
+| Spotify | [MicroG-RE support](#microg-re-support-spotify) | Uses MicroG-RE instead of Google Play services, for Google sign-in, Cast and push messages. **DO NOT USE, DOESNT WORK YET**|
+| Spotify | [Rename Spotify](#rename-spotify) | Renames Spotify to `app.morphe.spotify.music` (as Morphe renames YouTube Music), so it installs next to the original Spotify. On by default. **DO NOT USE, DOESNT WORK YET** |
+| Spotify | [Assistant Autoplay](#assistant-autoplay-1) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Spotify in the background, like native Google Assistant. **DO NOT USE, DOESNT WORK YET** |
 | Google Maps Automotive, Files by Google | [Patch log](#patch-log) | **For the developer only, don't select it.** |
 
 How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
