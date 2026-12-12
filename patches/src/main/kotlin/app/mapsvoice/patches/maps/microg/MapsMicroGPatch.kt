@@ -23,6 +23,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.replaceStrings
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.xml.XmlElement
@@ -82,6 +83,19 @@ private val permissionAttributes = setOf(
 
 private fun toMicroG(name: String) = VENDOR + name.removePrefix("com.google")
 
+/** Maps' own names for itself: the app ("Google Maps") and in choosers and recents ("Maps"). */
+private val appLabels = setOf("@string/EGMM_MAPS_APP_NAME", "@string/MAPS_APP_NAME")
+
+private val appNameOption = stringOption(
+    key = "appName",
+    default = "Maps",
+    values = mapOf("Maps" to "Maps", "Google Maps" to "Google Maps"),
+    title = "App name",
+    description = "The name under the app's icon. Stock Google Maps Automotive says \"Google Maps\"; this " +
+        "patch names it \"Maps\" unless you choose otherwise.",
+    required = true,
+) { !it.isNullOrBlank() }
+
 @Suppress("unused")
 val mapsMicroGPatch = patch(
     name = "MicroG-RE support",
@@ -91,9 +105,10 @@ val mapsMicroGPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
+    appNameOption()
 
     execute {
-        val manifest = patchManifest()
+        val manifest = patchManifest(appNameOption.value!!.trim())
         val strings = rewriteStrings(manifest.authorities)
         val checks = passAvailabilityChecks()
         val locations = useMicroGLocation()
@@ -112,7 +127,7 @@ val mapsMicroGPatch = patch(
 
 private class ManifestResult(val authorities: Map<String, String>, val mainActivity: String, val renamed: Int)
 
-private fun patchManifest(): ManifestResult = resourceXml("AndroidManifest.xml").use { xml ->
+private fun patchManifest(appName: String): ManifestResult = resourceXml("AndroidManifest.xml").use { xml ->
     val root = xml.root
     val packageName = root.attribute("package")
     if (packageName != MAPS_PACKAGE) {
@@ -132,6 +147,10 @@ private fun patchManifest(): ManifestResult = resourceXml("AndroidManifest.xml")
     collect(root)
 
     root.setAttribute("package", PATCHED_MAPS_PACKAGE)
+    // The app's name (under its icon, in recents and choosers), wherever the manifest uses Maps' own names for it.
+    val labelled = all.filter { it.attribute("android:label") in appLabels }
+    labelled.forEach { it.setAttribute("android:label", appName) }
+    logger.info("App name \"$appName\" on ${labelled.size} manifest elements")
     // Phone and Automotive Maps share the user ID "com.google.android.apps.maps" up to Android 12L; the renamed app
     // must not join (or keep) another app's user ID.
     listOf("android:sharedUserId", "android:sharedUserMaxSdkVersion", "android:sharedUserLabel").forEach {

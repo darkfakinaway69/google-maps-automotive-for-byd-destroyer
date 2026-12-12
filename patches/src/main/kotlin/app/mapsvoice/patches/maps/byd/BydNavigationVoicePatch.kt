@@ -1,6 +1,7 @@
 package app.mapsvoice.patches.maps.byd
 
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
+import app.mapsvoice.patches.settings.addToBydSettings
 import app.mapsvoice.patches.maps.mapsMethodsWhere
 import app.mapsvoice.patches.maps.methodRef
 import app.mapsvoice.patches.maps.mutable
@@ -39,6 +40,7 @@ val bydNavigationVoicePatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        addToBydSettings(VOICE)
         fun isHook(i: com.android.tools.smali.dexlib2.iface.instruction.Instruction): Boolean {
             if (i.opcode != Opcode.INVOKE_VIRTUAL && i.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
             val ref = i.methodRef() ?: return false

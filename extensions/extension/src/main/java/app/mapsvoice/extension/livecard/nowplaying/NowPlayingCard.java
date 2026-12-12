@@ -114,7 +114,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The layout change: Material 3 Expressive's default spatial spring, a little softer (it moves the whole card). */
     private final Spring layoutSpring = new Spring(new float[]{0.85f, 300f}, 0.001f, this::layoutFrame);
     /** The large card's contents following a sideways swipe a little. */
-    private final Spring swipeX = new Spring(Spring.SPATIAL_FAST, 0.5f, this::swipeFrame);
+    private final Spring swipeX = new Spring(new float[]{0.9f, 700f}, 0.5f, this::swipeFrame);   // barely overshoots
 
     private void swipeFrame(float v) {
         if (!morphing) big.setTranslationX(v);
@@ -808,7 +808,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void swipeTo(float dx) {
         boolean further = dx < 0 ? !coverLayout : coverLayout;   // there is a layout that way
         swipeX.stop();
-        big.setTranslationX(further ? dx * 0.35f : dx * 0.12f);
+        // A rubber band: it follows less the further it goes, and never more than a hint of movement.
+        float max = dp(further ? 28 : 10);
+        float pull = Math.abs(dx) * (further ? 0.35f : 0.12f);
+        big.setTranslationX(Math.signum(dx) * max * (1f - (float) Math.exp(-pull / max)));
     }
 
     /** The swipe let go: far enough (or flung) toward a layout there is, it changes; the contents spring back. */
@@ -2568,6 +2571,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final java.util.Map<TextView, Integer> texts = new java.util.HashMap<>();
     private Typeface mapsFont;
     private long fontLookedAt;
+    private int fontTries;
 
     private Typeface font(boolean medium) {
         return fontWeight(medium ? MEDIUM : REGULAR);
@@ -2579,6 +2583,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             if (weight >= BOLD) return Typeface.create("sans-serif", Typeface.BOLD);
             return Typeface.create(weight >= MEDIUM ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL);
         }
+        // Maps may load only one weight of Google Sans: bold then asks Android for a synthetic bold.
+        if (weight >= BOLD) return Typeface.create(mapsFont, Typeface.BOLD);
         if (android.os.Build.VERSION.SDK_INT >= 28) return Typeface.create(mapsFont, weight, false);
         return Typeface.create(mapsFont, weight >= BOLD ? Typeface.BOLD : Typeface.NORMAL);
     }
@@ -2591,9 +2597,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         fontLookedAt = now;
         try {
             TextView sample = mapsText(getRootView(), 0);
-            if (sample == null || sample.getTypeface() == null) return;
+            if (sample == null) {
+                if (++fontTries == 120) Log.i("MapsNowPlaying", "font: no Google Sans on Maps' screen, Android's font");
+                return;
+            }
             mapsFont = sample.getTypeface();
-            Log.i("MapsNowPlaying", "font: Maps' own (from " + MapCentre.name(sample) + ")");
+            Log.i("MapsNowPlaying", "font: Maps' own (from " + MapCentre.name(sample) + " \"" + sample.getText() + "\")");
             for (java.util.Map.Entry<TextView, Integer> t : texts.entrySet()) {
                 t.getKey().setTypeface(fontWeight(t.getValue()));
             }
@@ -2608,14 +2617,58 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     /**
-     * A text of Maps' on the screen: words with a space between (not an icon font's names, like "search"), shown.
+     * Words, not an icon font's name: several words, or one capitalised word ("Search"; icon fonts use lower-case
+     * names like "search" or "arrow_back").
+     */
+    private static boolean isWords(String text) {
+        if (text.isEmpty() || text.indexOf('_') >= 0) return false;
+        if (text.indexOf(' ') > 0) return true;
+        return text.length() >= 3 && Character.isUpperCase(text.charAt(0)) && Character.isLetter(text.charAt(1));
+    }
+
+    /**
+     * Whether [tf] is a font of Maps' own (Google Sans) and not Android's: Maps' texts show in Android's font until Google
+     * Sans has arrived, and some always use it. Told apart letter by letter: whole words of two fonts can be about as
+     * wide, single letters aren't.
+     */
+    private static boolean ownFont(Typeface tf) {
+        if (tf == null) return false;
+        Typeface system = android.os.Build.VERSION.SDK_INT >= 28
+                ? Typeface.create(Typeface.DEFAULT, tf.getWeight(), tf.isItalic())
+                : Typeface.create(Typeface.DEFAULT, tf.getStyle());
+        return letterDifference(tf, system) > 0.04f
+                && letterDifference(tf, Typeface.create("sans-serif-medium", Typeface.NORMAL)) > 0.04f;
+    }
+
+    /** How different two fonts' letter widths are: 0 = the same font. */
+    static float letterDifference(Typeface a, Typeface b) {
+        android.graphics.Paint pa = new android.graphics.Paint(), pb = new android.graphics.Paint();
+        pa.setTextSize(100);
+        pb.setTextSize(100);
+        pa.setTypeface(a);
+        pb.setTypeface(b);
+        String letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        float diff = 0, total = 0;
+        for (int i = 0; i < letters.length(); i++) {
+            String c = letters.substring(i, i + 1);
+            float wa = pa.measureText(c), wb = pb.measureText(c);
+            diff += Math.abs(wa - wb);
+            total += wb;
+        }
+        return total == 0 ? 0 : diff / total;
+    }
+
+    /**
+     * A text of Maps' on the screen: words (see {@link #isWords}), shown, in Maps' own font (see {@link #ownFont}).
      */
     private static TextView mapsText(View v, int depth) {
         if (v == null || depth > 60 || v.getVisibility() != VISIBLE) return null;
         if (v.getClass().getName().startsWith("app.mapsvoice.")) return null;
         if (v instanceof TextView && !(v instanceof android.widget.EditText) && v.getWidth() > 0) {
             CharSequence text = ((TextView) v).getText();
-            if (text != null && text.toString().trim().indexOf(' ') > 0) return (TextView) v;
+            if (text != null && isWords(text.toString().trim()) && ownFont(((TextView) v).getTypeface())) {
+                return (TextView) v;
+            }
         }
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;

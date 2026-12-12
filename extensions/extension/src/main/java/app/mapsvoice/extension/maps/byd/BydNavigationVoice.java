@@ -1,10 +1,17 @@
 package app.mapsvoice.extension.maps.byd;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.util.Log;
+
+import app.mapsvoice.extension.settings.SettingsPage;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Maps' spoken directions on the BYD head unit's navigation volume (patch "BYD navigation voice volume"). Based on
@@ -23,6 +30,8 @@ import android.util.Log;
 public final class BydNavigationVoice {
     private static final String TAG = "BydVoice";
     private static final int STREAM_NAVIGATION = 14;
+    public static final String TITLE = "BYD navigation voice volume";
+    private static final String PREFS = "byd_voice", KEY_ON = "on";
 
     /** Stream 14 is usable: null = not asked yet. */
     private static volatile Boolean navigationStream;
@@ -60,7 +69,7 @@ public final class BydNavigationVoice {
     }
 
     private static boolean useNavigationStream() {
-        if (refused) return false;
+        if (refused || !switchedOn()) return false;
         Boolean known = navigationStream;
         if (known != null) return known;
         boolean use = false;
@@ -83,6 +92,41 @@ public final class BydNavigationVoice {
         navigationStream = use;
         Log.i(TAG, why);
         return use;
+    }
+
+    /** Turned on by the BYD navigation voice volume patch: its settings are in Morphe BYD Settings. */
+    public static boolean patched() {
+        return false;
+    }
+
+    private static SharedPreferences prefs() {
+        Context c = BydCar.context();
+        return c == null ? null : c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private static boolean switchedOn() {
+        SharedPreferences p = prefs();
+        return p == null || p.getBoolean(KEY_ON, true);
+    }
+
+    public static String summary(Context context) {
+        if (!BydCar.isByd()) return "Not a BYD head unit: Maps' own volume";
+        if (!switchedOn()) return "Off: Maps speaks on the media volume";
+        return refused ? "The head unit refused the navigation volume" : "Maps speaks on the navigation volume";
+    }
+
+    public static void openPage(Activity host) {
+        SettingsPage.open(host, null, TITLE, () -> {
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            rows.add(SettingsPage.Row.toggle("Speak on the navigation volume",
+                    switchedOn() ? "Maps' voice follows the car's navigation volume"
+                            : "Maps' voice follows the media volume", switchedOn(), value -> {
+                        SharedPreferences p = prefs();
+                        if (p != null) p.edit().putBoolean(KEY_ON, value).apply();
+                    }));
+            rows.add(SettingsPage.Row.info("Applies from Maps' next spoken direction", summary(host)));
+            return rows;
+        });
     }
 
     private static void refuse(String what, Throwable error) {

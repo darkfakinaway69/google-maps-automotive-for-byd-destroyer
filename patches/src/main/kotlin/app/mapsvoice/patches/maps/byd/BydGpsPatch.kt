@@ -1,6 +1,7 @@
 package app.mapsvoice.patches.maps.byd
 
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
+import app.mapsvoice.patches.settings.addToBydSettings
 import app.mapsvoice.patches.maps.fieldRef
 import app.mapsvoice.patches.maps.isMapsCode
 import app.mapsvoice.patches.maps.key
@@ -57,6 +58,7 @@ val bydGpsPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        addToBydSettings(BYD_GPS)
         val wrapper = hookGpsRate()
         val (receiver, controller) = hookLocationFlicker()
         logger.info("BYD GPS stability: GPS rate in $wrapper; location flicker in $receiver (controller $controller)")

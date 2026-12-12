@@ -1,5 +1,6 @@
 package app.mapsvoice.extension.maps.byd;
 
+import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -12,6 +13,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
+
+import app.mapsvoice.extension.settings.SettingsPage;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import java.util.Arrays;
 
@@ -40,6 +46,9 @@ public final class BydGps {
     private static final String TAG = "BydGps";
     private static final String PREFS = "byd_gps";
     private static final String KEY_INTERVAL = "fix_interval_ms", KEY_MEASURED_AT = "measured_at";
+    /** The two switches in Morphe BYD Settings (both on by default). */
+    private static final String KEY_RATE = "rate_on", KEY_FLICKER = "flicker_on";
+    public static final String TITLE = "BYD GPS stability";
 
     /** DiLink 3's fix interval, and the slowest rate this asks for. */
     private static final long DILINK3_FIX_MS = 500, SLOWEST_MS = 1000;
@@ -75,7 +84,7 @@ public final class BydGps {
     /** Injection point: start of Maps' location request wrapper. The interval to ask [provider] for, in ms. */
     public static long interval(String provider, long maps) {
         try {
-            if (!LocationManager.GPS_PROVIDER.equals(provider) || !BydCar.isByd()) return maps;
+            if (!LocationManager.GPS_PROVIDER.equals(provider) || !BydCar.isByd() || !on(KEY_RATE)) return maps;
             long car = carInterval();
             watch();
             if (car <= 0 || maps >= car) return maps;
@@ -179,6 +188,51 @@ public final class BydGps {
         return c == null ? null : c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    // ---- Settings ----
+
+    /** Turned on by the BYD GPS stability patch: its settings are in Morphe BYD Settings. */
+    public static boolean patched() {
+        return false;
+    }
+
+    private static boolean on(String key) {
+        SharedPreferences p = prefs();
+        return p == null || p.getBoolean(key, true);
+    }
+
+    public static String summary(Context context) {
+        if (!BydCar.isByd()) return "Not a BYD head unit: Maps is unchanged";
+        return (on(KEY_RATE) ? rateText() : "GPS rate: Maps' own") + " · "
+                + (on(KEY_FLICKER) ? "location flicker hidden" : "location flicker shown");
+    }
+
+    private static String rateText() {
+        long car = carMs;
+        if (car < 0) {
+            if (BydCar.isDiLink3()) return "GPS every " + DILINK3_FIX_MS + " ms";
+            SharedPreferences p = prefs();
+            car = p == null ? 0 : p.getLong(KEY_INTERVAL, 0);
+        }
+        return car > 0 ? "GPS every " + car + " ms" : "measuring the car's GPS rate";
+    }
+
+    public static void openPage(Activity host) {
+        SettingsPage.open(host, null, TITLE, () -> {
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            SharedPreferences p = prefs();
+            rows.add(SettingsPage.Row.toggle("Match the car's GPS rate",
+                    on(KEY_RATE) ? "Maps asks for GPS at the car's own rate (" + rateText() + ")"
+                            : "Maps asks for GPS every 100 ms during guidance", on(KEY_RATE),
+                    value -> { if (p != null) p.edit().putBoolean(KEY_RATE, value).apply(); }));
+            rows.add(SettingsPage.Row.toggle("Hide brief location flips",
+                    "Maps shows \"Turn on location\" only after location has been off for 3 s", on(KEY_FLICKER),
+                    value -> { if (p != null) p.edit().putBoolean(KEY_FLICKER, value).apply(); }));
+            rows.add(SettingsPage.Row.info("Changes apply to Maps' next GPS request",
+                    "Location flips hidden this time: " + flips + (BydCar.isByd() ? "" : " · not a BYD head unit")));
+            return rows;
+        });
+    }
+
     // ---- Location flicker ----
 
     /**
@@ -187,7 +241,7 @@ public final class BydGps {
      */
     public static boolean holdLocationOff(BroadcastReceiver receiver, Context context, Intent intent) {
         try {
-            if (!BydCar.isByd()) return false;
+            if (!BydCar.isByd() || !on(KEY_FLICKER)) return false;
             LocationManager lm = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
             if (lm == null) return false;
             long now = SystemClock.elapsedRealtime();

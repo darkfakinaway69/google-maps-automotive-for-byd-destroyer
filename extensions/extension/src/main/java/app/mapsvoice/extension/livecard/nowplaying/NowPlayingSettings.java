@@ -2,22 +2,22 @@ package app.mapsvoice.extension.livecard.nowplaying;
 
 import app.mapsvoice.extension.livecard.MapCentre;
 
+import app.mapsvoice.extension.settings.SettingsPage;
+
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.content.SharedPreferences;
-import android.view.View;
-import android.widget.Button;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Maps' Settings → "Live card: Now playing": the card's sizes (small, large; at least one stays on), where its lyrics
+ * Morphe BYD Settings → "Live card: Now playing": the card's sizes (small, large; at least one stays on), where its lyrics
  * come from, and whether the map moves aside for it. The card listens to all three, so it changes at once.
  */
 @SuppressWarnings("unused")
 public final class NowPlayingSettings {
-    private static final int THEME = android.R.style.Theme_DeviceDefault_Dialog_Alert;
-    static final String TITLE = "Live card: Now playing";
+    public static final String TITLE = "Live card: Now playing";
     private static final String[] SIZE_LABELS = {
             "Small: song and buttons",
             "Large: also the picture and lyrics",
@@ -44,13 +44,9 @@ public final class NowPlayingSettings {
         }
     }
 
-    public static Runnable getSettingsAction(Context context, View container) {
-        return () -> {
-            Activity activity = activity(context);
-            if (activity == null && container != null) activity = activity(container.getContext());
-            if (activity == null || activity.isFinishing()) return;
-            showMenu(activity);
-        };
+    /** Turned on by the Live card patch: its settings are in Morphe BYD Settings. */
+    public static boolean patched() {
+        return false;
     }
 
     /** "Small and large", "Small only" or "Large only". */
@@ -59,60 +55,59 @@ public final class NowPlayingSettings {
         return on[0] && on[1] ? "Small and large" : on[0] ? "Small only" : "Large only";
     }
 
-    private static void showMenu(Activity host) {
+    /** The card's page in Morphe BYD Settings. */
+    public static void openPage(Activity host) {
         final SharedPreferences preferences = prefs(host);
-        String[] items = {
-                "Card size: " + sizesText(preferences).toLowerCase(),
-                "Tap to change size: " + (TapResize.on(preferences) ? "on" : "off"),
-                "Lyrics: " + Lyrics.label(Lyrics.source(preferences)).toLowerCase(),
-                "Album art: " + ArtLayout.label(ArtLayout.get(preferences)).toLowerCase(),
-                "Move the map aside: " + (MapCentre.enabled(preferences) ? "on" : "off"),
-        };
-        new AlertDialog.Builder(host, THEME)
-                .setTitle(TITLE)
-                .setItems(items, (d, which) -> {
-                    if (which == 0) showSizes(host);
-                    else if (which == 1) showTapResize(host);
-                    else if (which == 2) showLyrics(host);
-                    else if (which == 3) showArtLayout(host);
-                    else showMapCentre(host);
-                })
-                .setNegativeButton("Close", null)
-                .show();
+        SettingsPage.open(host, null, TITLE, () -> {
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            rows.add(SettingsPage.Row.open("Card size", sizesText(preferences), () -> openSizes(host)));
+            rows.add(SettingsPage.Row.toggle("Tap to change size",
+                    "A tap on the card switches between small and large", TapResize.on(preferences),
+                    on -> preferences.edit().putBoolean(TapResize.KEY, on).apply()));
+            rows.add(SettingsPage.Row.open("Lyrics", Lyrics.label(Lyrics.source(preferences)), () -> {
+                String[] labels = new String[Lyrics.SOURCES.length];
+                int chosen = 0;
+                for (int i = 0; i < labels.length; i++) {
+                    labels[i] = Lyrics.description(Lyrics.SOURCES[i]);
+                    if (Lyrics.SOURCES[i].equals(Lyrics.source(preferences))) chosen = i;
+                }
+                SettingsPage.choose(host, null, "Lyrics", labels, chosen,
+                        which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply());
+            }));
+            rows.add(SettingsPage.Row.open("Album art", ArtLayout.label(ArtLayout.get(preferences))
+                    + " (or swipe the large card sideways)", () -> SettingsPage.choose(host, null, "Album art",
+                    new String[]{
+                            "Background: the picture fills the card",
+                            "Cover: a square cover at the top, lyrics under it",
+                    }, ArtLayout.COVER.equals(ArtLayout.get(preferences)) ? 1 : 0,
+                    which -> preferences.edit().putString(ArtLayout.KEY,
+                            which == 1 ? ArtLayout.COVER : ArtLayout.BACKGROUND).apply())));
+            rows.add(SettingsPage.Row.toggle("Move the map aside",
+                    MapCentre.enabled(preferences) ? "The car stays in view beside the card"
+                            : "The card can cover the car", MapCentre.enabled(preferences),
+                    on -> preferences.edit().putBoolean(MapCentre.KEY, on).apply()));
+            return rows;
+        });
     }
 
-    /** Map centre: beside the open card (the default), or Maps' own centre, which the card can cover. */
-    private static void showMapCentre(Activity host) {
+    /** Which sizes the card has: at least one. */
+    private static void openSizes(Activity host) {
         final SharedPreferences preferences = prefs(host);
-        String[] labels = {
-                "On: the car stays in view beside the card",
-                "Off: the card can cover the car",
-        };
-        new AlertDialog.Builder(host, THEME)
-                .setTitle("Move the map aside")
-                .setSingleChoiceItems(labels, MapCentre.enabled(preferences) ? 0 : 1, (d, which) -> {
-                    preferences.edit().putBoolean(MapCentre.KEY, which == 0).apply();
-                    d.dismiss();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    /** Tap to change size: a tap on the card switches small / large (the default), or does nothing. */
-    private static void showTapResize(Activity host) {
-        final SharedPreferences preferences = prefs(host);
-        String[] labels = {
-                "On: a tap on the card switches between the sizes",
-                "Off: the card keeps its size",
-        };
-        new AlertDialog.Builder(host, THEME)
-                .setTitle("Tap to change size")
-                .setSingleChoiceItems(labels, TapResize.on(preferences) ? 0 : 1, (d, which) -> {
-                    preferences.edit().putBoolean(TapResize.KEY, which == 0).apply();
-                    d.dismiss();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        SettingsPage.open(host, null, "Card size", () -> {
+            final boolean[] on = Styles.enabled(preferences);
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            for (int i = 0; i < SIZE_LABELS.length; i++) {
+                final int index = i;
+                String[] parts = SIZE_LABELS[i].split(": ", 2);
+                rows.add(SettingsPage.Row.toggle(parts[0], parts[1], on[i], value -> {
+                    boolean[] next = on.clone();
+                    next[index] = value;
+                    if (any(next)) Styles.save(preferences, next);   // at least one size
+                }));
+            }
+            rows.add(SettingsPage.Row.info("Tap the card to switch", "At least one size stays on"));
+            return rows;
+        });
     }
 
     /** Whether a tap on the card changes its size (kept in the card's preferences). */
@@ -125,64 +120,6 @@ public final class NowPlayingSettings {
         static boolean on(SharedPreferences preferences) {
             return preferences.getBoolean(KEY, true);
         }
-    }
-
-    /** Album art: behind the whole card (the default), or as a cover at the top. */
-    private static void showArtLayout(Activity host) {
-        final SharedPreferences preferences = prefs(host);
-        String[] labels = {
-                "Background: the picture fills the card",
-                "Cover: a square cover at the top, lyrics under it",
-        };
-        new AlertDialog.Builder(host, THEME)
-                .setTitle("Album art (or swipe the large card sideways)")
-                .setSingleChoiceItems(labels, ArtLayout.COVER.equals(ArtLayout.get(preferences)) ? 1 : 0,
-                        (d, which) -> {
-                            preferences.edit().putString(ArtLayout.KEY, which == 1 ? ArtLayout.COVER
-                                    : ArtLayout.BACKGROUND).apply();
-                            d.dismiss();
-                        })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    /** Lyrics: Third-party lyrics, else YouTube Music's own (the default), or only one of the two. */
-    private static void showLyrics(Activity host) {
-        final SharedPreferences preferences = prefs(host);
-        String[] labels = new String[Lyrics.SOURCES.length];
-        int checked = 0;
-        for (int i = 0; i < labels.length; i++) {
-            labels[i] = Lyrics.description(Lyrics.SOURCES[i]);
-            if (Lyrics.SOURCES[i].equals(Lyrics.source(preferences))) checked = i;
-        }
-        new AlertDialog.Builder(host, THEME)
-                .setTitle("Lyrics")
-                .setSingleChoiceItems(labels, checked, (d, which) -> {
-                    preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply();
-                    d.dismiss();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private static void showSizes(Activity host) {
-        final SharedPreferences preferences = prefs(host);
-        final boolean[] on = Styles.enabled(preferences);
-        AlertDialog dialog = new AlertDialog.Builder(host, THEME)
-                .setTitle("Card size (tap the card to switch)")
-                .setMultiChoiceItems(SIZE_LABELS, on, null)
-                .setPositiveButton("Save", (d, which) -> Styles.save(preferences, on))
-                .setNegativeButton("Cancel", null)
-                .create();
-        dialog.setOnShowListener(d -> {
-            final Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            save.setEnabled(any(on));
-            dialog.getListView().setOnItemClickListener((parent, view, position, id) -> {
-                on[position] = dialog.getListView().isItemChecked(position);
-                save.setEnabled(any(on));   // at least one size
-            });
-        });
-        dialog.show();
     }
 
     private static boolean any(boolean[] on) {
@@ -240,14 +177,6 @@ public final class NowPlayingSettings {
 
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences(NowPlayingCard.PREFERENCES, Context.MODE_PRIVATE);
-    }
-
-    private static Activity activity(Context context) {
-        while (context instanceof ContextWrapper) {
-            if (context instanceof Activity) return (Activity) context;
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
     }
 
     /** The card styles and which are on (kept in the card's preferences). */

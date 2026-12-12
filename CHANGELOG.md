@@ -1,10 +1,34 @@
 # Changelog
 
+## 1.16.10
+
+- **Navigation voice engine**: patches Maps 26.11 again ("Unrecognized navigation TTS layout ... provider selection").
+  Maps' voice choice is now recognized by what its code does rather than by its exact instruction layout, so 26.11
+  (and 26.10) work and small changes in later versions shouldn't break it.
+- **Navigation voice engine**: no longer needs fangkampanat's source; the README now explains it with this source's
+  own Maps patches.
+- **New: Morphe BYD Settings**: one row in Maps' Settings instead of a row per patch. It opens a panel in the middle
+  of the screen, light or dark as the system is set, with Voice engine, Live card: Now playing, BYD GPS stability and
+  BYD navigation voice volume, for the patches selected. The voice engine's dialogs follow the system's mode too.
+- Morphe BYD Settings' switches are Material 3 Expressive switches (a small handle off, a bigger one with a check on,
+  growing while pressed).
+- **Live card**: the card uses Google Sans again. It copied the font from Maps' first text on screen, which could
+  still be in Android's font; it now takes it only from a text actually in Google Sans (the one Maps gets through
+  MicroG-RE), and bold titles are bold.
+- **Live card**: swiping the large card sideways (Background ↔ Cover) moves it only a little now, with a firm limit,
+  and it settles back without wobbling.
+- **BYD GPS stability** and **BYD navigation voice volume**: on/off switches in Morphe BYD Settings; BYD GPS
+  stability's page shows the car's GPS rate.
+- **MicroG-RE support**: the app is named "Maps" again, with an **App name** option;
+  stock Google Maps Automotive says "Google Maps".
+- README: without YouTube Music's support patch the Live card doesn't "stay empty": the card and its bar don't show
+  at all (only while a connected music app has a song).
+
 ## 1.16.9
 
 - **New: MicroG-RE support** (Google Maps Automotive): Maps runs without Google Play services, using MicroG-RE, as
   `app.morphe.android.apps.maps` next to the car's own Maps. Works without Android Automotive's car service and on
-  BYD's user 0. Use it instead of fangkampanat's source (his patches bring his own MicroG-RE patch).
+  BYD's user 0.
 - **New: Android 10 support** (Google Maps Automotive): Maps 26.11 runs on Android 10 and 11 (DiLink 3). Every
   Android 11/12 feature Maps uses unchecked gets an Android 10 replacement; newer Android is unchanged.
 - **New: BYD GPS stability** (Google Maps Automotive), based on fangkampanat's BYD GPS interval and BYD location

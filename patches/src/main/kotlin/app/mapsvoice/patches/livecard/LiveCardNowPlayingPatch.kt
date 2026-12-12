@@ -1,7 +1,7 @@
 package app.mapsvoice.patches.livecard
 
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
-import app.mapsvoice.patches.addSettingsRow
+import app.mapsvoice.patches.settings.addToBydSettings
 import app.mapsvoice.patches.music.COMPATIBILITY_YOUTUBE_MUSIC
 import app.mapsvoice.patches.music.MediaBrowserAllowlistFingerprint
 import app.morphe.patcher.Fingerprint
@@ -119,7 +119,7 @@ val liveCardNowPlayingPatch = patch(
         applyOptions()
         keepMapCentreClear()
         // Settings → Live card: Now playing: card sizes, lyrics, map centre.
-        addSettingsRow(SETTINGS_CLASS, "Live card: Now playing")
+        addToBydSettings(SETTINGS_CLASS)
     }
 }
 

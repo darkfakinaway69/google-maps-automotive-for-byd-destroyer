@@ -39,8 +39,12 @@ Almost daily updates due to aggressive bug fixing and feature optimizations and 
    the patches come from several sources: continue).
 
 ## Google Maps Automotive
+### Morphe BYD Settings
+The Maps patches here add one row to Maps' Settings, **Morphe BYD Settings** (just above About & help). It opens a
+panel (light or dark, as the system is set) with each selected patch that has settings: Voice engine, Live card: Now playing, BYD GPS
+stability and BYD navigation voice volume.
 ### Navigation voice engine
-1. In Maps' **Settings → Voice engine**: choose the engine (Maps restarts).
+1. In Maps' **Settings → Morphe BYD Settings → Voice engine**: choose the engine (Maps restarts).
 ### Saved Home and Work
 When the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) asks Maps to "navigate home" or "navigate to work", Maps goes to your saved Home or Work instead of
 searching for places called "Home". Home and Work must be set in Maps.
@@ -61,6 +65,7 @@ thanks to him for finding both problems.
   within a split second, every few seconds, and Maps flashed its "Turn on location" screen each time. Maps now hears
   of location being off only after 3 s; if it comes back sooner, nothing shows.
 - Only on BYD head units; elsewhere Maps is unchanged.
+- **Morphe BYD Settings → BYD GPS stability** turns each fix on or off and shows the car's GPS rate.
 ### BYD navigation voice volume
 Based on fangkampanat's **BYD navigation volume** from
 [fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches); thanks
@@ -68,10 +73,12 @@ to him for finding BYD's navigation stream.
 - Maps' voice and alert sounds play on the car's **navigation volume** (its own setting in the car's sound settings,
   and the volume keys while Maps speaks), not the media volume: turning the music down no longer makes Maps quiet.
 - Head units without BYD's navigation volume keep Maps' own volume.
+- **Morphe BYD Settings → BYD navigation voice volume** turns it on or off.
 ### MicroG-RE support (Maps)
 Runs Google Maps Automotive without Google Play services, using
 [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) (`app.revanced.android.gms`), which must be installed.
 - The patched app is **app.morphe.android.apps.maps**, so it installs **next to** the car's own Maps.
+- It is named **Maps** under its icon; the **App name** option changes that (stock is "Google Maps").
 - Sign-in, location and traffic go through MicroG-RE. Opening Maps says so if MicroG-RE is missing or turned off.
 - On head units without Android Automotive's car service (a BYD on plain Android) Maps runs without it instead of
   crashing, and it no longer quits at start on BYD's user 0.
@@ -86,15 +93,16 @@ Maps 26.11 is built for Android 12L and up and stops at once on older Android. W
 A card on the map with the song YouTube Music is playing: its picture, title and artist, a wavy seek bar,
 play/pause, previous and next, and the song's lyrics scrolling with it.
 
-Also patch YouTube Music with [Live card: Now playing support](#live-card-now-playing-support), or the card stays
-empty.
+Also patch YouTube Music with [Live card: Now playing support](#live-card-now-playing-support): without it Maps can't
+connect to YouTube Music. The card (and its bar) only shows while a connected music app has a song playing or paused;
+with none, nothing is added to the map.
 
 | Large | Small |
 |---|---|
 | ![Live card: Now playing, large](.github/assets/now-playing-card-large.webp) | ![Live card: Now playing, small](.github/assets/now-playing-card-small.webp) |
 
 - It sits in the middle of the screen's height. **Tap** it to switch between large and small (once Small is on in
-  Settings → Card size; Settings → Tap to change size turns tapping off).
+  Card size; Tap to change size turns tapping off).
 - **Swipe** the large card sideways to switch its layout: the album art behind the whole card, or a square **cover**
   in the middle, the lyrics under it and the title under them. A row of dots at
   the top shows which layout is on; it fades away after a moment.
@@ -109,7 +117,7 @@ empty.
 - Lyrics: from Morphe's **Third-party lyrics** in YouTube Music when it has them, else the lyrics YouTube Music itself
   shows.
 
-**Settings → Live card: Now playing** (in Maps)
+**Settings → Morphe BYD Settings → Live card: Now playing** (in Maps)
 
 | Setting | Default | |
 |---|---|---|
@@ -148,7 +156,7 @@ Needed for **Live card: Now playing** in Maps. Nothing changes in YouTube Music 
 
 - YouTube Music only lets apps on its own list connect to its player (as Android Auto does). Google's Maps is on
   that list because of Google's signature, and a patched Maps loses that signature, so YouTube Music turns it away.
-  This patch lets the patched Maps connect. Without it, Maps' card stays empty.
+  This patch lets the patched Maps connect. Without it, Maps shows no card at all.
 - With Morphe's **Third-party lyrics** also selected, it passes those lyrics and the line being sung on to Maps.
 
 ### Assistant autoplay
@@ -174,7 +182,5 @@ goes wrong, then open the icon again to **View**, **Save** or **Share** the log.
 GPLv3. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Parts of the Google Maps patches are ported from or based on
 [fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches) (GPLv3):
 Navigation voice engine (his Navigation speech), BYD GPS stability (his BYD GPS interval and BYD location flicker fix)
-and BYD navigation voice volume (his BYD navigation volume). MicroG-RE support and Android 10 support (Maps) are
-written anew for this source, after his Google Maps Automotive for MicroG-RE and Android 9 (API 28) showed that both
-were possible. Thanks to fangkampanat for his work.
+and BYD navigation voice volume (his BYD navigation volume). Thanks to fangkampanat for his work.
 Not affiliated with Morphe, Google or BYD.
