@@ -31,7 +31,7 @@ Almost daily updates due to aggressive bug fixing and feature optimizations and 
 3. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
 
 ## FUTURE PLANS
-1. Spotify support for Assistant Autoplay (need to test with different spotify versions including the already patched versions and automotive version)
+1. Spotify(original & patched(byd multi patcher) support for Assistant Autoplay (need to test with different spotify versions including the already patched versions and automotive version)
 
 ## INSTALLATION
 1. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/byd-app-morphe-patches`
