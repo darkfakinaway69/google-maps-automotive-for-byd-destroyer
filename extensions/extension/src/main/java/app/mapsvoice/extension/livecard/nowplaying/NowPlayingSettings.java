@@ -85,7 +85,7 @@ public final class NowPlayingSettings {
         return text;
     }
 
-    /** Which apps' cards may appear: at least one. */
+    /** Which apps' cards may appear (all off by default: Maps looks for an app only once its card is on). */
     private static void openApps(Activity host) {
         final SharedPreferences preferences = prefs(host);
         SettingsPage.open(host, null, "Cards shown", () -> {
@@ -234,8 +234,18 @@ public final class NowPlayingSettings {
             return null;
         }
 
+        /**
+         * Whether [app]'s card is on. Off until turned on in Settings → Live cards → Cards shown (1.16.28): Maps doesn't
+         * look for an app, or connect to it, until its card is on.
+         */
         static boolean on(SharedPreferences preferences, String app) {
-            return preferences.getBoolean(KEY_PREFIX + app, true);
+            return preferences.getBoolean(KEY_PREFIX + app, false);
+        }
+
+        /** Whether any app's card is on. */
+        static boolean anyOn(SharedPreferences preferences) {
+            for (String a : ALL) if (on(preferences, a)) return true;
+            return false;
         }
 
         /** Whether a music app's card may appear (apps without a Live card of their own: always). */
@@ -244,13 +254,8 @@ public final class NowPlayingSettings {
             return app == null || on(preferences, app);
         }
 
-        /** At least one card stays on. */
+        /** Turns [app]'s card on or off (all can be off: then no card shows and no app is looked for). */
         static void set(SharedPreferences preferences, String app, boolean on) {
-            if (!on) {
-                boolean other = false;
-                for (String a : ALL) if (!a.equals(app) && on(preferences, a)) other = true;
-                if (!other) return;
-            }
             preferences.edit().putBoolean(KEY_PREFIX + app, on).apply();
         }
 
@@ -270,7 +275,7 @@ public final class NowPlayingSettings {
                 if (text.length() > 0) text.append(", ");
                 text.append(label(a));
             }
-            return text.toString();
+            return text.length() == 0 ? "None" : text.toString();
         }
     }
 

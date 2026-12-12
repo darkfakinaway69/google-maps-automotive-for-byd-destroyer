@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.28
+
+- **Live card: Now playing**: the YouTube Music and Spotify cards are off until you turn them on (Morphe BYD Settings
+  → Live cards → Cards shown). Maps doesn't look for a music app, or connect to it, until its card is on, and with
+  no card on it no longer asks Android for music apps every 15 s, which could cause a small hitch on slow head units.
+  Any card can be turned off now, even the last one. Cards you turned on or off before keep their setting.
+
 ## 1.16.27
 
 - **Live card: Now playing**: the small card is on by default (with the large one), so a tap on the card switches

@@ -158,6 +158,11 @@ final class Player {
     private void connect() {
         main.removeCallbacks(retry);
         if (!wanted) return;
+        // No card turned on (and no music apps set in the patch's options): nothing to look for, and no asking again.
+        if (!NowPlayingSettings.LiveApps.anyOn(NowPlayingSettings.prefs(context)) && NowPlaying.musicApps().length == 0) {
+            Log.i(NowPlaying.TAG, "no Live card turned on: not looking for music apps");
+            return;
+        }
         List<ComponentName> services = findServices();
         if (services.isEmpty()) {
             String[] apps = NowPlaying.musicApps();
