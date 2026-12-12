@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.14",
+  "version": "1.16.15",
   "patches": [
     {
       "name": "Android 10 support",
@@ -21,7 +21,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -111,7 +111,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -141,7 +141,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -171,7 +171,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -200,7 +200,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": null,
+              "version": "1.13298.1030499603.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -229,7 +229,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": null,
+              "version": "1.13298.1030499603.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -259,7 +259,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -289,7 +289,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -387,7 +387,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": null,
+              "version": "1.13298.1030499603.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -417,7 +417,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -460,7 +460,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -506,7 +506,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -526,7 +526,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": null,
+              "version": "1.13298.1030499603.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -556,7 +556,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": null,
+              "version": "26.11.300002.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -585,7 +585,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": null,
+              "version": "1.13298.1030499603.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
