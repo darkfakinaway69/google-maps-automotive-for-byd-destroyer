@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.4
+
+- **Live card: Now playing**: fixed Maps crashing a few seconds after it opened (and again on every restart) since
+  1.16.3, and the lyrics box showing the whole song instead of three lines (two with the cover). The card no longer
+  turns off clipping inside itself; the cover's grow into the picture behind the card is now drawn by its own layer
+  in the card.
+
 ## 1.16.3
 
 - **Live card: Now playing**: switching layouts, the cover grows into the picture behind the card (and back) instead of

@@ -100,6 +100,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final CoverBox coverBox;
     private final FrameLayout coverSquare;
     private final ImageView cover;
+    /** The cover while it grows into the picture behind the card (or back), drawn in the card itself. */
+    private final ImageView coverGhost;
+    private float ghostRadius;
     private final View handleView;
     /** The cover layout is chosen. */
     private boolean coverLayout;
@@ -289,16 +292,27 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         addView(scrimView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         art0 = art;
         scrim0 = scrimView;
+        // Changing layout, the cover grows into the picture behind the card (and back): drawn by this copy of it, right
+        // in the card (clipped by the card's rounded outline), while the cover itself is hidden.
+        coverGhost = new ImageView(context);
+        coverGhost.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        coverGhost.setClipToOutline(true);
+        coverGhost.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), Math.max(0f, ghostRadius));
+            }
+        });
+        coverGhost.setPivotX(0f);
+        coverGhost.setPivotY(0f);
+        coverGhost.setVisibility(GONE);
+        addView(coverGhost, new LayoutParams(1, 1, Gravity.TOP | Gravity.LEFT));
 
         // Big.
         LinearLayout bigLayout = new LinearLayout(context);
         bigLayout.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(PAD_DP);
         bigLayout.setPadding(pad, pad, pad, pad);
-        // The cover grows out of its place to fill the card when the layout changes: nothing inside may clip it (the
-        // card's own rounded outline does).
-        bigLayout.setClipChildren(false);
-        bigLayout.setClipToPadding(false);
         // At the card's bottom, as tall as the large card: while the card changes size it is cut off at the top,
         // not squeezed, and its controls stay where the small card's are.
         addView(bigLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
@@ -306,7 +320,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
         // The handle: everything above the progress line (drag to move, tap to make small).
         LinearLayout handle = new LinearLayout(context);
-        handle.setClipChildren(false);
         handle.setOrientation(LinearLayout.VERTICAL);
         bigLayout.addView(handle, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout top = new LinearLayout(context);
@@ -338,14 +351,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // The cover layout's square cover (rounded, Material 3's large shape), in the middle; the app's icon stays at the
         // top left, where the other layout has it.
         coverBox = new CoverBox(context);
-        coverBox.setClipChildren(false);
         coverSquare = new FrameLayout(context);
         coverSquare.setClipToOutline(true);
         coverSquare.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), coverRadius < 0 ? dp(COVER_CORNER_DP)
-                        : coverRadius);
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(COVER_CORNER_DP));
             }
         });
         coverSquare.setPivotX(0f);
@@ -680,6 +691,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void setArt(Bitmap bitmap, ArtColors c) {
         art.setImageBitmap(bitmap);
         cover.setImageBitmap(bitmap);
+        coverGhost.setImageBitmap(bitmap);
         if (bitmap != null) {
             artAlpha.snapTo(0f);
             artAlpha.animateTo(1f);
@@ -774,7 +786,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void layoutFrame(float v) {
         layoutV = v;
         float shown = clamp(v);
-        coverSquare.setAlpha(clamp(v / 0.3f));   // fades only once it covers the card: the picture behind takes over
         applyCoverTransform();
         if (!morphing) art.setAlpha(artShown());
         paintScrim();
@@ -1075,44 +1086,53 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
     }
 
-    /** The cover's corner radius in its own (unscaled) size, or -1 for its usual 16 dp. */
-    private float coverRadius = -1;
 
     /**
      * The cover's scale and place. Changing layout it is a container transform (Material 3 Expressive): at
      * [layoutV] 1 the cover is in its place; toward 0 it grows, centred, until it covers the whole card the way the
      * picture behind the card does (the same crop), its corners turning into the card's, so it becomes that picture.
-     * Its move when lyrics go on or off (the flip) is added on top.
+     * Meanwhile a copy of it in the card itself ({@link #coverGhost}) draws it, so nothing inside the card has to stop
+     * clipping. In its place, its move when lyrics go on or off (the flip) applies.
      */
     private void applyCoverTransform() {
         int side = coverSquare.getWidth();
         float v = layoutV;
-        float scale = coverFlipScale, tx = coverFlipX, ty = coverFlipY, radius = dp(COVER_CORNER_DP);
-        if (side > 0 && getWidth() > 0 && v < 0.999f) {
+        boolean growing = side > 0 && getWidth() > 0 && v < 0.999f && coverBox.getVisibility() == VISIBLE;
+        if (growing) {
             Rect place = new Rect(0, 0, side, side);
             offsetDescendantRectToMyCoords(coverSquare, place);
             float full = Math.max(getWidth(), getHeight()) / (float) side;   // covers the card
-            float fullLeft = (getWidth() - side * full) / 2f - place.left;
-            float fullTop = (getHeight() - side * full) / 2f - place.top;
             float s = lerp(full, 1f, v);
-            scale *= s;
-            tx += lerp(fullLeft, 0f, v);
-            ty += lerp(fullTop, 0f, v);
-            radius = lerp(dp(CORNER_DP), dp(COVER_CORNER_DP) * s, clamp(v)) / s;   // the card's corners, as drawn
+            LayoutParams lp = (LayoutParams) coverGhost.getLayoutParams();
+            if (lp.width != side || lp.height != side) {
+                lp.width = side;
+                lp.height = side;
+                coverGhost.setLayoutParams(lp);
+            }
+            coverGhost.setScaleX(s);
+            coverGhost.setScaleY(s);
+            coverGhost.setTranslationX(lerp((getWidth() - side * full) / 2f, place.left, v));
+            coverGhost.setTranslationY(lerp((getHeight() - side * full) / 2f, place.top, v));
+            float radius = lerp(dp(CORNER_DP), dp(COVER_CORNER_DP) * s, clamp(v)) / s;   // the card's corners, as drawn
+            if (Math.abs(radius - ghostRadius) > 0.5f) {
+                ghostRadius = radius;
+                coverGhost.invalidateOutline();
+            }
+            coverGhost.setAlpha(clamp(v / 0.3f));   // fades only once it covers the card: the picture behind takes over
+            if (coverGhost.getVisibility() != VISIBLE) coverGhost.setVisibility(VISIBLE);
+            coverSquare.setAlpha(0f);
         } else {
-            radius = dp(COVER_CORNER_DP);
+            if (coverGhost.getVisibility() != GONE) coverGhost.setVisibility(GONE);
+            coverSquare.setAlpha(v >= 0.999f ? 1f : 0f);
         }
         coverSquare.setPivotX(0f);
         coverSquare.setPivotY(0f);
-        coverSquare.setScaleX(scale);
-        coverSquare.setScaleY(scale);
-        coverSquare.setTranslationX(tx);
-        coverSquare.setTranslationY(ty);
-        if (Math.abs(radius - coverRadius) > 0.5f) {
-            coverRadius = radius;
-            coverSquare.invalidateOutline();
-        }
+        coverSquare.setScaleX(coverFlipScale);
+        coverSquare.setScaleY(coverFlipScale);
+        coverSquare.setTranslationX(coverFlipX);
+        coverSquare.setTranslationY(coverFlipY);
     }
+
 
     private void buildLyrics(String[] lines, long[] times, boolean synced) {
         lyricsList.removeAllViews();
