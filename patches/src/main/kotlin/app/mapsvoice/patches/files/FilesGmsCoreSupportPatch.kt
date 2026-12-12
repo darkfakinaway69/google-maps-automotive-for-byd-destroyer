@@ -42,7 +42,8 @@ internal val COMPATIBILITY_FILES = Compatibility(
     signatures = setOf(
         "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14",
     ),
-    targets = listOf(AppTarget(version = null, minSdk = 26)),
+    // The version the patches are made and tested with: Morphe Manager shows it as the stable one.
+    targets = listOf(AppTarget(version = "1.13298.1030499603.1", minSdk = 26)),
 )
 
 /** GoogleApiAvailability's "is Play services available" check: (Context, int) -> status code. */

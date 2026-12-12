@@ -82,7 +82,8 @@ internal val COMPATIBILITY_MAPS_AUTOMOTIVE = Compatibility(
         "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
         "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678",
     ),
-    targets = listOf(AppTarget(version = null, minSdk = 29)),
+    // The version the patches are made and tested with: Morphe Manager shows it as the stable one.
+    targets = listOf(AppTarget(version = "26.11.300002.E", minSdk = 29)),
     formFactor = FormFactor.AUTOMOTIVE,
 )
 

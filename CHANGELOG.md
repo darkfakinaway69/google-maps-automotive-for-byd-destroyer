@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.15
+
+- Morphe Manager now shows the tested app versions as the stable ones: Google Maps Automotive **26.11.300002.E** and
+  Files by Google **1.13298.1030499603.1** (YouTube Music 9.35.54 and Spotify 9.2.8.2987 already were).
+
 ## 1.16.14
 
 - New **Display size** (Maps): choose Maps' own display density (System, 200, 180 or 160 dpi) in Morphe BYD
