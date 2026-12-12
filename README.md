@@ -41,11 +41,7 @@ Almost daily updates due to aggressive bug fixing and feature optimizations and 
 
 ## Google Maps Automotive
 ### Navigation voice engine
-Use it **with** [fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches),
-**in place of** their **Navigation speech** patch.
-1. Add both sources: this one and `https://github.com/fangkampanat/google-maps-automotive-patches`.
-2. Select fangkampanat's patches **except Navigation speech**, and **Navigation voice engine** from this source.
-3. In Maps' **Settings → Voice engine**: choose the engine (Maps restarts).
+1. In Maps' **Settings → Voice engine**: choose the engine (Maps restarts).
 ### Saved Home and Work
 When the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) asks Maps to "navigate home" or "navigate to work", Maps goes to your saved Home or Work instead of
 searching for places called "Home". Home and Work must be set in Maps.
