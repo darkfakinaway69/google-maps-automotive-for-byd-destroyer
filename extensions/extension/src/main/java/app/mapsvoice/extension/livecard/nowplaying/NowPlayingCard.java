@@ -3,6 +3,7 @@ package app.mapsvoice.extension.livecard.nowplaying;
 import app.mapsvoice.extension.livecard.MapCentre;
 import app.mapsvoice.extension.livecard.PageDots;
 import app.mapsvoice.extension.livecard.PullBar;
+import app.mapsvoice.extension.livecard.SkipMotion;
 import app.mapsvoice.extension.livecard.Spring;
 import app.mapsvoice.extension.livecard.nowplaying.youtubemusic.YouTubeLyrics;
 import app.mapsvoice.extension.livecard.nowplaying.youtubemusic.YouTubeMusicSupport;
@@ -68,7 +69,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The same space inside the card on all four sides, big or small (to what you see of each button). */
     private static final int PAD_DP = 24;
     /** How far inside their touch areas the X and next icons are drawn (pulled out by this much to line up). */
-    private static final int CLOSE_INSET_DP = 17, NEXT_INSET_DP = 23;
+    private static final int CLOSE_INSET_DP = 17;
+    /** Previous / next: round tonal buttons as tall as play/pause (large and small card), this far apart. */
+    private static final int SKIP_DP = 72, SMALL_SKIP_DP = 64, SKIP_GAP_DP = 8;
     /** Space between the card and the edges of Maps' screen. */
     private static final int EDGE_DP = 24;
 
@@ -458,18 +461,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         play = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
         play.setPadding(dp(22), dp(22), dp(22), dp(22));
         play.setOnClickListener(v -> player.playPause());
-        controls.addView(play, new LinearLayout.LayoutParams(dp(128), dp(72)));
+        controls.addView(play, new LinearLayout.LayoutParams(dp(120), dp(72)));   // fits the 320 dp card with previous / next
         controls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        // Previous and next: tonal round buttons as tall as play/pause, side by side at the end of the row; next's
+        // container (not its icon) lines up with the content's edge, as play/pause's does on the other side.
         previousIcon = new Icon(Icon.PREVIOUS, TEXT);
-        previous = iconButton(context, previousIcon, "Previous");
-        previous.setOnClickListener(v -> player.previous());
-        controls.addView(previous, new LinearLayout.LayoutParams(dp(64), dp(64)));
-        controls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        previous = skipButton(context, previousIcon, "Previous", -1, SKIP_DP, () -> player.previous());
+        controls.addView(previous, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
         nextIcon = new Icon(Icon.NEXT, TEXT);
-        next = iconButton(context, nextIcon, "Next");
-        next.setOnClickListener(v -> player.next());
-        LinearLayout.LayoutParams nextParams = new LinearLayout.LayoutParams(dp(64), dp(64));
-        nextParams.rightMargin = -dp(NEXT_INSET_DP);
+        next = skipButton(context, nextIcon, "Next", 1, SKIP_DP, () -> player.next());
+        LinearLayout.LayoutParams nextParams = new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP));
+        nextParams.leftMargin = dp(SKIP_GAP_DP);
         controls.addView(next, nextParams);
 
         // Small: title, artist and play/pause.
@@ -514,14 +516,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallPlay.setOnClickListener(v -> player.playPause());
         smallControls.addView(smallPlay, new LinearLayout.LayoutParams(dp(120), dp(64)));
         smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
-        smallPrevious = iconButton(context, new Icon(Icon.PREVIOUS, TEXT), "Previous");
-        smallPrevious.setOnClickListener(v -> player.previous());
-        smallControls.addView(smallPrevious, new LinearLayout.LayoutParams(dp(64), dp(64)));
-        smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
-        smallNext = iconButton(context, new Icon(Icon.NEXT, TEXT), "Next");
-        smallNext.setOnClickListener(v -> player.next());
-        LinearLayout.LayoutParams smallNextParams = new LinearLayout.LayoutParams(dp(64), dp(64));
-        smallNextParams.rightMargin = -dp(NEXT_INSET_DP);
+        smallPrevious = skipButton(context, new Icon(Icon.PREVIOUS, TEXT), "Previous", -1, SMALL_SKIP_DP,
+                () -> player.previous());
+        smallControls.addView(smallPrevious, new LinearLayout.LayoutParams(dp(SMALL_SKIP_DP), dp(SMALL_SKIP_DP)));
+        smallNext = skipButton(context, new Icon(Icon.NEXT, TEXT), "Next", 1, SMALL_SKIP_DP, () -> player.next());
+        LinearLayout.LayoutParams smallNextParams = new LinearLayout.LayoutParams(dp(SMALL_SKIP_DP), dp(SMALL_SKIP_DP));
+        smallNextParams.leftMargin = dp(SKIP_GAP_DP);
         smallControls.addView(smallNext, smallNextParams);
 
         // Closed: a slim bar at the screen's edge (tap it, or pull it toward the map, to open the card; drag it up or
@@ -1514,7 +1514,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lp.gravity = Gravity.CENTER_VERTICAL | (edgeRight ? Gravity.LEFT : Gravity.RIGHT);
         lp.leftMargin = lp.rightMargin = dp(6);
         cardDots.setLayoutParams(lp);
-        int pad = dp(PAD_DP), inside = dp(PAD_DP + 6);
+        // The same padding all around; a little more on the inside edge only when there is more than one Live card
+        // (their indicator sits there).
+        int pad = dp(PAD_DP), inside = LIVE_CARDS > 1 ? dp(PAD_DP + 6) : pad;
         big.setPadding(edgeRight ? inside : pad, pad, edgeRight ? pad : inside, pad);
         minBigW = -1;
     }
@@ -2623,6 +2625,24 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         ImageView b = iconButton(context, new Icon(Icon.CLOSE, TEXT), "Close the music card");
         b.setPadding(dp(14), dp(14), dp(14), dp(14));
         b.setOnClickListener(v -> setClosed(true));
+        return b;
+    }
+
+    /** A previous / next button: a tonal round button that morphs when pressed and nudges its icon when tapped. */
+    private ImageView skipButton(Context context, Icon icon, String description, int direction, int sizeDp,
+                                 Runnable action) {
+        ImageView b = new ImageView(context);
+        b.setImageDrawable(icon);
+        int p = Math.round(sizeDp * 0.25f);   // the icon a half of the button: 36 dp in 72, 32 dp in 64
+        b.setPadding(dp(p), dp(p), dp(p), dp(p));
+        b.setContentDescription(description);
+        b.setClickable(true);
+        b.setFocusable(true);
+        SkipMotion motion = SkipMotion.attach(b, direction, icon::setShift);
+        b.setOnClickListener(v -> {
+            motion.skipped();
+            action.run();
+        });
         return b;
     }
 

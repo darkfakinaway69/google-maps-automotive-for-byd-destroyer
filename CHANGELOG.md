@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.16.5
+
+- **Live card: Now playing**: previous and next are Material 3 Expressive tonal buttons, round and as tall as
+  play/pause (72 dp; 64 dp on the small card), side by side at the end of the row. Pressed, a button morphs to a
+  rounded square, darkens and shrinks a little; let go, it springs back round. Tapped, its icon nudges the way it
+  skips. Play/pause is a little narrower (120 dp) so the row fits the narrowest card.
+- **Live card: Now playing**: the same 24 dp padding on every side of the card; the side away from the screen's edge
+  no longer has 6 dp extra, and next's button lines up with the edge of the content, as play/pause does.
+
 ## 1.16.4
 
 - **Live card: Now playing**: fixed Maps crashing a few seconds after it opened (and again on every restart) since

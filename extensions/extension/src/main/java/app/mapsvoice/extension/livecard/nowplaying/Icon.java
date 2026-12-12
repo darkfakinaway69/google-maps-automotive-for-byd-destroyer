@@ -17,6 +17,8 @@ final class Icon extends Drawable {
     private final Path path = new Path(), bar = new Path();
     private final Matrix turn = new Matrix();
     private int kind;
+    /** How far the icon is drawn to the side of its place (a skip button's nudge), in pixels. */
+    private float shift;
 
     Icon(int kind, int color) {
         this.kind = kind;
@@ -26,6 +28,12 @@ final class Icon extends Drawable {
 
     void setColor(int color) {
         paint.setColor(color);
+        invalidateSelf();
+    }
+
+    void setShift(float shift) {
+        if (this.shift == shift) return;
+        this.shift = shift;
         invalidateSelf();
     }
 
@@ -81,7 +89,14 @@ final class Icon extends Drawable {
                 triangle(x + s * 0.45f, y + s * 0.2f, x + s * 0.72f, y + s * 0.3f, x + s * 0.45f, y + s * 0.4f);
                 break;
         }
-        canvas.drawPath(path, paint);
+        if (shift != 0f) {
+            int saved = canvas.save();
+            canvas.translate(shift, 0f);
+            canvas.drawPath(path, paint);
+            canvas.restoreToCount(saved);
+        } else {
+            canvas.drawPath(path, paint);
+        }
     }
 
     private void triangle(float ax, float ay, float bx, float by, float cx, float cy) {
