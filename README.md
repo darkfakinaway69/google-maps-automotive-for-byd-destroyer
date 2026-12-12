@@ -9,6 +9,10 @@ services.
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work. |
 | Google Maps Automotive | [Assistant Button](#assistant-button) | Maps' own Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Google Maps Automotive | [Live card: Now playing](#live-card-now-playing) | Shows the song YouTube Music is playing on the map, with buttons and scrolling lyrics. |
+| Google Maps Automotive | [BYD GPS stability](#byd-gps-stability) | Asks for GPS at the rate the car really gives it, and stops BYD's brief location flips from flashing Maps' "Turn on location" screen. |
+| Google Maps Automotive | [BYD navigation voice volume](#byd-navigation-voice-volume) | Maps speaks on the car's navigation volume instead of the media volume. |
+| Google Maps Automotive | [MicroG-RE support](#microg-re-support-maps) | Runs Maps without Google Play services, using MicroG-RE. Installs next to stock Maps. |
+| Google Maps Automotive | [Android 10 support](#android-10-support) | Runs Maps 26.11 on Android 10 and 11 head units (such as DiLink 3). |
 | YouTube Music | [Live card: Now playing support](#live-card-now-playing-support) | Needed for **Live card: Now playing**: lets Maps connect to YouTube Music. |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB Drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
@@ -51,6 +55,40 @@ Maps' own **Gemini** button opens the
 only with Google's car assistant; with this patch it shows while the BYD Destroyer Assistant is installed, in Maps'
 own Gemini look instead of the old mic. It is always the last of Maps' round buttons, below the compass and the report
 incident (warning) button.
+### BYD GPS stability
+Works with the **BYD Destroyer 05, Dolphin and Seal**. Based on fangkampanat's **BYD GPS interval** and **BYD location
+flicker fix** from [fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches);
+thanks to him for finding both problems. Select it **instead of** those two patches.
+- **GPS rate**: during guidance Maps asks for a GPS position every 100 ms, but a BYD gives one every 500 ms (DiLink 3)
+  whatever is asked. Every GPS request of Maps now asks at the car's real rate: 500 ms on DiLink 3, measured once on
+  other BYD head units (and again every 30 days). Never slower than 1 s, and Maps' slower requests stay as they are.
+- **Location flicker**: when BYD's GPS sees no satellites (parked under a roof) it turns location off and on again
+  within a split second, every few seconds, and Maps flashed its "Turn on location" screen each time. Maps now hears
+  of location being off only after 3 s; if it comes back sooner, nothing shows.
+- Only on BYD head units; elsewhere Maps is unchanged.
+### BYD navigation voice volume
+Based on fangkampanat's **BYD navigation volume** from
+[fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches); thanks
+to him for finding BYD's navigation stream. Select it **instead of** that patch.
+- Maps' voice and alert sounds play on the car's **navigation volume** (its own setting in the car's sound settings,
+  and the volume keys while Maps speaks), not the media volume: turning the music down no longer makes Maps quiet.
+- Head units without BYD's navigation volume keep Maps' own volume.
+### MicroG-RE support (Maps)
+Runs Google Maps Automotive without Google Play services, using
+[MicroG-RE](https://github.com/MorpheApp/MicroG-RE) (`app.revanced.android.gms`), which must be installed.
+- The patched app is **app.morphe.android.apps.maps**, so it installs **next to** the car's own Maps.
+- Sign-in, location and traffic go through MicroG-RE. Opening Maps says so if MicroG-RE is missing or turned off.
+- On head units without Android Automotive's car service (a BYD on plain Android) Maps runs without it instead of
+  crashing, and it no longer quits at start on BYD's user 0.
+- Use it **instead of** fangkampanat's source, not with it: nearly all of his Maps patches bring his own MicroG-RE
+  patch (**Google Maps Automotive for MicroG-RE**), and the two can't both rename Maps.
+### Android 10 support
+Maps 26.11 is built for Android 12L and up and stops at once on older Android. With this patch it runs on
+**Android 10 and 11** (BYD DiLink 3, such as the Destroyer 05) as well; on Android 12 and up nothing changes.
+- Every Android 11/12 feature Maps uses without checking gets a replacement on older Android: insets and window size,
+  number formats, network checks, notifications and more.
+- Made for **Maps 26.11**. Other versions may use features it doesn't cover yet; the patch log lists them.
+- Select **MicroG-RE support** too.
 ### Live card: Now playing
 A card on the map with the song YouTube Music is playing: its picture, title and artist, a wavy seek bar,
 play/pause, previous and next, and the song's lyrics scrolling with it.
@@ -140,6 +178,10 @@ goes wrong, then open the icon again to **View**, **Save** or **Share** the log.
 
 ## License
 
-GPLv3. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Parts of the Google Maps patch are ported from
-[fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches) (GPLv3).
+GPLv3. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Parts of the Google Maps patches are ported from or based on
+[fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches) (GPLv3):
+Navigation voice engine (his Navigation speech), BYD GPS stability (his BYD GPS interval and BYD location flicker fix)
+and BYD navigation voice volume (his BYD navigation volume). MicroG-RE support and Android 10 support (Maps) are
+written anew for this source, after his Google Maps Automotive for MicroG-RE and Android 9 (API 28) showed that both
+were possible. Thanks to fangkampanat for his work.
 Not affiliated with Morphe, Google or BYD.

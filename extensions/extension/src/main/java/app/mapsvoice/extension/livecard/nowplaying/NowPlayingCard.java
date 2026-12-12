@@ -70,8 +70,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private static final int PAD_DP = 24;
     /** How far inside their touch areas the X and next icons are drawn (pulled out by this much to line up). */
     private static final int CLOSE_INSET_DP = 17;
-    /** The next icon's right edge is this far inside its button: 18 dp padding plus a fifth of its 28 dp icon. */
-    private static final float NEXT_INSET_DP = 18f + 28f * 0.2f;
     /** Previous / next: their touch areas (the icon is drawn in the middle, see {@link #skipButton}). */
     private static final int SKIP_DP = 64;
     /** Space between the card and the edges of Maps' screen. */
@@ -356,6 +354,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // The cover layout's square cover (rounded, Material 3's large shape), in the middle; the app's icon stays at the
         // top left, where the other layout has it.
         coverBox = new CoverBox(context);
+        // While the cover shrinks to make room for the lyrics, it is drawn at its old size over its new, smaller box:
+        // the box must not cut it off, and it is drawn above the lyrics' room (no shadow: the box has no background).
+        coverBox.setClipChildren(false);
+        coverBox.setTranslationZ(1f);
         coverSquare = new FrameLayout(context);
         coverSquare.setClipToOutline(true);
         coverSquare.setOutlineProvider(new ViewOutlineProvider() {
@@ -400,6 +402,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsParams.bottomMargin = dp(12);
         handle.addView(lyricsScroll, lyricsParams);
         lyricsScroll.setVisibility(GONE);
+        // Turned back on (or resized), the lyrics open at the line being sung: hidden, they could not follow it, and
+        // scrolling there from where they stopped showed the earlier lines above it as if it had just started.
+        lyricsScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot && b - t > 0) keepLine();
+        });
         lyricsBox();
         applySpace();
         lyricsScroll.setOnTouchListener((v, e) -> {
@@ -471,9 +478,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         controls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
         nextIcon = new Icon(Icon.NEXT, TEXT);
         next = skipButton(context, nextIcon, "Next", 1, () -> player.next());
-        LinearLayout.LayoutParams nextParams = new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP));
-        nextParams.rightMargin = -Math.round(dp(1) * NEXT_INSET_DP);   // its icon lines up with the content's edge
-        controls.addView(next, nextParams);
+        // Wholly inside the content (no negative margin): the icon sits 18 dp in from the content's edge, away from
+        // the card's side, and its press animation is never cut off.
+        controls.addView(next, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
 
         // Small: title, artist and play/pause.
         LinearLayout smallLayout = new LinearLayout(context);
@@ -521,9 +528,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallControls.addView(smallPrevious, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
         smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
         smallNext = skipButton(context, new Icon(Icon.NEXT, TEXT), "Next", 1, () -> player.next());
-        LinearLayout.LayoutParams smallNextParams = new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP));
-        smallNextParams.rightMargin = -Math.round(dp(1) * NEXT_INSET_DP);
-        smallControls.addView(smallNext, smallNextParams);
+        smallControls.addView(smallNext, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
 
         // Closed: a slim bar at the screen's edge (tap it, or pull it toward the map, to open the card; drag it up or
         // down to move it). The bar is the card's own shape; this empty view only says what it is.

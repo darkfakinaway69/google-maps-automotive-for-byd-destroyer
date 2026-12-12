@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.16.9
+
+- **New: MicroG-RE support** (Google Maps Automotive): Maps runs without Google Play services, using MicroG-RE, as
+  `app.morphe.android.apps.maps` next to the car's own Maps. Works without Android Automotive's car service and on
+  BYD's user 0. Use it instead of fangkampanat's source (his patches bring his own MicroG-RE patch).
+- **New: Android 10 support** (Google Maps Automotive): Maps 26.11 runs on Android 10 and 11 (DiLink 3). Every
+  Android 11/12 feature Maps uses unchecked gets an Android 10 replacement; newer Android is unchanged.
+- **New: BYD GPS stability** (Google Maps Automotive), based on fangkampanat's BYD GPS interval and BYD location
+  flicker fix: Maps asks for GPS at the car's real rate (500 ms on DiLink 3, measured on other BYDs) for every GPS
+  request, and BYD's brief location off/on flips no longer flash Maps' "Turn on location" screen. Works with the BYD
+  Destroyer 05, Dolphin and Seal.
+- **New: BYD navigation voice volume** (Google Maps Automotive), based on fangkampanat's BYD navigation volume: Maps
+  speaks on the car's navigation volume instead of the media volume. Hooks every MediaPlayer stream and attributes call
+  in Maps, so it does not depend on today's Maps layout.
+- **Live card: Now playing**: previous and next are the plain icons of 1.16.4 again, wholly inside the card (next is
+  no longer pushed to the right edge, so neither it nor its animation is cut off). Pressed, the icon shrinks a little
+  and springs back; tapped, it nudges the way it skips. No shape behind it.
+- **Live card: Now playing**: turning lyrics back on opens them at the line being sung, instead of scrolling there from
+  the earlier lines as if it had just started.
+- **Live card: Now playing**: while the cover shrinks to make room for the lyrics, it is no longer cut off and covered
+  for a moment.
+
 ## 1.16.8
 
 - **Live card: Now playing**: the card appears as soon as Maps opens again (the 2 s wait from 1.16.6 is gone). The
