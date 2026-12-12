@@ -352,15 +352,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         appIcon = new ImageView(context);
         top.addView(appIcon, new LinearLayout.LayoutParams(dp(32), dp(32)));
         top.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
-        // The layout button: shows the layout now; a tap goes to the next one (not on/off: one of several).
-        layoutIcon = new Icon(coverLayout ? Icon.LAYOUT_COVER : Icon.LAYOUT_BACKDROP, TEXT);
-        layoutButton = iconButton(context, layoutIcon, "Change layout");
-        layoutButton.setPadding(dp(13), dp(13), dp(13), dp(13));
-        layoutButton.setOnClickListener(v -> nextLayout());
-        LinearLayout.LayoutParams layoutButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        layoutButtonParams.topMargin = -dp(CLOSE_INSET_DP);
-        layoutButtonParams.rightMargin = dp(4);
-        top.addView(layoutButton, layoutButtonParams);
         if (lyricsOn) {
             lyricsButton = iconButton(context, new Icon(Icon.LYRICS, TEXT), "Lyrics on or off");
             lyricsButton.setPadding(dp(14), dp(14), dp(14), dp(14));
@@ -371,6 +362,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             top.addView(lyricsButton, lyricsButtonParams);
             showLyricsButton();
         }
+        // The layout button: shows the layout now; a tap goes to the next one (not on/off: one of several).
+        layoutIcon = new Icon(coverLayout ? Icon.LAYOUT_COVER : Icon.LAYOUT_BACKDROP, TEXT);
+        layoutButton = iconButton(context, layoutIcon, "Change layout");
+        layoutButton.setPadding(dp(13), dp(13), dp(13), dp(13));
+        layoutButton.setOnClickListener(v -> nextLayout());
+        LinearLayout.LayoutParams layoutButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        layoutButtonParams.topMargin = -dp(CLOSE_INSET_DP);
+        layoutButtonParams.rightMargin = dp(4);
+        top.addView(layoutButton, layoutButtonParams);
         ImageView close = closeButton(context);
         notTaps.add(close);
         LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(dp(48), dp(48));
@@ -837,7 +837,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void setCoverLayout(boolean on) {
         if (on == coverLayout) return;
         coverLayout = on;
-        minBigW = -1;   // the large card's least height changes
+        // The large card's least height is the same in every layout (minBigHeight): its height stays.
         // On: the room for the cover opens (the title and lyrics spring down) and the cover grows in. Off: the cover
         // shrinks away first, then the room closes the same way (layoutFrame).
         if (on) {
@@ -1786,8 +1786,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsScroll.setVisibility(lyrics);
         lyricsSpace.setVisibility(space);
         minBigW = w;
-        // Lyrics: at least two lines at their smallest size, with a little fade above and below, and their margins.
-        minBigH = h + (lyricsOn ? lyricsBoxHeight() + dp(20) : 0) + (coverLayout ? dp(COVER_MIN_DP) : 0);
+        // Lyrics (with a little fade above and below, and their margins) and, in the cover layout, the cover: the room
+        // the roomier layout needs, so the card is as tall in every layout (changing layout never changes its height).
+        int line = lyricsLine(lyricsSize());
+        int backdrop = lyricsOn ? 3 * line + dp(20) : 0;
+        int cover = (lyricsOn ? 2 * line + dp(20) : 0) + dp(COVER_MIN_DP);
+        minBigH = h + Math.max(backdrop, cover);
         return minBigH;
     }
 
