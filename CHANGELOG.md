@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.14
+
+- New **Display size** (Maps): choose Maps' own display density (System, 200, 180 or 160 dpi) in Morphe BYD
+  Settings, for Maps only. Based on fangkampanat's UI density; thanks to him.
+- **Patch log** is only for Maps and Files by Google now: it no longer patches YouTube Music.
+
 ## 1.16.13
 
 - **Assistant autoplay** can now patch **Spotify** (com.spotify.music, tested with 9.2.8.2987): the BYD Destroyer

@@ -11,6 +11,7 @@ services.
 | Google Maps Automotive | [Live card: Now playing](#live-card-now-playing) | Shows the song YouTube Music or Spotify is playing on the map, with buttons and scrolling lyrics. |
 | Google Maps Automotive | [BYD GPS stability](#byd-gps-stability) | Asks for GPS at the rate the car really gives it, and stops BYD's brief location flips from flashing Maps' "Turn on location" screen. |
 | Google Maps Automotive | [BYD navigation voice volume](#byd-navigation-voice-volume) | Maps speaks on the car's navigation volume instead of the media volume. |
+| Google Maps Automotive | [Display size](#display-size) | Choose Maps' own display density (dpi): smaller text and buttons, more map. For Maps only. |
 | Google Maps Automotive | [MicroG-RE support](#microg-re-support-maps) | Runs Maps without Google Play services, using MicroG-RE. Installs next to stock Maps. |
 | Google Maps Automotive | [Android 10 support](#android-10-support) | Runs Maps 26.11 on Android 10 and 11 head units (such as DiLink 3). |
 | YouTube Music | [Live card: Now playing support](#live-card-now-playing-support) | Needed for **Live card: Now playing**: lets Maps connect to YouTube Music. |
@@ -21,7 +22,7 @@ services.
 | Files by Google | [Disable Safe folder](#files-by-google) | Removes Safe folder from Browse, Settings and the file menus. Off unless you select it. |
 | YouTube Music | [Assistant Autoplay](#assistant-autoplay) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Youtube Music in the background, like native Google Assistant. |
 | Spotify | [Assistant Autoplay](#assistant-autoplay-1) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Spotify in the background, like native Google Assistant. |
-| All three | [Patch log](#patch-log) | **For the developer only, don't select it.** |
+| Google Maps Automotive, Files by Google | [Patch log](#patch-log) | **For the developer only, don't select it.** |
 
 How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
 
@@ -75,6 +76,15 @@ to him for finding BYD's navigation stream.
   and the volume keys while Maps speaks), not the media volume: turning the music down no longer makes Maps quiet.
 - Head units without BYD's navigation volume keep Maps' own volume.
 - **Morphe BYD Settings → BYD navigation voice volume** turns it on or off.
+### Display size
+Based on fangkampanat's **UI density** from
+[fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches); thanks
+to him for it and its values.
+- Maps' own display density, for Maps only: other apps and the system keep theirs. A lower density makes Maps' text
+  and buttons smaller and gives the map more room; Maps' cards also fit better in split screen.
+- **Morphe BYD Settings → Display size**: **System**, **200 dpi**, **180 dpi** or **160 dpi**. Maps restarts to use a
+  new size.
+- With nothing chosen: 200 dpi on a 1920x1080 screen at 240 dpi (the BYD Dolphin's), the system's size elsewhere.
 ### MicroG-RE support (Maps)
 Runs Google Maps Automotive without Google Play services, using
 [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) (`app.revanced.android.gms`), which must be installed.
@@ -197,7 +207,7 @@ app is let in. Tested with Spotify **9.2.8.2987**. It can be selected together w
 > **For the developer only. Don't select it** unless the developer asks you for a log. It is temporary and will be
 > removed later.
 
-It adds a **Maps log**, **YT Music log** or **Files log** icon. Open it, tap **Recording**, reopen the app and do what
+It adds a **Maps log** or **Files log** icon (Maps and Files by Google only). Open it, tap **Recording**, reopen the app and do what
 goes wrong, then open the icon again to **View**, **Save** or **Share** the log. Turn it off when done.
 
 ## License
@@ -205,5 +215,5 @@ goes wrong, then open the icon again to **View**, **Save** or **Share** the log.
 GPLv3. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Parts of the Google Maps patches are ported from or based on
 [fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches) (GPLv3):
 Navigation voice engine (his Navigation speech), BYD GPS stability (his BYD GPS interval and BYD location flicker fix)
-and BYD navigation voice volume (his BYD navigation volume). Thanks to fangkampanat for his work.
+BYD navigation voice volume (his BYD navigation volume) and Display size (his UI density). Thanks to fangkampanat for his work.
 Not affiliated with Morphe, Google or BYD.

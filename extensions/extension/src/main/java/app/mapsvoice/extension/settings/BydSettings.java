@@ -13,6 +13,7 @@ import app.mapsvoice.extension.VoiceEngineSettings;
 import app.mapsvoice.extension.livecard.nowplaying.NowPlayingSettings;
 import app.mapsvoice.extension.maps.byd.BydGps;
 import app.mapsvoice.extension.maps.byd.BydNavigationVoice;
+import app.mapsvoice.extension.maps.display.DisplaySize;
 
 /**
  * "Morphe BYD Settings": the one row this bundle adds to Maps' Settings (before About & help). It opens a page in
@@ -126,6 +127,15 @@ public final class BydSettings {
 
             void open(Activity host) {
                 BydNavigationVoice.openPage(host);
+            }
+        });
+        if (DisplaySize.patched()) list.add(new Entry(DisplaySize.TITLE) {
+            String summary(Context c) {
+                return DisplaySize.summary(c);
+            }
+
+            void open(Activity host) {
+                DisplaySize.openPage(host);
             }
         });
         return list;
