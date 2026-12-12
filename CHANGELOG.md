@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.16.24
+
+- **Live card: Now playing** follows Google's new media card in Maps:
+  - The large card is as tall as the free room on its side of the screen.
+  - Opening it moves Maps' Google logo and all its buttons beside the card, even buttons Maps shows later
+    ("Move the map aside" on).
+  - New like, shuffle and repeat buttons above the progress line, with Material 3 Expressive animations: a squeeze
+    when pressed, a pop when tapped, and a circle springing in when on. Repeat goes off, all, one. They use the
+    music app's own actions; one the app doesn't offer is dimmed.
+  - New play, pause, previous and next icons, sized like Google's. The buttons sit on Google's columns, with
+    tighter padding at the sides and bottom.
+  - The Cover layout's background is the picture's colours, softly blurred, instead of one flat colour.
+
 ## 1.16.23
 
 - **Live card: Now playing**: the lyrics no longer make Android lay the card out twice when the lyrics box changes

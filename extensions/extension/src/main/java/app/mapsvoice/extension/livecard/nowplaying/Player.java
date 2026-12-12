@@ -493,6 +493,28 @@ final class Player {
         if (c != null) c.getTransportControls().skipToNext();
     }
 
+    /** One of the music app's own actions (like, shuffle, repeat: its PlaybackState custom actions, or compat's). */
+    void sendCustomAction(String action, Bundle args) {
+        MediaController c = controller();
+        if (c == null || action == null) return;
+        try {
+            c.getTransportControls().sendCustomAction(action, args);
+        } catch (Throwable t) {
+            Log.w(NowPlaying.TAG, "could not send " + action, t);
+        }
+    }
+
+    /** Rates the song (a thumb up or not), for apps that take ratings instead of a like action. */
+    void rate(android.media.Rating rating) {
+        MediaController c = controller();
+        if (c == null || rating == null) return;
+        try {
+            c.getTransportControls().setRating(rating);
+        } catch (Throwable t) {
+            Log.w(NowPlaying.TAG, "could not rate the song", t);
+        }
+    }
+
     void seekTo(long ms) {
         MediaController c = controller();
         if (c != null) c.getTransportControls().seekTo(Math.max(0, ms));

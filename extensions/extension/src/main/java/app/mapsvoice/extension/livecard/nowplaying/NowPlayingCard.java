@@ -20,7 +20,9 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.media.MediaMetadata;
 import android.media.session.PlaybackState;
 import android.os.Bundle;
@@ -75,6 +77,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private static final int SKIP_DP = 64;
     /** Space between the card and the edges of Maps' screen. */
     private static final int EDGE_DP = 24;
+    /**
+     * The space at the large and small card's sides and bottom, to the play button and the progress line, as in
+     * Google's own media card in Maps (2026); the title, lyrics and icon row keep {@link #PAD_DP}.
+     */
+    private static final int SIDE_DP = 14;
+    /** The play button's width: the first column of both button rows (see {@link Columns}). */
+    private static final int PLAY_W_DP = 136;
+    /** Like, shuffle and repeat: their touch areas (the icon is drawn 43 dp wide in it, as big as Google's). */
+    private static final int ACTION_DP = 64;
 
     private final Player player;
     private final boolean lyricsOn;
@@ -98,6 +109,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final MorphButton play, smallPlay;
     private final ImageView previous, next, smallPrevious, smallNext;
     private final Icon previousIcon, nextIcon;
+    /** Above the progress line: like, shuffle and repeat (the music app's own actions, see {@link #showActions}). */
+    private final ActionButton like, shuffle, repeat;
+    /**
+     * Behind the scrim: the picture blurred to a soft wash of its colours, shown with the cover (instead of one flat
+     * colour), as Google's own media card does. Layer 0 of the scrim view's background, under the scrim.
+     */
+    private final LayerDrawable scrimLayers;
+    private BitmapDrawable glow;
 
     // The large card's layouts (swipe it sideways, or Settings → Album art): the album art behind the whole card, or a
     // square cover at its top with the music app's icon on its corner, the lyrics under it and the title under them.
@@ -309,9 +328,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         art.setScaleY(ART_OVERSCAN);
         artAlpha = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, a -> {
             if (!morphing) art.setAlpha(artShown());
+            paintGlow();
         });
         View scrimView = new View(context);
-        scrimView.setBackground(scrim);
+        scrimLayers = new LayerDrawable(new Drawable[]{new ColorDrawable(Color.TRANSPARENT), scrim});
+        scrimView.setBackground(scrimLayers);
         addView(scrimView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         art0 = art;
         scrim0 = scrimView;
@@ -334,8 +355,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // Big.
         LinearLayout bigLayout = new LinearLayout(context);
         bigLayout.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(PAD_DP);
-        bigLayout.setPadding(pad, pad, pad, pad);
+        int pad = dp(PAD_DP), side = dp(SIDE_DP);
+        bigLayout.setPadding(side, pad, side, side);
         // At the card's bottom, as tall as the large card: while the card changes size it is cut off at the top,
         // not squeezed, and its controls stay where the small card's are.
         addView(bigLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
@@ -344,7 +365,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // The handle: everything above the progress line (drag to move, tap to make small).
         LinearLayout handle = new LinearLayout(context);
         handle.setOrientation(LinearLayout.VERTICAL);
-        bigLayout.addView(handle, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        handleParams.leftMargin = handleParams.rightMargin = pad - side;   // the title and lyrics keep PAD_DP
+        bigLayout.addView(handle, handleParams);
         LinearLayout top = new LinearLayout(context);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.TOP);
@@ -476,16 +500,31 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         handle.addView(title);
         handle.addView(artist);
 
+        // Like, shuffle and repeat, on the same columns as play, previous and next under them.
+        Columns actions = new Columns(context, dp(PLAY_W_DP));
+        like = actionButton(context, Icon.LIKE, "Like", this::toggleLike);
+        shuffle = actionButton(context, Icon.SHUFFLE, "Shuffle", this::toggleShuffle);
+        repeat = actionButton(context, Icon.REPEAT, "Repeat", this::nextRepeat);
+        actions.addColumn(like, dp(ACTION_DP), dp(ACTION_DP));
+        actions.addColumn(shuffle, dp(ACTION_DP), dp(ACTION_DP));
+        actions.addColumn(repeat, dp(ACTION_DP), dp(ACTION_DP));
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(ACTION_DP));
+        actionsParams.topMargin = dp(4);
+        bigLayout.addView(actions, actionsParams);
+
         progress = new WavyProgress(context);
         LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(36));
-        progressParams.topMargin = dp(8);
+        progressParams.topMargin = dp(4);
         bigLayout.addView(progress, progressParams);
 
         LinearLayout times = new LinearLayout(context);
         times.setOrientation(LinearLayout.HORIZONTAL);
-        bigLayout.addView(times, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams timesParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        timesParams.leftMargin = timesParams.rightMargin = pad - side;
+        bigLayout.addView(times, timesParams);
         elapsed = text(context, 12, TEXT_DIM, false);
         total = text(context, 12, TEXT_DIM, false);
         total.setGravity(Gravity.END);
@@ -496,41 +535,40 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             if (done) player.seekTo(pos);
         });
 
-        // Play/pause (a big morphing pill), previous, next.
-        LinearLayout controls = new LinearLayout(context);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
-        controls.setGravity(Gravity.CENTER_VERTICAL);
+        // Play/pause (a big morphing pill), previous, next: on Google's columns (play at the left edge, previous in the
+        // middle, next as far from the right edge as play's centre is from the left).
+        Columns controls = new Columns(context, dp(PLAY_W_DP));
         LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(72));
         controlsParams.topMargin = dp(10);
         bigLayout.addView(controls, controlsParams);
         play = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
-        play.setPadding(dp(22), dp(22), dp(22), dp(22));
+        // The triangle a third of the button's height, as on Google's card.
+        int playPad = dp(19.5f);
+        play.setPadding(playPad, playPad, playPad, playPad);
         play.setOnClickListener(v -> player.playPause());
-        controls.addView(play, new LinearLayout.LayoutParams(dp(128), dp(72)));
-        controls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        controls.addColumn(play, dp(PLAY_W_DP), dp(72));
         previousIcon = new Icon(Icon.PREVIOUS, TEXT);
         previous = skipButton(context, previousIcon, "Previous", -1, () -> player.previous());
-        controls.addView(previous, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
-        controls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        controls.addColumn(previous, dp(SKIP_DP), dp(SKIP_DP));
         nextIcon = new Icon(Icon.NEXT, TEXT);
         next = skipButton(context, nextIcon, "Next", 1, () -> player.next());
-        // Wholly inside the content (no negative margin): the icon sits 18 dp in from the content's edge, away from
-        // the card's side, and its press animation is never cut off.
-        controls.addView(next, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
+        controls.addColumn(next, dp(SKIP_DP), dp(SKIP_DP));
 
         // Small: title, artist and play/pause.
         LinearLayout smallLayout = new LinearLayout(context);
         smallLayout.setOrientation(LinearLayout.VERTICAL);
-        // A little tighter top and bottom than the large card.
-        smallLayout.setPadding(pad, pad - dp(4), pad, pad - dp(4));
+        // A little tighter at the top than the large card; its sides and bottom like the large card's.
+        smallLayout.setPadding(side, pad - dp(4), side, side);
         addView(smallLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         small = smallLayout;
         LinearLayout smallTop = new LinearLayout(context);
         smallTop.setOrientation(LinearLayout.HORIZONTAL);
         smallTop.setGravity(Gravity.TOP);
-        smallLayout.addView(smallTop, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams smallTopParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        smallTopParams.leftMargin = smallTopParams.rightMargin = pad - side;
+        smallLayout.addView(smallTop, smallTopParams);
         LinearLayout smallTexts = new LinearLayout(context);
         smallTexts.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams smallTextsParams = new LinearLayout.LayoutParams(0,
@@ -549,23 +587,20 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         notTaps.add(smallClose);
         smallTop.addView(smallClose, smallCloseParams);
 
-        LinearLayout smallControls = new LinearLayout(context);
-        smallControls.setOrientation(LinearLayout.HORIZONTAL);
-        smallControls.setGravity(Gravity.CENTER_VERTICAL);
+        Columns smallControls = new Columns(context, dp(120));
         LinearLayout.LayoutParams smallControlsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(64));
         smallControlsParams.topMargin = dp(6);
         smallLayout.addView(smallControls, smallControlsParams);
         smallPlay = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
-        smallPlay.setPadding(dp(19), dp(19), dp(19), dp(19));
+        int smallPlayPad = dp(17.25f);
+        smallPlay.setPadding(smallPlayPad, smallPlayPad, smallPlayPad, smallPlayPad);
         smallPlay.setOnClickListener(v -> player.playPause());
-        smallControls.addView(smallPlay, new LinearLayout.LayoutParams(dp(120), dp(64)));
-        smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        smallControls.addColumn(smallPlay, dp(120), dp(64));
         smallPrevious = skipButton(context, new Icon(Icon.PREVIOUS, TEXT), "Previous", -1, () -> player.previous());
-        smallControls.addView(smallPrevious, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
-        smallControls.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        smallControls.addColumn(smallPrevious, dp(SKIP_DP), dp(SKIP_DP));
         smallNext = skipButton(context, new Icon(Icon.NEXT, TEXT), "Next", 1, () -> player.next());
-        smallControls.addView(smallNext, new LinearLayout.LayoutParams(dp(SKIP_DP), dp(SKIP_DP)));
+        smallControls.addColumn(smallNext, dp(SKIP_DP), dp(SKIP_DP));
 
         // Closed: a slim bar at the screen's edge (tap it, or pull it toward the map, to open the card; drag it up or
         // down to move it). The bar is the card's own shape; this empty view only says what it is.
@@ -598,7 +633,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
         // Taps (drags anywhere on the card move it: onInterceptTouchEvent).
         // A tap anywhere on the card but its buttons and seek bar changes its style (dispatchTouchEvent).
-        java.util.Collections.addAll(notTaps, play, previous, next, smallPlay, smallPrevious, smallNext, progress);
+        java.util.Collections.addAll(notTaps, play, previous, next, smallPlay, smallPrevious, smallNext, progress, like,
+                shuffle, repeat);
         if (lyricsButton != null) notTaps.add(lyricsButton);
         notTaps.add(layoutButton);
         showLayoutButton();
@@ -669,6 +705,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         enable(smallPrevious, Player.can(s, PlaybackState.ACTION_SKIP_TO_PREVIOUS));
         enable(smallNext, Player.can(s, PlaybackState.ACTION_SKIP_TO_NEXT));
 
+        showActions(s, m);
         showAppIcon();
         showArt(m);
         updateTime();
@@ -696,6 +733,168 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         } catch (Throwable t) {
             appIcon.setVisibility(INVISIBLE);
         }
+    }
+
+    // Like, shuffle and repeat: the music app's own actions. Apps offer them for car screens as custom actions in their
+    // playback state (found by their names, as each app names them its own way); shuffle and repeat can also be the
+    // compat library's commands, and like a thumb rating. What the app doesn't offer is dimmed. Whether each is on is
+    // read from the action's name when it says (like "Shuffle on", "Remove from Liked Songs"), else kept from the taps.
+
+    private static final String COMPAT_SHUFFLE = "android.support.v4.media.session.action.SET_SHUFFLE_MODE";
+    private static final String COMPAT_SHUFFLE_ARG = "android.support.v4.media.session.action.ARGUMENT_SHUFFLE_MODE";
+    private static final String COMPAT_REPEAT = "android.support.v4.media.session.action.SET_REPEAT_MODE";
+    private static final String COMPAT_REPEAT_ARG = "android.support.v4.media.session.action.ARGUMENT_REPEAT_MODE";
+    /** The compat library's playback state actions (it passes them on in the framework state's actions). */
+    private static final long COMPAT_CAN_REPEAT = 1L << 18, COMPAT_CAN_SHUFFLE = 1L << 21;
+    /** Repeat modes, as the compat library numbers them. */
+    private static final int REPEAT_OFF = 0, REPEAT_ONE = 1, REPEAT_ALL = 2;
+    private PlaybackState.CustomAction likeAction, shuffleAction, repeatAction;
+    private boolean liked, shuffleOn;
+    private int repeatMode = REPEAT_OFF;
+    /** The song [liked] is for (a new song starts not liked, unless its app says otherwise). */
+    private String likedFor;
+
+    private ActionButton actionButton(Context context, int kind, String description, Runnable action) {
+        ActionButton b = new ActionButton(context, new Icon(kind, TEXT), TEXT, description);
+        int p = Math.round((dp(ACTION_DP) - dp(43)) / 2f);
+        b.setPadding(p, p, p, p);
+        b.setOnClickListener(v -> {
+            b.popIcon();
+            action.run();
+        });
+        b.setAvailable(false);
+        return b;
+    }
+
+    /** The buttons for this playback state and song: which the app offers, and whether each is on. */
+    private void showActions(PlaybackState s, MediaMetadata m) {
+        likeAction = customAction(s, new String[]{"like", "thumb", "heart", "favorite", "favourite", "save", "star"},
+                new String[]{"dislike", "thumbs down", "thumb down", "thumbs_down", "thumb_down", "unstar"});
+        shuffleAction = customAction(s, new String[]{"shuffle"}, null);
+        repeatAction = customAction(s, new String[]{"repeat", "loop"}, null);
+        long actions = s == null ? 0 : s.getActions();
+
+        String song = m == null ? null : m.getString(MediaMetadata.METADATA_KEY_MEDIA_ID);
+        if (song == null && m != null) song = m.getString(MediaMetadata.METADATA_KEY_TITLE);
+        if (!Objects.equals(song, likedFor)) {
+            likedFor = song;
+            liked = false;
+        }
+        android.media.Rating rating = m == null ? null : m.getRating(MediaMetadata.METADATA_KEY_USER_RATING);
+        if (rating != null && rating.getRatingStyle() == android.media.Rating.RATING_THUMB_UP_DOWN && rating.isRated()) {
+            liked = rating.isThumbUp();
+        }
+        Boolean said = stateIn(likeAction, true);
+        if (said != null) liked = said;
+        said = stateIn(shuffleAction, false);
+        if (said != null) shuffleOn = said;
+        if (repeatAction != null) {
+            String name = name(repeatAction);
+            Boolean on = stateIn(repeatAction, false);
+            if (name.contains("one") || name.contains("1") || name.contains("single")) repeatMode = REPEAT_ONE;
+            else if (on != null) repeatMode = on ? REPEAT_ALL : REPEAT_OFF;
+        }
+
+        boolean canRate = (actions & PlaybackState.ACTION_SET_RATING) != 0 && rating != null
+                && rating.getRatingStyle() == android.media.Rating.RATING_THUMB_UP_DOWN;
+        like.setAvailable(likeAction != null || canRate);
+        shuffle.setAvailable(shuffleAction != null || (actions & COMPAT_CAN_SHUFFLE) != 0);
+        repeat.setAvailable(repeatAction != null || (actions & COMPAT_CAN_REPEAT) != 0);
+        applyActionLooks(true);
+    }
+
+    private void applyActionLooks(boolean animate) {
+        like.setKind(liked ? Icon.LIKED : Icon.LIKE);
+        like.setOn(liked, animate);
+        like.setContentDescription(liked ? "Liked. Tap to unlike" : "Like");
+        shuffle.setOn(shuffleOn, animate);
+        shuffle.setContentDescription(shuffleOn ? "Shuffle on" : "Shuffle off");
+        repeat.setKind(repeatMode == REPEAT_ONE ? Icon.REPEAT_ONE : Icon.REPEAT);
+        repeat.setOn(repeatMode != REPEAT_OFF, animate);
+        repeat.setContentDescription(repeatMode == REPEAT_ONE ? "Repeat one" : repeatMode == REPEAT_ALL ? "Repeat all"
+                : "Repeat off");
+    }
+
+    private void toggleLike() {
+        if (!like.isAvailable()) return;
+        if (likeAction != null) {
+            player.sendCustomAction(likeAction.getAction(), likeAction.getExtras());
+        } else {
+            player.rate(android.media.Rating.newThumbRating(!liked));
+        }
+        liked = !liked;
+        applyActionLooks(true);
+    }
+
+    private void toggleShuffle() {
+        if (!shuffle.isAvailable()) return;
+        if (shuffleAction != null) {
+            player.sendCustomAction(shuffleAction.getAction(), shuffleAction.getExtras());
+        } else {
+            Bundle args = new Bundle();
+            args.putInt(COMPAT_SHUFFLE_ARG, shuffleOn ? 0 : 1);   // SHUFFLE_MODE_NONE / SHUFFLE_MODE_ALL
+            player.sendCustomAction(COMPAT_SHUFFLE, args);
+        }
+        shuffleOn = !shuffleOn;
+        applyActionLooks(true);
+    }
+
+    /** Repeat: off, all, one, off again (the order music apps use). */
+    private void nextRepeat() {
+        if (!repeat.isAvailable()) return;
+        int next = repeatMode == REPEAT_OFF ? REPEAT_ALL : repeatMode == REPEAT_ALL ? REPEAT_ONE : REPEAT_OFF;
+        if (repeatAction != null) {
+            player.sendCustomAction(repeatAction.getAction(), repeatAction.getExtras());
+        } else {
+            Bundle args = new Bundle();
+            args.putInt(COMPAT_REPEAT_ARG, next);
+            player.sendCustomAction(COMPAT_REPEAT, args);
+        }
+        repeatMode = next;
+        applyActionLooks(true);
+    }
+
+    /** The first custom action whose id or name has one of [words] and none of [not] (case ignored), or null. */
+    private static PlaybackState.CustomAction customAction(PlaybackState s, String[] words, String[] not) {
+        if (s == null || s.getCustomActions() == null) return null;
+        for (PlaybackState.CustomAction a : s.getCustomActions()) {
+            String text = name(a) + " " + (a.getAction() == null ? "" : a.getAction().toLowerCase(Locale.ROOT));
+            boolean excluded = false;
+            if (not != null) for (String w : not) if (text.contains(w)) excluded = true;
+            if (excluded) continue;
+            for (String w : words) if (text.contains(w)) return a;
+        }
+        return null;
+    }
+
+    private static String name(PlaybackState.CustomAction a) {
+        CharSequence n = a == null ? null : a.getName();
+        return n == null ? "" : n.toString().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Whether the action's name says it is on now, or null if it doesn't say. "Shuffle on" / "Turn shuffle off" /
+     * "Disable repeat": on; "Shuffle off" / "Turn on shuffle" / "Enable": off. For like ([like]), a name that offers to
+     * take it back ("Remove from Liked Songs", "Unlike", "Liked") means it is liked; "Add to ..." means not.
+     */
+    private static Boolean stateIn(PlaybackState.CustomAction a, boolean like) {
+        if (a == null) return null;
+        String n = name(a);
+        if (like) {
+            if (n.contains("remove") || n.contains("unlike") || n.contains("undo") || n.contains("unsave")) return true;
+            if (n.contains("add") || n.startsWith("like") || n.startsWith("save")) return false;
+            if (n.contains("liked") || n.contains("saved")) return true;
+            return null;
+        }
+        boolean turn = n.contains("turn") || n.contains("enable") || n.contains("disable") || n.contains("switch");
+        if (turn) {
+            if (n.contains("disable") || n.contains(" off")) return true;   // it offers to turn it off: on now
+            if (n.contains("enable") || n.contains(" on")) return false;
+            return null;
+        }
+        if (n.endsWith(" on") || n.contains(" on ") || n.endsWith(": on")) return true;
+        if (n.endsWith(" off") || n.contains(" off ") || n.endsWith(": off")) return false;
+        return null;
     }
 
     // Picture and colours.
@@ -738,6 +937,16 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         art.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
         cover.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
         coverGhost.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
+        Bitmap wash = glowOf(bitmap);
+        if (wash == null) {
+            glow = null;
+            scrimLayers.setDrawable(0, new ColorDrawable(Color.TRANSPARENT));
+        } else {
+            glow = new BitmapDrawable(getResources(), wash);
+            glow.setFilterBitmap(true);
+            scrimLayers.setDrawable(0, glow);
+            paintGlow();
+        }
         if (bitmap != null) {
             artAlpha.snapTo(0f);
             artAlpha.animateTo(1f);
@@ -779,16 +988,75 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         progress.setColors(accent, track);
         play.setColors(accent, onAccent);
         smallPlay.setColors(accent, onAccent);
+        like.setColors(TEXT, accent, onAccent);
+        shuffle.setColors(TEXT, accent, onAccent);
+        repeat.setColors(TEXT, accent, onAccent);
     }
 
-    /** The scrim: lighter at the top where the picture shows; with the cover, the picture's colour all over. */
+    /**
+     * The scrim: lighter at the top where the picture shows. With the cover, over the picture's colours blurred to a
+     * soft wash (lightest at the top, as on Google's own card), still dark enough at the bottom for white text.
+     */
     private void paintScrim() {
         float c = clamp(layoutV);
-        scrim.setColors(new int[]{withAlpha(scrimColorNow, Math.round(lerp(0x59, 0xFF, c))),
-                withAlpha(scrimColorNow, Math.round(lerp(0xB3, 0xFF, c))),
-                withAlpha(scrimColorNow, Math.round(lerp(0xF0, 0xFF, c)))});
+        scrim.setColors(new int[]{withAlpha(scrimColorNow, Math.round(lerp(0x59, 0x8C, c))),
+                withAlpha(scrimColorNow, Math.round(lerp(0xB3, 0xC8, c))),
+                withAlpha(scrimColorNow, Math.round(lerp(0xF0, 0xEB, c)))});
         scrimBackground = scrimColorNow;
+        paintGlow();
         applyBackground();
+    }
+
+    /** The blurred picture behind the cover's scrim: shown with the cover, fading in with the picture. */
+    private void paintGlow() {
+        if (glow != null) glow.setAlpha(Math.round(255 * clamp(layoutV) * clamp(artAlpha.value())));
+    }
+
+    /**
+     * [bitmap] blurred to a soft wash of its colours: shrunk to 24 x 24 and blurred three times over (a box blur,
+     * which with three passes is close to a Gaussian one), drawn stretched with filtering. Null if it can't be read.
+     */
+    private static Bitmap glowOf(Bitmap bitmap) {
+        if (bitmap == null) return null;
+        try {
+            Bitmap src = bitmap.getConfig() == Bitmap.Config.HARDWARE ? bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                    : bitmap;
+            int n = 24;
+            Bitmap small = Bitmap.createScaledBitmap(src, n, n, true);
+            if (small.getConfig() == Bitmap.Config.HARDWARE) small = small.copy(Bitmap.Config.ARGB_8888, false);
+            int[] px = new int[n * n];
+            small.getPixels(px, 0, n, 0, 0, n, n);
+            int[] tmp = new int[n * n];
+            for (int pass = 0; pass < 3; pass++) {
+                boxBlur(px, tmp, n, true);
+                boxBlur(tmp, px, n, false);
+            }
+            return Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** One pass of a 7-wide box blur across ([across]) or down an [n] x [n] picture, the edges held. */
+    private static void boxBlur(int[] in, int[] out, int n, boolean across) {
+        int r = 3;
+        for (int line = 0; line < n; line++) {
+            for (int i = 0; i < n; i++) {
+                int a = 0, red = 0, green = 0, blue = 0;
+                for (int k = -r; k <= r; k++) {
+                    int j = Math.max(0, Math.min(n - 1, i + k));
+                    int c = across ? in[line * n + j] : in[j * n + line];
+                    a += c >>> 24;
+                    red += (c >> 16) & 0xFF;
+                    green += (c >> 8) & 0xFF;
+                    blue += c & 0xFF;
+                }
+                int d = 2 * r + 1;
+                int c = ((a / d) << 24) | ((red / d) << 16) | ((green / d) << 8) | (blue / d);
+                if (across) out[line * n + i] = c;
+                else out[i * n + line] = c;
+            }
+        }
     }
 
     /** How much of the picture behind the card shows: none with the cover. */
@@ -1641,8 +1909,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The card's side changed (or is first known): the same padding all around. */
     private void sideChanged() {
         sideKnown = true;
-        int pad = dp(PAD_DP);
-        big.setPadding(pad, pad, pad, pad);
+        int pad = dp(PAD_DP), side = dp(SIDE_DP);
+        big.setPadding(side, pad, side, side);
         minBigW = -1;
     }
 
@@ -1823,7 +2091,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return Math.max(1, Math.min(want, room));
     }
 
-    /** Large: 440 dp tall, at most the screen's height. Small: as tall as its rows. */
+    /** Large: see {@link #largeHeight}. Small: as tall as its rows. */
     private int targetHeight() {
         if (closed) return dp(BAR_TOUCH_H);
         if (isCompact()) return smallHeight();
@@ -1831,14 +2099,30 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     /**
-     * The large card: {@link #LARGE_DP} tall, never under what it shows ({@link #minBigHeight}), and at most the room
-     * on the screen.
+     * The large card: as tall as Maps' screen allows (its height without the edge spaces), like Google's own media
+     * card; never under what it shows ({@link #minBigHeight}: where that doesn't fit, the small card shows). With
+     * "Move the map aside" off Maps' Google logo stays where it is, so a card over it stops above it.
      */
     private int largeHeight() {
-        int want = Math.max(dp(LARGE_DP), minBigHeight());
         int[] sc = screen();
-        if (sc != null) want = Math.min(want, roomH(sc));
-        return Math.max(1, want);
+        if (sc == null) return Math.max(dp(LARGE_DP), minBigHeight());
+        int want = roomH(sc);
+        View parent = (View) getParent();
+        if (parent != null && parent.getWidth() > 0) {
+            // Only the free height on its side: a panel of Maps' there (say the trip card while navigating) shortens
+            // the card instead of turning it small, while what it shows still fits.
+            float free = room(parent, near());
+            if (free > 0) want = Math.min(want, (int) free);
+        }
+        if (parent != null && !MapCentre.enabled(preferences)) {
+            Rect logo = logoRect(parent);
+            int w = openWidth();
+            float x = edgeRight ? parent.getWidth() - w - dp(EDGE_DP) : dp(EDGE_DP);
+            if (logo != null && logo.left < x + w && logo.right > x) {
+                want = Math.min(want, logo.top - buttonGap() - dp(EDGE_DP));
+            }
+        }
+        return Math.max(1, Math.max(want, Math.min(minBigHeight(), roomH(sc))));
     }
 
     /** The card's width at rest. */
