@@ -44,7 +44,7 @@
     },
     {
       "name": "Assistant button",
-      "description": "Maps' own Gemini button opens the BYD Destroyer Assistant. Maps shows that button, in its Gemini look, while the assistant app is installed. It sits below the compass.",
+      "description": "Maps' own Gemini button opens the BYD Destroyer Assistant. Maps shows that button, in its Gemini look, while the assistant app is installed. It is the last of Maps' round buttons, below the compass.",
       "default": true,
       "category": null,
       "compatiblePackages": [
