@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.16.26
+
+- **Live card: Now playing**, the small card:
+  - Drag it up or down to put it at the top, middle or bottom of its side of the screen (it snaps to the nearest one
+    and remembers it), keeping its usual space from the screen's edges, Maps' panels and the Google logo.
+  - It shows a small album picture at the right of the title, which fades and grows in with each new song.
+  - Its background is always the frosted picture, as in the Cover layout. Turning the card large or small fades
+    between the frosted background and the picture behind.
+- **Live card: Now playing**: dragging the card no longer pans the map under it.
+
 ## 1.16.25
 
 - **Live card: Now playing**:

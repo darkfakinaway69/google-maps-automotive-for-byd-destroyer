@@ -110,6 +110,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final WavyProgress progress;
     private final MorphButton play, smallPlay;
     private final ImageView previous, next, smallPrevious, smallNext;
+    /** The small card's picture: small, at the right of its title (a note when the song has none). */
+    private final ImageView smallArt;
+    /**
+     * 1 while the small card shows, 0 for the large one (springing between them as the card changes size): the small
+     * card always has the frosted background, so the picture behind fades into it as the card turns small.
+     */
+    private float compactV;
+    private Spring compactSpring;
     private final Icon previousIcon, nextIcon;
     /** Above the progress line: like, shuffle and repeat (the music app's own actions, see {@link #showActions}). */
     private final ActionButton like, shuffle, repeat;
@@ -292,6 +300,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         layoutV = coverLayout ? 1f : 0f;
         closed = preferences.getBoolean("closed", false);
         fx = preferences.getFloat("x", -1);
+        smallFy = snapY(preferences.getFloat(SMALL_Y_KEY, 0.5f));
         // Always on the side away from Maps' controls (1.16.0): the "near" side of older versions isn't used.
         nearSide = false;
 
@@ -331,6 +340,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         artAlpha = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, a -> {
             if (!morphing) art.setAlpha(artShown());
             paintGlow();
+            showSmallArt(a);
+        });
+        compactSpring = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, v -> {
+            compactV = v;
+            if (!morphing) art.setAlpha(artShown());
+            paintScrim();
         });
         View scrimView = new View(context);
         scrimLayers = new LayerDrawable(new Drawable[]{new ColorDrawable(Color.TRANSPARENT), scrim});
@@ -584,6 +599,20 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallArtist = scrolling(context, 15, TEXT_DIM, false);
         smallTexts.addView(smallTitle);
         smallTexts.addView(smallArtist);
+        smallArt = new ImageView(context);
+        smallArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        smallArt.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(SMALL_ART_CORNER_DP));
+            }
+        });
+        smallArt.setClipToOutline(true);
+        LinearLayout.LayoutParams smallArtParams = new LinearLayout.LayoutParams(dp(SMALL_ART_DP), dp(SMALL_ART_DP));
+        smallArtParams.leftMargin = dp(8);
+        smallArtParams.rightMargin = dp(10);
+        smallArtParams.gravity = Gravity.CENTER_VERTICAL;
+        smallTop.addView(smallArt, smallArtParams);
         LinearLayout.LayoutParams smallCloseParams = new LinearLayout.LayoutParams(dp(48), dp(48));
         smallCloseParams.rightMargin = -dp(CLOSE_INSET_DP);
         smallCloseParams.topMargin = -dp(CLOSE_INSET_DP);
@@ -970,6 +999,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         art.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
         cover.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
         coverGhost.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
+        if (bitmap == null) {   // no picture: a note on a soft tile
+            smallArt.setImageDrawable(new Icon(Icon.NOTE, TEXT_DIM));
+            smallArt.setBackgroundColor(0x26FFFFFF);
+            int p = dp(13);
+            smallArt.setPadding(p, p, p, p);
+            showSmallArt(1f);
+        } else {
+            smallArt.setImageDrawable(new BitmapDrawable(getResources(), bitmap));
+            smallArt.setBackground(null);
+            smallArt.setPadding(0, 0, 0, 0);
+        }
         glow = frost;
         scrimLayers.setDrawable(0, glow != null ? glow : new ColorDrawable(Color.TRANSPARENT));
         paintGlow();
@@ -1021,7 +1061,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      * ({@link FrostedDrawable}): clear at the top, a little deeper at the bottom where the buttons are.
      */
     private void paintScrim() {
-        float c = clamp(layoutV);
+        float c = frost();
         scrim.setColors(new int[]{withAlpha(scrimColorNow, Math.round(lerp(0x59, 0x00, c))),
                 withAlpha(scrimColorNow, Math.round(lerp(0xB3, 0x33, c))),
                 withAlpha(scrimColorNow, Math.round(lerp(0xF0, 0x80, c)))});
@@ -1032,17 +1072,42 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** The blurred picture behind the cover's scrim: shown with the cover, fading in with the picture. */
     private void paintGlow() {
-        if (glow != null) glow.setAlpha(Math.round(255 * clamp(layoutV) * clamp(artAlpha.value())));
+        if (glow != null) glow.setAlpha(Math.round(255 * frost() * clamp(artAlpha.value())));
     }
 
-    /** How much of the picture behind the card shows: none with the cover. */
+    /** How frosted the background is: 1 with the cover and on the small card, 0 with the picture behind. */
+    private float frost() {
+        return Math.max(clamp(layoutV), clamp(compactV));
+    }
+
+    /** How much of the picture behind the card shows: none with the cover or on the small card. */
     private float artShown() {
-        return clamp(artAlpha.value()) * (1f - clamp(layoutV));
+        return clamp(artAlpha.value()) * (1f - frost());
+    }
+
+    /** The small card's picture comes in with the song's: fading in as it grows from a little smaller. */
+    private void showSmallArt(float a) {
+        if (smallArt == null) return;
+        float v = clamp(a);
+        smallArt.setAlpha(v);
+        float scale = 0.85f + 0.15f * a;   // the spring's own motion
+        smallArt.setScaleX(scale);
+        smallArt.setScaleY(scale);
+    }
+
+    /** The small card turned large or small: the background springs between the picture and frosted glass. */
+    private void compactLookChanged(boolean animate) {
+        if (compactSpring == null) return;
+        float to = shownCompact && !closed ? 1f : 0f;
+        if (animate && isAttachedToWindow()) compactSpring.animateTo(to);
+        else compactSpring.snapTo(to);
     }
 
     // ---- The large card's layouts
 
     private static final int COVER_CORNER_DP = 16, COVER_MIN_DP = 112, COVER_GAP_DP = 16;
+    /** The small card's picture: its size and corners. */
+    private static final int SMALL_ART_DP = 52, SMALL_ART_CORNER_DP = 10;
 
     private void refreshApps() {
         player.refreshApps();
@@ -1711,7 +1776,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             return;
         }
         if (fx < 0) fx = 1f;
-        float tx = b[0] + clamp(fx) * (b[1] - b[0]), ty = centreY(b);
+        float tx = b[0] + clamp(fx) * (b[1] - b[0]), ty = placeY(b);
         posX.stop();
         posY.stop();
         morphFrom.set(from);
@@ -1731,6 +1796,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 (int) Math.ceil(union.bottom));
 
         shownCompact = isCompact();
+        compactLookChanged(true);
         content = shownContent();
         oldContent = before != content ? before : null;
         for (View v : new View[]{big, small, closedView}) {
@@ -1951,6 +2017,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void applyCompact() {
         if (morphing) return;
         shownCompact = isCompact();
+        compactLookChanged(compactSpring != null && compactSpring.running());
         big.setVisibility(!closed && !shownCompact ? VISIBLE : GONE);
         small.setVisibility(!closed && shownCompact ? VISIBLE : GONE);
         art0.setVisibility(closed ? GONE : VISIBLE);
@@ -2114,8 +2181,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     // Touches: a tap switches the size, a sideways swipe on the large card switches its layout, the bar beside it
-    // closes it. Dragged up or down the card gives a little and springs back to the middle of its room; dragged far
-    // enough, it shows the next (up) or last (down) music app with a song.
+    // closes it. Dragged up or down, the small card moves to the top, middle or bottom of its room (the nearest when let
+    // go); the large card gives a little and springs back to the middle.
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent e) {
@@ -2234,6 +2301,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         downY = e.getRawY();
         dragging = false;
         pullDone = false;
+        // A touch on the card is the card's: Maps' map took the finger's moves for itself (it panned the map) before
+        // the card had seen enough of them to know it was a drag.
+        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
     }
 
     /** This touch already opened the card with a pull: the rest of it does nothing. */
@@ -2315,13 +2385,39 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return new float[]{awayBounds(parent, w, h)[0], near[0]};
     }
 
-    /** The middle of the card's room, up and down: where it always is. */
+    /** The middle of the card's room, up and down. */
     private static float centreY(float[] b) {
         return b[2] + 0.5f * (b[3] - b[2]);
     }
 
-    /** Dragged up or down: it gives a little (a quarter of the finger's way, 24 dp at most) and springs back. */
+    /** Where the open small card sits up and down in its room: 0 top, 0.5 middle, 1 bottom (saved). */
+    private static final String SMALL_Y_KEY = "small_y";
+    private float smallFy = 0.5f;
+
+    /** The small card moves up and down (top, middle or bottom); the large card and the closed bar stay in the middle. */
+    private boolean movesUpDown() {
+        return !closed && isCompact();
+    }
+
+    /**
+     * The card's place up and down: the small card at the top, middle or bottom of its room, the rest in the middle.
+     * The room already keeps the edge space ({@link #EDGE_DP}) and stays clear of Maps' panels and Google logo.
+     */
+    private float placeY(float[] b) {
+        return movesUpDown() ? b[2] + smallFy * (b[3] - b[2]) : centreY(b);
+    }
+
+    /** The nearest of top (0), middle (0.5) and bottom (1). */
+    private static float snapY(float f) {
+        return f < 0.25f ? 0f : f > 0.75f ? 1f : 0.5f;
+    }
+
+    /**
+     * Dragged up or down. The small card follows the finger anywhere in its room (stretching a little past it); the
+     * rest give a little (a quarter of the finger's way, 24 dp at most) and spring back.
+     */
     private float stretchY(float y, float[] b) {
+        if (movesUpDown()) return resist(y, b[2], b[3]);
         float c = centreY(b);
         return c + Math.max(-dp(24), Math.min(dp(24), (y - c) / 4f));
     }
@@ -2340,7 +2436,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (dragging || morphing || closedMoving()) return false;
         float[] b = bounds();
         if (b == null) return false;
-        float y = centreY(b);
+        float y = placeY(b);
         float dx = Math.abs(b[0] - getTranslationX()), dy = Math.abs(y - getTranslationY());
         if (dx < 1 && dy < 1) return false;
         posX.snapTo(getTranslationX());
@@ -2379,7 +2475,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         float[] b = bounds();
         if (b == null) return;
         float x = Math.max(b[0], Math.min(b[1], getTranslationX()));
-        float y = centreY(b);   // always back to the middle
+        if (movesUpDown() && b[3] > b[2]) {   // the small card: to the nearest of top, middle and bottom
+            smallFy = snapY((getTranslationY() - b[2]) / (b[3] - b[2]));
+            preferences.edit().putFloat(SMALL_Y_KEY, smallFy).apply();
+        }
+        float y = placeY(b);
         fx = b[1] > b[0] ? (x - b[0]) / (b[1] - b[0]) : 1f;
         preferences.edit().putFloat("x", fx).apply();
         posX.snapTo(getTranslationX());
@@ -2421,7 +2521,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (b == null) return;
         if (fx < 0) fx = 1f;
         setTranslationX(b[0] + clamp(fx) * (b[1] - b[0]));
-        setTranslationY(centreY(b));
+        setTranslationY(placeY(b));
     }
 
 
