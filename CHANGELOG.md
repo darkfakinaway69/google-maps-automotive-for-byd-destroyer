@@ -2,6 +2,10 @@
 
 ## 1.16.16
 
+- Fixed: since 1.16.15 Morphe treated Files by Google 1.13298.1030499603.1 as unsupported (the app's version is
+  **1.13298.1030499603.1-release**), so its patches were skipped. The stable version is now the right one.
+- New **MicroG-RE support** for Spotify: Google sign-in, Cast and push messages go through MicroG-RE instead of Google
+  Play services. It shares Files by Google's MicroG-RE code.
 - New **Rename Spotify** (on by default): the patched Spotify becomes `app.morphe.spotify.music`, the way Morphe
   renames YouTube Music, so it installs next to the original Spotify. Its **Package name** option offers the renamed
   name (default) or the original `com.spotify.music`.
