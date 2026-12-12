@@ -12,15 +12,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Morphe BYD Settings → "Live card: Now playing": the card's sizes (small, large; at least one stays on), where its lyrics
- * come from, and whether the map moves aside for it. The card listens to all three, so it changes at once.
+ * Morphe BYD Settings → "Live cards". Settings for every card first (which apps' cards appear, size, tap to resize,
+ * moving the map aside), then a page per app with that app's own settings (its Layouts, and lyrics for YouTube Music).
+ * The card listens to all of them, so it changes at once.
  */
 @SuppressWarnings("unused")
 public final class NowPlayingSettings {
-    public static final String TITLE = "Live card: Now playing";
+    public static final String TITLE = "Live cards";
     private static final String[] SIZE_LABELS = {
             "Small: song and buttons",
-            "Large: also the picture and lyrics",
+            "Large: also the album art and lyrics",
     };
 
     /** The driving side setting before 1.14.1 ("left" or "right"): only read, for the card's first side. */
@@ -38,7 +39,7 @@ public final class NowPlayingSettings {
     public static String getSettingsSummary(Context context) {
         try {
             SharedPreferences preferences = prefs(context);
-            return sizesText(preferences) + " · lyrics: " + Lyrics.label(Lyrics.source(preferences)).toLowerCase();
+            return LiveApps.summary(preferences) + " · " + sizesText(preferences).toLowerCase();
         } catch (Throwable error) {
             return "";
         }
@@ -55,37 +56,99 @@ public final class NowPlayingSettings {
         return on[0] && on[1] ? "Small and large" : on[0] ? "Small only" : "Large only";
     }
 
-    /** The card's page in Morphe BYD Settings. */
+    /** The Live cards page: settings for every card, then one row per app. */
     public static void openPage(Activity host) {
         final SharedPreferences preferences = prefs(host);
         SettingsPage.open(host, null, TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
+            rows.add(SettingsPage.Row.open("Cards shown", LiveApps.summary(preferences), () -> openApps(host)));
             rows.add(SettingsPage.Row.open("Card size", sizesText(preferences), () -> openSizes(host)));
             rows.add(SettingsPage.Row.toggle("Tap to change size",
                     "A tap on the card switches between small and large", TapResize.on(preferences),
                     on -> preferences.edit().putBoolean(TapResize.KEY, on).apply()));
-            rows.add(SettingsPage.Row.open("Lyrics", Lyrics.label(Lyrics.source(preferences)), () -> {
-                String[] labels = new String[Lyrics.SOURCES.length];
-                int chosen = 0;
-                for (int i = 0; i < labels.length; i++) {
-                    labels[i] = Lyrics.description(Lyrics.SOURCES[i]);
-                    if (Lyrics.SOURCES[i].equals(Lyrics.source(preferences))) chosen = i;
-                }
-                SettingsPage.choose(host, null, "Lyrics", labels, chosen,
-                        which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply());
-            }));
-            rows.add(SettingsPage.Row.open("Album art", ArtLayout.label(ArtLayout.get(preferences))
-                    + " (or swipe the large card sideways)", () -> SettingsPage.choose(host, null, "Album art",
-                    new String[]{
-                            "Background: the picture fills the card",
-                            "Cover: a square cover at the top, lyrics under it",
-                    }, ArtLayout.COVER.equals(ArtLayout.get(preferences)) ? 1 : 0,
-                    which -> preferences.edit().putString(ArtLayout.KEY,
-                            which == 1 ? ArtLayout.COVER : ArtLayout.BACKGROUND).apply())));
             rows.add(SettingsPage.Row.toggle("Move the map aside",
                     MapCentre.enabled(preferences) ? "The car stays in view beside the card"
                             : "The card can cover the car", MapCentre.enabled(preferences),
                     on -> preferences.edit().putBoolean(MapCentre.KEY, on).apply()));
+            for (final String app : LiveApps.ALL) {
+                rows.add(SettingsPage.Row.open(LiveApps.label(app), appSummary(preferences, app),
+                        () -> openApp(host, app)));
+            }
+            return rows;
+        });
+    }
+
+    private static String appSummary(SharedPreferences preferences, String app) {
+        if (!LiveApps.on(preferences, app)) return "Card not shown";
+        String text = "Layout: " + Layouts.label(Layouts.defaultFor(preferences, app));
+        if (LiveApps.YOUTUBE_MUSIC.equals(app)) text += " · lyrics: " + Lyrics.label(Lyrics.source(preferences)).toLowerCase();
+        return text;
+    }
+
+    /** Which apps' cards may appear: at least one. */
+    private static void openApps(Activity host) {
+        final SharedPreferences preferences = prefs(host);
+        SettingsPage.open(host, null, "Cards shown", () -> {
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            for (final String app : LiveApps.ALL) {
+                rows.add(SettingsPage.Row.toggle(LiveApps.label(app), LiveApps.description(app),
+                        LiveApps.on(preferences, app), on -> LiveApps.set(preferences, app, on)));
+            }
+            rows.add(SettingsPage.Row.info("Switching cards",
+                    "With more than one card, swipe the large card sideways (the pill at its top shows which one)"));
+            return rows;
+        });
+    }
+
+    /** One app's settings: its Layouts, and where YouTube Music's lyrics come from. */
+    private static void openApp(Activity host, String app) {
+        final SharedPreferences preferences = prefs(host);
+        SettingsPage.open(host, null, LiveApps.label(app), () -> {
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            rows.add(SettingsPage.Row.open("Layouts", Layouts.summary(preferences, app), () -> openLayouts(host, app)));
+            if (LiveApps.YOUTUBE_MUSIC.equals(app)) {
+                rows.add(SettingsPage.Row.open("Lyrics", Lyrics.label(Lyrics.source(preferences)), () -> {
+                    String[] labels = new String[Lyrics.SOURCES.length];
+                    int chosen = 0;
+                    for (int i = 0; i < labels.length; i++) {
+                        labels[i] = Lyrics.description(Lyrics.SOURCES[i]);
+                        if (Lyrics.SOURCES[i].equals(Lyrics.source(preferences))) chosen = i;
+                    }
+                    SettingsPage.choose(host, null, "Lyrics", labels, chosen,
+                            which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply());
+                }));
+            } else {
+                rows.add(SettingsPage.Row.info("No lyrics", LiveApps.label(app)
+                        + " sends no lyrics: the large card shows the album art instead"));
+            }
+            return rows;
+        });
+    }
+
+    /** An app's Layouts: which ones the layout button goes through (at least one), and the one the card opens in. */
+    private static void openLayouts(Activity host, String app) {
+        final SharedPreferences preferences = prefs(host);
+        SettingsPage.open(host, null, "Layouts", () -> {
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            final List<String> on = Layouts.enabled(preferences, app);
+            rows.add(SettingsPage.Row.open("Default layout", Layouts.label(Layouts.defaultFor(preferences, app)),
+                    () -> {
+                        List<String> choices = Layouts.enabled(preferences, app);
+                        String[] labels = new String[choices.size()];
+                        int chosen = 0;
+                        for (int i = 0; i < labels.length; i++) {
+                            labels[i] = Layouts.label(choices.get(i)) + ": " + Layouts.description(choices.get(i));
+                            if (choices.get(i).equals(Layouts.defaultFor(preferences, app))) chosen = i;
+                        }
+                        SettingsPage.choose(host, null, "Default layout", labels, chosen,
+                                which -> Layouts.setDefault(preferences, app, choices.get(which)));
+                    }));
+            for (final String layout : Layouts.ALL) {
+                rows.add(SettingsPage.Row.toggle(Layouts.label(layout), Layouts.description(layout),
+                        on.contains(layout), value -> Layouts.set(preferences, app, layout, value)));
+            }
+            rows.add(SettingsPage.Row.info("Layout button",
+                    "With two or more layouts on, the button next to the lyrics button switches between them"));
             return rows;
         });
     }
@@ -154,24 +217,149 @@ public final class NowPlayingSettings {
         }
     }
 
-    /**
-     * How the large card shows the album art (kept in the card's preferences): behind the whole card, or as a square
-     * cover at its top. These are the card's layouts: swipe the large card sideways to switch.
-     */
-    static final class ArtLayout {
-        static final String KEY = "art_layout";
-        static final String BACKGROUND = "background", COVER = "cover";
-        static final String[] LAYOUTS = {BACKGROUND, COVER};
+    /** The apps that have a Live card, and which of them may appear (kept in the card's preferences). */
+    static final class LiveApps {
+        static final String YOUTUBE_MUSIC = "youtube_music", SPOTIFY = "spotify";
+        static final String[] ALL = {YOUTUBE_MUSIC, SPOTIFY};
+        static final String KEY_PREFIX = "card_shown_";
 
-        private ArtLayout() {
+        private LiveApps() {
         }
 
-        static String get(SharedPreferences preferences) {
-            return COVER.equals(preferences.getString(KEY, BACKGROUND)) ? COVER : BACKGROUND;
+        /** The app a music app's package is: YouTube Music or Spotify (renamed or not), else null. */
+        static String of(String pkg) {
+            if (pkg == null) return null;
+            if (pkg.contains("youtube.music")) return YOUTUBE_MUSIC;
+            if (pkg.startsWith("com.spotify.") || pkg.endsWith(".spotify.music")) return SPOTIFY;
+            return null;
+        }
+
+        static boolean on(SharedPreferences preferences, String app) {
+            return preferences.getBoolean(KEY_PREFIX + app, true);
+        }
+
+        /** Whether a music app's card may appear (apps without a Live card of their own: always). */
+        static boolean shown(SharedPreferences preferences, String pkg) {
+            String app = of(pkg);
+            return app == null || on(preferences, app);
+        }
+
+        /** At least one card stays on. */
+        static void set(SharedPreferences preferences, String app, boolean on) {
+            if (!on) {
+                boolean other = false;
+                for (String a : ALL) if (!a.equals(app) && on(preferences, a)) other = true;
+                if (!other) return;
+            }
+            preferences.edit().putBoolean(KEY_PREFIX + app, on).apply();
+        }
+
+        static String label(String app) {
+            return SPOTIFY.equals(app) ? "Spotify" : "YouTube Music";
+        }
+
+        static String description(String app) {
+            return SPOTIFY.equals(app) ? "The song playing in Spotify (needs Spotify's Live card support patch)"
+                    : "The song playing in YouTube Music, with its lyrics";
+        }
+
+        static String summary(SharedPreferences preferences) {
+            StringBuilder text = new StringBuilder();
+            for (String a : ALL) {
+                if (!on(preferences, a)) continue;
+                if (text.length() > 0) text.append(", ");
+                text.append(label(a));
+            }
+            return text.toString();
+        }
+    }
+
+    /**
+     * An app card's Layouts (kept in the card's preferences, per app): Backdrop (the album art fills the card) and
+     * Cover (a square album cover at the top). The layout button on the large card goes through the ones that are on;
+     * the card opens in the default one.
+     */
+    static final class Layouts {
+        static final String BACKDROP = "background", COVER = "cover";
+        static final String[] ALL = {BACKDROP, COVER};
+        static final String KEY_PREFIX = "layouts_", DEFAULT_PREFIX = "layout_default_";
+        /** The one layout setting before 1.16.19 (the layout last swiped to): the first default. */
+        static final String OLD_KEY = "art_layout";
+
+        private Layouts() {
         }
 
         static String label(String layout) {
-            return COVER.equals(layout) ? "Cover" : "Background";
+            return COVER.equals(layout) ? "Cover" : "Backdrop";
+        }
+
+        static String description(String layout) {
+            return COVER.equals(layout) ? "A square album cover at the top, the lyrics under it"
+                    : "The album art fills the card, behind the song and lyrics";
+        }
+
+        /** The layouts that are on, in their order: at least one. */
+        static List<String> enabled(SharedPreferences preferences, String app) {
+            String saved = preferences.getString(KEY_PREFIX + app, null);
+            List<String> on = new ArrayList<>();
+            for (String layout : ALL) {
+                if (saved == null || ("," + saved + ",").contains("," + layout + ",")) on.add(layout);
+            }
+            if (on.isEmpty()) on.add(BACKDROP);
+            return on;
+        }
+
+        /** Turns a layout on or off; the last one stays on, and the default moves off a layout turned off. */
+        static void set(SharedPreferences preferences, String app, String layout, boolean value) {
+            List<String> on = enabled(preferences, app);
+            if (value && !on.contains(layout)) on.add(layout);
+            if (!value) {
+                if (on.size() < 2) return;
+                on.remove(layout);
+            }
+            StringBuilder text = new StringBuilder();
+            for (String l : ALL) {
+                if (!on.contains(l)) continue;
+                if (text.length() > 0) text.append(',');
+                text.append(l);
+            }
+            SharedPreferences.Editor editor = preferences.edit().putString(KEY_PREFIX + app, text.toString());
+            if (!on.contains(defaultFor(preferences, app))) editor.putString(DEFAULT_PREFIX + app, on.get(0));
+            editor.apply();
+        }
+
+        /** The layout the card opens in: one that is on. */
+        static String defaultFor(SharedPreferences preferences, String app) {
+            String old = COVER.equals(preferences.getString(OLD_KEY, BACKDROP)) ? COVER : BACKDROP;
+            String chosen = preferences.getString(DEFAULT_PREFIX + app, old);
+            List<String> on = enabled(preferences, app);
+            return on.contains(chosen) ? chosen : on.get(0);
+        }
+
+        static void setDefault(SharedPreferences preferences, String app, String layout) {
+            preferences.edit().putString(DEFAULT_PREFIX + app, layout).apply();
+        }
+
+        /** The layout after [layout] among those on (the layout button). */
+        static String next(SharedPreferences preferences, String app, String layout) {
+            List<String> on = enabled(preferences, app);
+            int at = on.indexOf(layout);
+            return on.get((at + 1) % on.size());
+        }
+
+        static String summary(SharedPreferences preferences, String app) {
+            List<String> on = enabled(preferences, app);
+            StringBuilder text = new StringBuilder();
+            for (String l : on) {
+                if (text.length() > 0) text.append(", ");
+                text.append(label(l));
+            }
+            return text + " · opens in " + label(defaultFor(preferences, app));
+        }
+
+        /** Whether a preference is one of these. */
+        static boolean isKey(String key) {
+            return key != null && (key.startsWith(KEY_PREFIX) || key.startsWith(DEFAULT_PREFIX) || OLD_KEY.equals(key));
         }
     }
 

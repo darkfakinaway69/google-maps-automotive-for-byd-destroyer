@@ -56,7 +56,7 @@ final class Player {
     private final Map<String, Link> links = new LinkedHashMap<>();
     /** The music app the card follows, or null. */
     private Link active;
-    /** The app chosen on the card (a vertical swipe), and when: followed until another app starts playing. */
+    /** The app chosen on the card (a sideways swipe), and when: followed until another app starts playing. */
     private Link chosen;
     private long chosenAt;
     /** The apps with a song, as last told to the card. */
@@ -281,7 +281,7 @@ final class Player {
         return st != PlaybackState.STATE_NONE && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_ERROR;
     }
 
-    /** The music apps with a song playing or paused, in a steady order: one card each, swiped up and down. */
+    /** The music apps with a song playing or paused, in a steady order: one card each, swiped sideways. */
     List<String> songApps() {
         List<String> apps = new ArrayList<>();
         for (Link l : links.values()) if (hasSong(l)) apps.add(l.service.getPackageName());
@@ -291,6 +291,29 @@ final class Player {
     /** Where the app the card follows is in {@link #songApps()}, or -1. */
     int activeIndex() {
         return active == null ? -1 : songApps().indexOf(active.service.getPackageName());
+    }
+
+    /** The package of the music app the card follows, or null. */
+    String activePackage() {
+        return active == null ? null : active.service.getPackageName();
+    }
+
+    /**
+     * Settings → Live cards → Cards shown changed: lets go of the apps whose card is off, connects to the ones turned
+     * on, and the card follows another app if its own went.
+     */
+    void refreshApps() {
+        if (!wanted) return;
+        android.content.SharedPreferences prefs = NowPlayingSettings.prefs(context);
+        for (Link link : new ArrayList<>(links.values())) {
+            if (NowPlayingSettings.LiveApps.shown(prefs, link.service.getPackageName())) continue;
+            drop(link);
+            links.remove(link.service.getPackageName());
+            if (link == active) active = null;
+            if (link == chosen) chosen = null;
+        }
+        connect();
+        changed(null);
     }
 
     /** The card was swiped to the next (+1) or last (-1) music app with a song; false when there is none that way. */
@@ -326,6 +349,15 @@ final class Player {
      * first, else Google's).
      */
     private List<ComponentName> findServices() {
+        List<ComponentName> found = new ArrayList<>();
+        android.content.SharedPreferences prefs = NowPlayingSettings.prefs(context);
+        for (ComponentName c : findAllServices()) {
+            if (NowPlayingSettings.LiveApps.shown(prefs, c.getPackageName())) found.add(c);   // Cards shown
+        }
+        return found;
+    }
+
+    private List<ComponentName> findAllServices() {
         List<ComponentName> found = new ArrayList<>();
         try {
             PackageManager pm = context.getPackageManager();

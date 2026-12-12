@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.16.19
+
+- **Live card: Now playing**: a **layout button** next to the lyrics button switches the large card's layout. It
+  shows the layout now (not on/off) and only appears when the app has two or more layouts on.
+- **Live card: Now playing**: the pill at the top now shows which app's card this is (YouTube Music, Spotify), and a
+  sideways swipe switches between them. It only appears when there are two or more cards. The up/down swipe and the
+  dots on the card's side are gone.
+- **Morphe BYD Settings → Live cards** (was "Live card: Now playing"): **Cards shown** picks which apps' cards may
+  appear; Card size, Tap to change size and Move the map aside apply to every card; then a page per app.
+  **YouTube Music** and **Spotify** each have **Layouts** (which layouts are on, and the **Default layout** the card
+  opens in); YouTube Music also has Lyrics. The layouts are renamed **Backdrop** (was Background) and **Cover**.
+
 ## 1.16.18
 
 - Removed **MicroG-RE support** for Spotify (added in 1.16.16).

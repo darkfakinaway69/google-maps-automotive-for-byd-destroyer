@@ -119,8 +119,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void swipeFrame(float v) {
         if (!morphing) big.setTranslationX(v);
     }
-    /** Which layout shows (horizontal, top middle) and which Live card (vertical, inside edge); both hide by themselves. */
-    private final PageDots layoutDots, cardDots;
+    /** Which Live card shows (the pill at the top middle, from two cards on; it hides by itself). */
+    private final PageDots appDots;
+    /** The card's side is known (the inside padding is set). */
+    private boolean sideKnown;
     private boolean swiping;
     private int scrimColorNow = Color.BLACK;
 
@@ -136,8 +138,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             trackCentre();
             return;
         }
-        if (NowPlayingSettings.ArtLayout.KEY.equals(key)) {
-            setCoverLayout(NowPlayingSettings.ArtLayout.COVER.equals(NowPlayingSettings.ArtLayout.get(prefs)), false);
+        if (NowPlayingSettings.Layouts.isKey(key)) {   // Layouts changed: each card opens in its default again
+            this.layoutNow.clear();
+            applyAppLayout();
+            return;
+        }
+        if (key != null && key.startsWith(NowPlayingSettings.LiveApps.KEY_PREFIX)) {
+            refreshApps();   // Cards shown changed
             return;
         }
         if (NowPlayingSettings.Lyrics.KEY.equals(key)) {
@@ -154,6 +161,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The small layout is showing (chosen, or the screen is too short for the big one). */
     private boolean shownCompact;
     private ImageView lyricsButton;
+    /** Switches between the card's Layouts (shown when its app has two or more on). */
+    private ImageView layoutButton;
+    private Icon layoutIcon;
+    /** The app whose card shows (NowPlayingSettings.LiveApps), and each app's layout now (the button's choice). */
+    private String cardApp = NowPlayingSettings.LiveApps.YOUTUBE_MUSIC;
+    private final java.util.Map<String, String> layoutNow = new java.util.HashMap<>();
     private String artKey;
     private String iconPackage;
     private String lyricsId;
@@ -251,7 +264,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
         style = NowPlayingSettings.Styles.allowed(saved, NowPlayingSettings.Styles.enabled(preferences));
         lyricsHidden = preferences.getBoolean("lyrics_hidden", false);
-        coverLayout = NowPlayingSettings.ArtLayout.COVER.equals(NowPlayingSettings.ArtLayout.get(preferences));
+        coverLayout = NowPlayingSettings.Layouts.COVER.equals(currentLayout());
         layoutV = coverLayout ? 1f : 0f;
         closed = preferences.getBoolean("closed", false);
         fx = preferences.getFloat("x", -1);
@@ -333,6 +346,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         appIcon = new ImageView(context);
         top.addView(appIcon, new LinearLayout.LayoutParams(dp(32), dp(32)));
         top.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        // The layout button: shows the layout now; a tap goes to the next one (not on/off: one of several).
+        layoutIcon = new Icon(coverLayout ? Icon.LAYOUT_COVER : Icon.LAYOUT_BACKDROP, TEXT);
+        layoutButton = iconButton(context, layoutIcon, "Change layout");
+        layoutButton.setPadding(dp(13), dp(13), dp(13), dp(13));
+        layoutButton.setOnClickListener(v -> nextLayout());
+        LinearLayout.LayoutParams layoutButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        layoutButtonParams.topMargin = -dp(CLOSE_INSET_DP);
+        layoutButtonParams.rightMargin = dp(4);
+        top.addView(layoutButton, layoutButtonParams);
         if (lyricsOn) {
             lyricsButton = iconButton(context, new Icon(Icon.LYRICS, TEXT), "Lyrics on or off");
             lyricsButton.setPadding(dp(14), dp(14), dp(14), dp(14));
@@ -544,19 +566,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         addView(closedView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         // The page indicators (Material 3 Expressive): in the card's padding, so they never cover its contents.
-        layoutDots = new PageDots(context, false);
-        layoutDots.setColors(0x33000000, Color.WHITE);
-        LayoutParams layoutDotsParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
+        appDots = new PageDots(context, false);
+        appDots.setColors(0x33000000, Color.WHITE);
+        LayoutParams appDotsParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        layoutDotsParams.topMargin = dp(7);
-        addView(layoutDots, layoutDotsParams);
-        layoutDots.set(NowPlayingSettings.ArtLayout.LAYOUTS.length, coverLayout ? 1 : 0, false);
-        cardDots = new PageDots(context, true);
-        cardDots.setColors(0x33000000, Color.WHITE);
-        cardDots.setIcon(new Icon(Icon.NOTE, Color.WHITE));
-        addView(cardDots, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER_VERTICAL | Gravity.LEFT));
-        cardDots.set(1, 0, false);   // hidden until two music apps have a song
+        appDotsParams.topMargin = dp(7);
+        addView(appDots, appDotsParams);
+        appDots.set(1, 0, false);   // hidden until two apps have a card
 
         // Open: the bar beside the card, on its side facing the map; pull it toward the screen's edge to close.
         pullBar = new PullBar(context);
@@ -576,6 +592,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // A tap anywhere on the card but its buttons and seek bar changes its style (dispatchTouchEvent).
         java.util.Collections.addAll(notTaps, play, previous, next, smallPlay, smallPrevious, smallNext, progress);
         if (lyricsButton != null) notTaps.add(lyricsButton);
+        notTaps.add(layoutButton);
+        showLayoutButton();
         applyColors(ArtColors.DEFAULT, false);
         applyCompact();
         addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -588,6 +606,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     @Override
     public void onPlayerChanged(MediaMetadata m, PlaybackState s, Bundle e) {
         cardsChanged();
+        String app = NowPlayingSettings.LiveApps.of(player.activePackage());
+        if (app != null && !app.equals(cardApp)) {   // another app's card: its own layout
+            cardApp = app;
+            applyAppLayout();
+        }
         metadata = m;
         state = s;
         extras = e;
@@ -766,19 +789,48 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     // ---- The large card's layouts
 
-    /** How far up or down the card is dragged to show the next or last music app. */
-    private static final int APP_SWIPE_DP = 64;
     private static final int COVER_CORNER_DP = 16, COVER_MIN_DP = 112, COVER_GAP_DP = 16;
 
-    /** Changes the layout; [byHand]: swiped on the card (kept, and the indicator shows). */
-    private void setCoverLayout(boolean on, boolean byHand) {
+    private void refreshApps() {
+        player.refreshApps();
+    }
+
+    /** The layout the card's app shows now: the layout button's choice, else its default (one that is on). */
+    private String currentLayout() {
+        String now = layoutNow.get(cardApp);
+        if (now != null && NowPlayingSettings.Layouts.enabled(preferences, cardApp).contains(now)) return now;
+        return NowPlayingSettings.Layouts.defaultFor(preferences, cardApp);
+    }
+
+    /** The card's app or its Layouts changed: the card takes that app's layout, and the button follows. */
+    private void applyAppLayout() {
+        setCoverLayout(NowPlayingSettings.Layouts.COVER.equals(currentLayout()));
+        showLayoutButton();
+    }
+
+    /** The layout button: the next layout that is on (only for this Maps session; Settings has the default). */
+    private void nextLayout() {
+        String next = NowPlayingSettings.Layouts.next(preferences, cardApp, currentLayout());
+        layoutNow.put(cardApp, next);
+        setCoverLayout(NowPlayingSettings.Layouts.COVER.equals(next));
+        showLayoutButton();
+    }
+
+    /** Shown when the card's app has two or more layouts on; its icon is the layout now. */
+    private void showLayoutButton() {
+        if (layoutButton == null) return;
+        boolean many = NowPlayingSettings.Layouts.enabled(preferences, cardApp).size() > 1;
+        layoutButton.setVisibility(many ? VISIBLE : GONE);
+        String now = currentLayout();
+        layoutIcon.setKind(NowPlayingSettings.Layouts.COVER.equals(now) ? Icon.LAYOUT_COVER : Icon.LAYOUT_BACKDROP);
+        layoutButton.setContentDescription("Layout: " + NowPlayingSettings.Layouts.label(now) + ". Tap for "
+                + NowPlayingSettings.Layouts.label(NowPlayingSettings.Layouts.next(preferences, cardApp, now)));
+    }
+
+    /** Changes the layout (cover or backdrop), with its animation. */
+    private void setCoverLayout(boolean on) {
         if (on == coverLayout) return;
         coverLayout = on;
-        if (byHand) {
-            preferences.edit().putString(NowPlayingSettings.ArtLayout.KEY, on ? NowPlayingSettings.ArtLayout.COVER
-                    : NowPlayingSettings.ArtLayout.BACKGROUND).apply();
-        }
-        layoutDots.set(NowPlayingSettings.ArtLayout.LAYOUTS.length, on ? 1 : 0, !closed && !shownCompact);
         minBigW = -1;   // the large card's least height changes
         // On: the room for the cover opens (the title and lyrics spring down) and the cover grows in. Off: the cover
         // shrinks away first, then the room closes the same way (layoutFrame).
@@ -814,7 +866,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** A sideways swipe on the large card: its contents follow a little. */
     private void swipeTo(float dx) {
-        boolean further = dx < 0 ? !coverLayout : coverLayout;   // there is a layout that way
+        int at = Math.max(0, player.activeIndex());
+        boolean further = dx < 0 ? at < liveCards() - 1 : at > 0;   // there is another app's card that way
         swipeX.stop();
         // A rubber band: it follows less the further it goes, and never more than a hint of movement.
         float max = dp(further ? 28 : 10);
@@ -822,65 +875,38 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         big.setTranslationX(Math.signum(dx) * max * (1f - (float) Math.exp(-pull / max)));
     }
 
-    /** The swipe let go: far enough (or flung) toward a layout there is, it changes; the contents spring back. */
+    /**
+     * The swipe let go: far enough (or flung) toward another app's card, the card shows it (its contents come in from
+     * that side); else they spring back.
+     */
     private void swipeEnd(float dx, float velocity) {
         swiping = false;
         swipeX.snapTo(big.getTranslationX());
-        swipeX.animateTo(0f);
         boolean far = Math.abs(dx) > dp(56) || Math.abs(dx) > dp(16) && Math.abs(velocity) > dp(600);
-        if (!far) return;
-        if (dx < 0 && !coverLayout) setCoverLayout(true, true);
-        else if (dx > 0 && coverLayout) setCoverLayout(false, true);
-        else layoutDots.flash();
+        int step = dx < 0 ? 1 : -1;
+        if (far && player.choose(step)) swipeX.snapTo(dp(40) * step);
+        swipeX.animateTo(0f);
+        if (far) appDots.flash();
     }
 
-    /** The indicators for the card's state: the layout indicator only on the large card. */
+    /** The pill showing which app's card this is: only on the large card, and only with two cards or more. */
     private void updateDots(boolean flash) {
         boolean large = !closed && !shownCompact && getVisibility() == VISIBLE;
         if (!large) {
-            layoutDots.hideNow();
-            cardDots.hideNow();
+            appDots.hideNow();
             return;
         }
-        layoutDots.set(NowPlayingSettings.ArtLayout.LAYOUTS.length, coverLayout ? 1 : 0, flash);
-        cardDots.set(liveCards(), Math.max(0, player.activeIndex()), flash);
+        appDots.set(liveCards(), Math.max(0, player.activeIndex()), flash);
     }
 
-    /** Live cards there are: one per music app with a song (playing or paused). The vertical indicator shows from two. */
+    /** Live cards there are: one per app with a song (playing or paused) whose card is on. The pill shows from two. */
     private int liveCards() {
         return Math.max(1, player.songApps().size());
     }
 
-    private boolean manyCards;
-
-    /** The number of music apps with a song may have changed: the indicator and the padding beside it follow. */
+    /** The number of apps with a card may have changed: the pill follows. */
     private void cardsChanged() {
-        boolean many = liveCards() > 1;
-        if (many != manyCards) {
-            manyCards = many;
-            if (cardDots.getTag() != null) sideChanged();
-        }
         if (!closed && !shownCompact) updateDots(false);
-    }
-
-    /** The contents slide in from the swipe's side when the card shows the next or last music app. */
-    private final Spring appSlide = new Spring(Spring.SPATIAL_DEFAULT, 0.5f, this::slideApp);
-
-    private void slideApp(float v) {
-        if (!morphing) big.setTranslationY(v);
-    }
-
-    /**
-     * Swiped up (next) or down (last) on the open card: shows the next or last music app with a song. Nothing that way:
-     * the indicator shows where the card is.
-     */
-    private void swipeApp(float dy) {
-        int step = dy < 0 ? 1 : -1;
-        if (player.choose(step)) {
-            appSlide.snapTo(dp(32) * step);
-            appSlide.animateTo(0f);
-        }
-        cardDots.flash();
     }
 
     /** Lays out its one child as a square in its middle at the top: as big as its width and height allow. */
@@ -1466,8 +1492,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         setTranslationX(morphBox.left);
         setTranslationY(morphBox.top);
 
-        layoutDots.hideNow();
-        cardDots.hideNow();
+        appDots.hideNow();
         morphSpring.snapTo(0f);
         morphing = true;
         applyBackground();
@@ -1604,20 +1629,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The card (and so its bar) is at the right edge of Maps' screen. */
     private boolean edgeRight = true;
 
-    /**
-     * The card's side changed (or is first known): the vertical indicator goes to its inside edge (facing the map), and
-     * that edge gets a little more padding so the indicator never covers the lyrics or the title.
-     */
+    /** The card's side changed (or is first known): the same padding all around. */
     private void sideChanged() {
-        cardDots.setTag(Boolean.TRUE);
-        LayoutParams lp = (LayoutParams) cardDots.getLayoutParams();
-        lp.gravity = Gravity.CENTER_VERTICAL | (edgeRight ? Gravity.LEFT : Gravity.RIGHT);
-        lp.leftMargin = lp.rightMargin = dp(6);
-        cardDots.setLayoutParams(lp);
-        // The same padding all around; a little more on the inside edge only when there is more than one Live card
-        // (their indicator sits there).
-        int pad = dp(PAD_DP), inside = manyCards ? dp(PAD_DP + 6) : pad;
-        big.setPadding(edgeRight ? inside : pad, pad, edgeRight ? pad : inside, pad);
+        sideKnown = true;
+        int pad = dp(PAD_DP);
+        big.setPadding(pad, pad, pad, pad);
         minBigW = -1;
     }
 
@@ -1833,8 +1849,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 touchDown(e);
                 swiping = false;
                 if (!closed && !shownCompact) {
-                    layoutDots.flash();   // a touch shows where the card is among its layouts
-                    cardDots.flash();
+                    appDots.flash();   // a touch shows which app's card this is
                 }
                 downOnSeek = !closed && !shownCompact && inside(progress, e);
                 downOnLyrics = !closed && !shownCompact && lyricsScroll.getVisibility() == VISIBLE
@@ -1894,13 +1909,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                     swipeVelocity.recycle();
                     swipeVelocity = null;
                 }
-                if (dragging) {
-                    // Up or down on the open card: the next or last music app with a song.
-                    float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
-                    boolean vertical = Math.abs(dy) > dp(APP_SWIPE_DP) && Math.abs(dy) > Math.abs(dx) * 1.5f;
-                    if (!closed && !pullDone && e.getActionMasked() == MotionEvent.ACTION_UP && vertical) swipeApp(dy);
-                    endDrag();
-                }
+                if (dragging) endDrag();
                 return true;
             default:
                 return true;
@@ -1965,7 +1974,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (swipeVelocity != null) swipeVelocity.recycle();
         swipeVelocity = android.view.VelocityTracker.obtain();
         swipeVelocity.addMovement(e);
-        layoutDots.flash();
+        appDots.flash();
         getParent().requestDisallowInterceptTouchEvent(true);
     }
 
@@ -2225,7 +2234,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private float awayX(View parent, int w) {
         boolean right = cardOnRight(parent);
-        if (right != edgeRight || cardDots.getTag() == null) {
+        if (right != edgeRight || !sideKnown) {
             edgeRight = right;
             pullBar.setSide(right);
             invalidateOutline();
@@ -2583,7 +2592,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         pendingFit = -1;
         main.removeCallbacks(backToLine);
         if (morphing) finishMorph();
-        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, morphSpring, barShown, layoutSpring, swipeX, appSlide,
+        for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, morphSpring, barShown, layoutSpring, swipeX,
                 lyricsReveal, flipSpring}) {
             spring.stop();
         }

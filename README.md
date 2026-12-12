@@ -123,18 +123,18 @@ Also patch the music app with Live card: Now playing support ([YouTube Music](#l
 [Spotify](#spotify)): without it Maps can't connect to it. With both installed, the card shows the one playing. The card (and its bar) only shows while a connected music app has a song playing or paused;
 with none, nothing is added to the map.
 
-| Background | Cover |
+| Backdrop | Cover |
 |---|---|
-| ![Live card: Now playing, Background layout](.github/assets/now-playing-card-background.webp) | ![Live card: Now playing, Cover layout](.github/assets/now-playing-card-cover.webp) |
+| ![Live card: Now playing, Backdrop layout](.github/assets/now-playing-card-background.webp) | ![Live card: Now playing, Cover layout](.github/assets/now-playing-card-cover.webp) |
 
 - It sits in the middle of the screen's height. **Tap** it to switch between large and small (once Small is on in
   Card size; Tap to change size turns tapping off).
-- **Swipe** the large card sideways to switch its layout: the album art behind the whole card, or a square **cover**
-  in the middle, the lyrics under it and the title under them. A row of dots at
-  the top shows which layout is on; it fades away after a moment.
-- **Swipe** the large card up or down to switch between the music apps that have a song, playing or paused (for
-  example a paused YouTube Music and a playing Spotify). Dots on its inner side show how many there are and which
-  one is showing. When another app starts playing, the card goes to it.
+- The **layout button** (next to the lyrics button) switches the large card's layout: **Backdrop** (the album art
+  fills the card) or **Cover** (a square album cover at the top, the lyrics under it and the title under them). Its
+  icon shows the layout now. It only shows when the app has two or more layouts on (Settings → Layouts).
+- **Swipe** the large card sideways to switch between the apps' cards (for example a paused YouTube Music and a
+  playing Spotify). The **pill** at the top shows how many there are and which one is showing; it only appears when
+  there are two or more, and fades away after a moment. When another app starts playing, the card goes to it.
 - It stays on the side away from Maps' buttons and cards, and keeps off Maps' panels and search results. Where there
   is no room, it turns small or closes, and opens again by itself when there is room.
 - The **lyrics button** (lines icon) hides or shows the lyrics. The **X** closes the card.
@@ -146,15 +146,23 @@ with none, nothing is added to the map.
 - Lyrics: from Morphe's **Third-party lyrics** in YouTube Music when it has them, else the lyrics YouTube Music itself
   shows.
 
-**Settings → Morphe BYD Settings → Live card: Now playing** (in Maps)
+**Settings → Morphe BYD Settings → Live cards** (in Maps)
+
+For every card:
 
 | Setting | Default | |
 |---|---|---|
+| Cards shown | YouTube Music, Spotify | Which apps' cards may appear. At least one stays on. |
 | Card size | Large | Which sizes a tap on the card switches between. With one, the card stays that size. |
 | Tap to change size | On | Off: a tap on the card never changes its size. |
-| Lyrics | Best available | **Best available**: Third-party lyrics, else YouTube Music's. **YouTube Music**: only YouTube Music's own. **Third-party lyrics**: only Morphe's. |
-| Album art | Background | **Background**: the picture fills the card. **Cover**: a square cover at the top, lyrics under it. Swiping the large card sideways changes it too. |
 | Move the map aside | On | The map moves so the car stays in view beside the open card. Off: the card can cover the car. |
+
+Then a page per app (**YouTube Music**, **Spotify**):
+
+| Setting | Default | |
+|---|---|---|
+| Layouts | Backdrop and Cover, opens in Backdrop | Which layouts the layout button switches between (at least one) and the **Default layout** the card opens in. **Backdrop**: the album art fills the card. **Cover**: a square album cover at the top, the lyrics under it. |
+| Lyrics (YouTube Music) | Best available | **Best available**: Third-party lyrics, else YouTube Music's. **YouTube Music**: only YouTube Music's own. **Third-party lyrics**: only Morphe's. |
 
 **Patch options**
 

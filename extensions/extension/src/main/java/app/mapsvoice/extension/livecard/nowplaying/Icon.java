@@ -12,6 +12,8 @@ import android.graphics.drawable.Drawable;
 /** The card's control icons, drawn as shapes (the extension has no image resources). */
 final class Icon extends Drawable {
     static final int PLAY = 0, PAUSE = 1, PREVIOUS = 2, NEXT = 3, NOTE = 4, CLOSE = 5, LYRICS = 6;
+    /** The layout button: the layout showing (Backdrop: a frame with lines inside; Cover: a square over lines). */
+    static final int LAYOUT_BACKDROP = 7, LAYOUT_COVER = 8;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path(), bar = new Path();
@@ -49,7 +51,24 @@ final class Icon extends Drawable {
         float s = Math.min(b.width(), b.height());
         float x = b.centerX() - s / 2f, y = b.centerY() - s / 2f;
         path.reset();
+        path.setFillType(Path.FillType.WINDING);
         switch (kind) {
+            case LAYOUT_BACKDROP: {   // the card filled: a frame, the song's lines inside it
+                float r = s * 0.1f, q = s * 0.04f;
+                path.setFillType(Path.FillType.EVEN_ODD);
+                path.addRoundRect(x + s * 0.14f, y + s * 0.14f, x + s * 0.86f, y + s * 0.86f, r, r, Path.Direction.CW);
+                path.addRoundRect(x + s * 0.22f, y + s * 0.22f, x + s * 0.78f, y + s * 0.78f, q, q, Path.Direction.CW);
+                path.addRoundRect(x + s * 0.3f, y + s * 0.56f, x + s * 0.7f, y + s * 0.63f, q, q, Path.Direction.CW);
+                path.addRoundRect(x + s * 0.3f, y + s * 0.67f, x + s * 0.56f, y + s * 0.72f, q, q, Path.Direction.CW);
+                break;
+            }
+            case LAYOUT_COVER: {   // a square cover at the top, the song's lines under it
+                float r = s * 0.06f, q = s * 0.04f;
+                path.addRoundRect(x + s * 0.3f, y + s * 0.12f, x + s * 0.7f, y + s * 0.52f, r, r, Path.Direction.CW);
+                path.addRoundRect(x + s * 0.18f, y + s * 0.62f, x + s * 0.82f, y + s * 0.7f, q, q, Path.Direction.CW);
+                path.addRoundRect(x + s * 0.28f, y + s * 0.78f, x + s * 0.72f, y + s * 0.86f, q, q, Path.Direction.CW);
+                break;
+            }
             case PLAY:
                 triangle(x + s * 0.28f, y + s * 0.18f, x + s * 0.28f, y + s * 0.82f, x + s * 0.82f, y + s * 0.5f);
                 break;
