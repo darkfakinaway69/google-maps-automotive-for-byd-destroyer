@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.11
+
+- **Live card**, Cover layout, turning lyrics on: the cover no longer shows as a wide strip cut off at the bottom while
+  it shrinks (the rows around it cropped it to its new, smaller box), and the lyrics open at the line being sung instead
+  of fading in at earlier lines and then scrolling to it.
+
 ## 1.16.10
 
 - **Navigation voice engine**: patches Maps 26.11 again ("Unrecognized navigation TTS layout ... provider selection").

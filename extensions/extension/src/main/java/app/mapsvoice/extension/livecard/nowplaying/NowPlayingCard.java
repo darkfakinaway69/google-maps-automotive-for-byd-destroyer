@@ -358,6 +358,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // the box must not cut it off, and it is drawn above the lyrics' room (no shadow: the box has no background).
         coverBox.setClipChildren(false);
         coverBox.setTranslationZ(1f);
+        // Its parents must not cut it either: they would crop it to the new box (a wide strip with its bottom gone).
+        handle.setClipChildren(false);
+        bigLayout.setClipChildren(false);
         coverSquare = new FrameLayout(context);
         coverSquare.setClipToOutline(true);
         coverSquare.setOutlineProvider(new ViewOutlineProvider() {
@@ -956,6 +959,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         boolean visible = lyricsScroll.getVisibility() == VISIBLE;
         boolean showing = visible && !hidingLyrics;
         if (shown == showing) return;
+        if (shown && !visible) atLineWhenShown();
         if (!animatable()) {
             hidingLyrics = false;
             lyricsReveal.snapTo(shown ? 1f : 0f);
@@ -1000,6 +1004,26 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 applySpace();
             });
         }
+    }
+
+    /**
+     * The lyrics turned back on open at the line being sung, before they are drawn: hidden, they stopped where they were,
+     * and scrolling from there showed earlier lines fading in and then moving away.
+     */
+    private void atLineWhenShown() {
+        final ViewTreeObserver observer = lyricsScroll.getViewTreeObserver();
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (lyricsScroll.getViewTreeObserver().isAlive()) {
+                    lyricsScroll.getViewTreeObserver().removeOnPreDrawListener(this);
+                }
+                scrolledAt = 0;
+                keepLine();
+                lyricsScroll.smoothScrollBy(0, 0);   // stops a scroll toward the line started meanwhile
+                return true;
+            }
+        });
     }
 
     private void applyLyricsTransform() {
