@@ -7,12 +7,15 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
 
 import java.util.List;
 
 /**
  * "Assistant button" patch. Maps' own assistant (Gemini) button opens the BYD Destroyer Assistant: see
- * {@link #assistantScreen}, {@link #geminiButton} and {@link #prepareOpen}.
+ * {@link #assistantScreen}, {@link #geminiButton} and {@link #prepareOpen}. It sits below the compass: see
+ * {@link #belowCompass}.
  * <p>
  * Logcat tag: {@code MapsAssistantButton}.
  */
@@ -56,6 +59,33 @@ public final class AssistantButton {
         } catch (Throwable error) {
             Log.w(TAG, "assistant screen lookup failed", error);
             return null;
+        }
+    }
+
+    /**
+     * Injection point: Maps' map buttons were just built (26.10: iif's constructor); [slot] is the assistant button's
+     * place in their column, the first one. The column shows its children in their order, so the slot moves to right
+     * after the compass's. Without a compass in the same column, everything stays where Maps put it.
+     */
+    public static void belowCompass(View slot) {
+        try {
+            if (slot == null || !(slot.getParent() instanceof ViewGroup)) return;
+            ViewGroup column = (ViewGroup) slot.getParent();
+            String name = "map_buttons_view_compass_container";
+            int id = slot.getResources().getIdentifier(name, "id", "com.google.android.apps.maps");
+            if (id == 0) id = slot.getResources().getIdentifier(name, "id", slot.getContext().getPackageName());
+            View compass = id == 0 ? null : column.findViewById(id);
+            if (compass == null || compass.getParent() != column) {
+                Log.w(TAG, "no compass in the assistant button's column: the button stays where Maps puts it");
+                return;
+            }
+            if (column.indexOfChild(slot) > column.indexOfChild(compass)) return;
+            ViewGroup.LayoutParams params = slot.getLayoutParams();
+            column.removeView(slot);
+            column.addView(slot, column.indexOfChild(compass) + 1, params);
+            Log.i(TAG, "assistant button: below the compass");
+        } catch (Throwable error) {
+            Log.w(TAG, "could not move the assistant button", error);
         }
     }
 

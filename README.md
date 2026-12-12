@@ -8,7 +8,8 @@ services.
 | Google Maps Automotive | [Navigation voice engine](#navigation-voice-engine) | Speaks directions with the text-to-speech app you choose, such as SherpaTTS, instead of requiring Google's TTS app. |
 | Google Maps Automotive | [Saved Home and Work](#saved-home-and-work) | "Navigate home" / "Navigate to work" from other apps goes to your saved Home or Work. |
 | Google Maps Automotive | [Assistant Button](#assistant-button) | Maps' own Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
-| Google Maps Automotive + YouTube Music | [Now Playing Card](#now-playing-card) | Maps shows the song YouTube Music is playing, with controls and scrolling lyrics. **Select it for both apps.** |
+| Google Maps Automotive | [Live card: Now playing](#live-card-now-playing) | Shows the song YouTube Music is playing on the map, with buttons and scrolling lyrics. |
+| YouTube Music | [Live card: Now playing support](#live-card-now-playing-support) | Needed for **Live card: Now playing**: lets Maps connect to YouTube Music. |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB Drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
 | Files by Google | [Disable Recents](#files-by-google) | Removes the Recents row from the Browse screen. Off unless you select it. |
@@ -20,14 +21,14 @@ How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
 
 ## NOTE
 Almost daily updates due to aggressive bug fixing and feature optimizations and additions
-1. Google Maps Automotive + Youtube Music: Now Playing Card - ongoing updates, main cause of daily updates
+1. Google Maps Automotive + Youtube Music: Live card: Now playing - ongoing updates, main cause of daily updates
 2. Files by Google: USB Drives - just recently started to work on Android 10 BYD Destroyer 05 Dilink 3.0
 3. Files by Google: Disable Safe Folder - still not working
 4. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
 
 ## FUTURE PLANS
 1. Spotify support for Assistant Autoplay (need to test with different spotify versions including the already patched versions and automotive version)
-2. Spotify support for Now Playing Cards patch (After I have finalized the Youtube music now playing cards patch)
+2. Spotify support for Live card: Now playing (After I have finalized it for YouTube Music)
 
 ## INSTALLATION
 1. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/byd-app-morphe-patches`
@@ -48,40 +49,41 @@ searching for places called "Home". Home and Work must be set in Maps.
 Maps' own **Gemini** button opens the
 [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). Maps normally shows that button
 only with Google's car assistant; with this patch it shows while the BYD Destroyer Assistant is installed, in Maps'
-own Gemini look instead of the old mic.
-### Now playing card
+own Gemini look instead of the old mic. It sits below the compass.
+### Live card: Now playing
 A card on the map with the song YouTube Music is playing: its picture, title and artist, a wavy seek bar,
 play/pause, previous and next, and the song's lyrics scrolling with it.
 
-Select **Now playing card** when patching **both** Maps and YouTube Music. In YouTube Music it is a compatibility
-fix, not a feature: see [Now playing card (compatibility)](#now-playing-card-compatibility). For lyrics, also select
-Morphe's **Third-party lyrics** for YouTube Music.
+Also patch YouTube Music with [Live card: Now playing support](#live-card-now-playing-support), or the card stays
+empty.
 
 | Large | Small |
 |---|---|
-| ![Now playing card, large](.github/assets/now-playing-card-large.webp) | ![Now playing card, small](.github/assets/now-playing-card-small.webp) |
+| ![Live card: Now playing, large](.github/assets/now-playing-card-large.webp) | ![Live card: Now playing, small](.github/assets/now-playing-card-small.webp) |
 
 - **Tap** the card to switch between large and small. **Drag** it up or down to move it.
-- It sits away from Maps' own controls. **Drag it sideways** to put it on their side instead: there it stays between
-  Maps' navigation card and trip card, without covering them. Drag it back the same way.
-- The large card is as tall as the space between Maps' navigation card and trip card (measured while navigating).
-- The **lyrics button** (lines icon) hides or shows the lyrics. The **X** closes it to a round button; tap that to
-  open it again.
+- It stays on the side away from Maps' buttons and cards, and keeps off Maps' panels and search results. Where there
+  is no room, it turns small or closes to a round button, and opens again by itself when there is room.
+- The **lyrics button** (lines icon) hides or shows the lyrics. The **X** closes the card to a round button; tap that
+  to open it again.
+- Lyrics: from Morphe's **Third-party lyrics** in YouTube Music when it has them, else the lyrics YouTube Music itself
+  shows.
 
-**Settings → Now playing card** (in Maps)
+**Settings → Live card: Now playing** (in Maps)
 
 | Setting | Default | |
 |---|---|---|
-| Card styles | Small and Large | Which of the two styles the card uses: **Small** (title, artist and controls) and **Large** (tall, with lyrics). With both on, a tap on the card switches between them; with only one on, the card stays in that style. |
-| Map centre | Beside the card | While the card is open, Maps centres the map (and the car) in the widest part of the map nothing covers: navigating, between the card and Maps' navigation card; otherwise, between the card and the other edge of the screen. **Maps' own**: the middle of the screen, which the card can cover. In 3D (tilted) view the road can look a little slanted, since Maps' horizon stays in the middle of the screen. |
+| Card size | Small and large | Which sizes a tap on the card switches between. With one, the card stays that size. |
+| Lyrics | Best available | **Best available**: Third-party lyrics, else YouTube Music's. **YouTube Music**: only YouTube Music's own. **Third-party lyrics**: only Morphe's. |
+| Move the map aside | On | The map moves so the car stays in view beside the open card. Off: the card can cover the car. |
 
-**Patch options** (Maps)
+**Patch options**
 
 | Option | Default | |
 |---|---|---|
-| Lyrics | on | Off: no lyrics and no lyrics button. |
-| Card position | Top | Where the card starts: top or bottom. |
-| Music app | empty | Empty: YouTube Music. Or another music app's package name. |
+| Lyrics | On | Off: no lyrics and no lyrics button. |
+| Start at | Top | Where the card first shows: top or bottom. |
+| Music apps | empty | Empty: YouTube Music. Otherwise the apps' **package names** (not their names), separated by commas, for example `com.google.android.apps.youtube.music, com.spotify.music`. With more than one, the card shows the app that is playing. |
 
 ## Files by Google
 
@@ -99,15 +101,14 @@ with both patches. **Disable Recents** and **Disable Safe folder** are optional:
 
 ## YouTube Music
 
-### Now playing card (compatibility)
+### Live card: Now playing support
 
-The same **Now playing card** patch, selected for YouTube Music. It adds nothing you can see in YouTube Music; it
-lets the patched Maps talk to YouTube Music's player:
+Needed for **Live card: Now playing** in Maps. Nothing changes in YouTube Music itself:
 
 - YouTube Music only lets apps on its own list connect to its player (as Android Auto does). Google's Maps is on
   that list because of Google's signature, and a patched Maps loses that signature, so YouTube Music turns it away.
-  The patch adds the patched Maps to the list. Without it, Maps' card stays empty.
-- With **Third-party lyrics** also selected, it passes the line being sung on to Maps, for the card's lyrics.
+  This patch lets the patched Maps connect. Without it, Maps' card stays empty.
+- With Morphe's **Third-party lyrics** also selected, it passes those lyrics and the line being sung on to Maps.
 
 ### Assistant autoplay
 

@@ -1,4 +1,4 @@
-package app.mapsvoice.extension.nowplaying;
+package app.mapsvoice.extension.livecard.nowplaying;
 
 import android.app.Activity;
 import android.app.Application;
@@ -23,8 +23,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Added to Maps' manifest by the "Now playing card" patch. Android creates it when Maps starts; it then puts the
- * {@link NowPlayingCard} on Maps' main screen and keeps a connection to the music app's player while Maps is on
+ * Added to Maps' manifest by the "Live card: Now playing" patch. Android creates it when Maps starts; it then puts the
+ * {@link NowPlayingCard} on Maps' main screen and keeps a connection to the music apps' players while Maps is on
  * screen. It holds no data.
  * <p>
  * Logcat tag: {@code MapsNowPlaying}.
@@ -50,7 +50,7 @@ public final class NowPlaying extends ContentProvider {
 
     // Patch options: the patch replaces these bodies.
 
-    /** "Lyrics bar" option (the lyrics come from YouTube Music's Morphe "Third-party lyrics"). */
+    /** "Lyrics" option. */
     static boolean lyricsEnabled() {
         return true;
     }
@@ -60,9 +60,18 @@ public final class NowPlaying extends ContentProvider {
         return "top-right";
     }
 
-    /** "Music app" option: a package name, or "" for YouTube Music. */
-    static String musicApp() {
+    /** "Music apps" option: package names separated by commas, or "" for YouTube Music. */
+    static String musicAppsOption() {
         return "";
+    }
+
+    /** The "Music apps" option's package names, in its order (none: YouTube Music). */
+    static String[] musicApps() {
+        java.util.List<String> apps = new java.util.ArrayList<>();
+        for (String part : musicAppsOption().split("[,;\\s]+")) {
+            if (!part.isEmpty() && !apps.contains(part)) apps.add(part);
+        }
+        return apps.toArray(new String[0]);
     }
 
     static void background(Runnable r) {

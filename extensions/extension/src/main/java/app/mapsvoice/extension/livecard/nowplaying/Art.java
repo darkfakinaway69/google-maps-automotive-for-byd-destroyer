@@ -1,4 +1,4 @@
-package app.mapsvoice.extension.nowplaying;
+package app.mapsvoice.extension.livecard.nowplaying;
 
 import android.content.Context;
 import android.graphics.Bitmap;

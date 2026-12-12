@@ -1,4 +1,4 @@
-package app.mapsvoice.extension.nowplaying;
+package app.mapsvoice.extension.livecard.nowplaying.youtubemusic;
 
 import android.media.session.MediaSession;
 import android.os.Bundle;
@@ -11,7 +11,7 @@ import java.lang.reflect.Method;
 import java.util.Objects;
 
 /**
- * YouTube Music's side of the "Now playing card".
+ * YouTube Music's side of the Live card ("Live card: Now playing support").
  * <ul>
  * <li>Lets Google Maps connect to YouTube Music's player. YouTube Music only lets apps on its allowlist connect;
  * Google's own Maps is on it, but it is checked by Google's signature, which a patched Maps no longer has.</li>
@@ -22,23 +22,23 @@ import java.util.Objects;
  * Morphe's classes are reached by name, so this works (without lyrics) when that patch isn't in the app.
  */
 @SuppressWarnings("unused")
-public final class NowPlayingAccess {
+public final class YouTubeMusicSupport {
     private static final String TAG = "MapsNowPlaying";
     private static final String MAPS = "com.google.android.apps.maps";
 
     /** Session extras read by Maps (Player). */
-    static final String KEY_STATE = "app.mapsvoice.nowplaying.LYRICS_STATE";
-    static final String KEY_LINE = "app.mapsvoice.nowplaying.LYRICS_LINE";
-    static final String KEY_TITLE = "app.mapsvoice.nowplaying.TITLE";
-    static final String KEY_ARTIST = "app.mapsvoice.nowplaying.ARTIST";
+    public static final String KEY_STATE = "app.mapsvoice.nowplaying.LYRICS_STATE";
+    public static final String KEY_LINE = "app.mapsvoice.nowplaying.LYRICS_LINE";
+    public static final String KEY_TITLE = "app.mapsvoice.nowplaying.TITLE";
+    public static final String KEY_ARTIST = "app.mapsvoice.nowplaying.ARTIST";
     /** Every line of the lyrics (String[]), their start times (long[], -1 = not timed), which ones are one lyrics. */
-    static final String KEY_LINES = "app.mapsvoice.nowplaying.LYRICS_LINES";
-    static final String KEY_TIMES = "app.mapsvoice.nowplaying.LYRICS_TIMES";
-    static final String KEY_LYRICS_ID = "app.mapsvoice.nowplaying.LYRICS_ID";
+    public static final String KEY_LINES = "app.mapsvoice.nowplaying.LYRICS_LINES";
+    public static final String KEY_TIMES = "app.mapsvoice.nowplaying.LYRICS_TIMES";
+    public static final String KEY_LYRICS_ID = "app.mapsvoice.nowplaying.LYRICS_ID";
     /** The line being sung (int, -1 = none yet). */
-    static final String KEY_INDEX = "app.mapsvoice.nowplaying.LYRICS_INDEX";
+    public static final String KEY_INDEX = "app.mapsvoice.nowplaying.LYRICS_INDEX";
     /** KEY_STATE values. */
-    static final String MISSING = "missing", OFF = "off", LOADING = "loading", NONE = "none",
+    public static final String MISSING = "missing", OFF = "off", LOADING = "loading", NONE = "none",
             UNSYNCED = "unsynced", SYNCED = "synced";
 
     private static final String MORPHE_LYRICS = "app.morphe.extension.music.patches.lyrics.";
@@ -59,7 +59,7 @@ public final class NowPlayingAccess {
     private static long[] times;
     private static int lyricsCount, lastIndex = -1;
 
-    private NowPlayingAccess() {
+    private YouTubeMusicSupport() {
     }
 
     /**
@@ -75,7 +75,7 @@ public final class NowPlayingAccess {
                     || name.endsWith(".android.apps.maps.automotive");
             if (maps && !running) {
                 running = true;
-                main.post(NowPlayingAccess::tick);
+                main.post(YouTubeMusicSupport::tick);
             }
             return maps;
         } catch (Throwable t) {
@@ -92,7 +92,7 @@ public final class NowPlayingAccess {
         } catch (Throwable t) {
             Log.w(TAG, "lyrics for Maps failed", t);
         }
-        main.postDelayed(NowPlayingAccess::tick, next);
+        main.postDelayed(YouTubeMusicSupport::tick, next);
     }
 
     /** Puts the lyrics state and line in the session's extras if they changed; returns when to look again. */
@@ -204,7 +204,7 @@ public final class NowPlayingAccess {
     private static void reflect() {
         if (reflected) return;
         reflected = true;
-        ClassLoader loader = NowPlayingAccess.class.getClassLoader();
+        ClassLoader loader = YouTubeMusicSupport.class.getClassLoader();
         try {
             Class<?> session = Class.forName(MORPHE_LYRICS + "session.LockScreenLyrics", true, loader);
             mediaSession = session.getMethod("mediaSession");

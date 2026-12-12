@@ -1,4 +1,4 @@
-package app.mapsvoice.patches.nowplaying
+package app.mapsvoice.patches.livecard
 
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
 import app.mapsvoice.patches.addSettingsRow
@@ -27,27 +27,30 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.logging.Logger
 
-// "Now playing card": Google Maps Automotive shows a card with the song YouTube Music is playing: its picture, title
-// and artist, previous / play-pause / next, a seek bar, and the song's lyrics, scrolling with it.
-// Select it for both apps.
+// "Live card: Now playing" (Google Maps Automotive) shows a card with the song YouTube Music is playing: its picture,
+// title and artist, previous / play-pause / next, a seek bar, and the song's lyrics, scrolling with it.
+// "Live card: Now playing support" (YouTube Music) lets Maps connect to YouTube Music's player.
 // - Maps: a starter (NowPlaying, a content provider Android creates when Maps starts) puts the card on Maps' main
 //   screen and, while Maps is on screen, connects to YouTube Music's player (its MediaBrowserService, as Android Auto
-//   does). The lyrics show the lyrics and the sung line YouTube Music sends in its media session's extras.
+//   does), to every music app of the "Music apps" option, and follows the one playing. The lyrics: those YouTube Music
+//   sends in its media session's extras (from Morphe's Third-party lyrics), else the lyrics YouTube Music itself shows
+//   (Maps asks YouTube Music's web service, like YouTube Music's website).
 // - YouTube Music: its player allowlist (AllowlistManager.isAllowlistedForMediaBrowser) also accepts Maps. Google's
 //   Maps is on the list by Google's signature, which a patched Maps no longer has. Once Maps connects, the line being
 //   sung is copied from Morphe's "Third-party lyrics" patch (its LyricsManager) into the session's extras.
 // - Maps: the map centre. Maps centres the map (and the car, while navigating) in its "safe area", the part of the
 //   screen no panel covers (26.10: SafeArea, lfh; its bounds lfi: the primary bounds for Maps' buttons, the route view
 //   bounds for the map's viewport). SafeArea's constructor first passes the route view's left and right edges
-//   through MapCentre.mapLeft / mapRight, which leave out the open card (Settings → Now playing card → Map centre),
+//   through MapCentre.mapLeft / mapRight, which leave out the open card (Settings → Live card: Now playing → Move the
+//   map aside),
 //   so the card no longer covers the car. Maps' buttons keep their places.
 
-private const val EXTENSION = "app.mapsvoice.extension.nowplaying"
-private const val NOW_PLAYING_CLASS = "Lapp/mapsvoice/extension/nowplaying/NowPlaying;"
-private const val SETTINGS_CLASS = "Lapp/mapsvoice/extension/nowplaying/NowPlayingSettings;"
-private const val ACCESS_CLASS = "Lapp/mapsvoice/extension/nowplaying/NowPlayingAccess;"
-private const val MAP_CENTRE_CLASS = "Lapp/mapsvoice/extension/nowplaying/MapCentre;"
-private val nowPlayingLogger = Logger.getLogger("app.mapsvoice.patches.nowplaying.NowPlayingCardPatch")
+private const val EXTENSION = "app.mapsvoice.extension.livecard.nowplaying"
+private const val NOW_PLAYING_CLASS = "Lapp/mapsvoice/extension/livecard/nowplaying/NowPlaying;"
+private const val SETTINGS_CLASS = "Lapp/mapsvoice/extension/livecard/nowplaying/NowPlayingSettings;"
+private const val SUPPORT_CLASS = "Lapp/mapsvoice/extension/livecard/nowplaying/youtubemusic/YouTubeMusicSupport;"
+private const val MAP_CENTRE_CLASS = "Lapp/mapsvoice/extension/livecard/MapCentre;"
+private val nowPlayingLogger = Logger.getLogger("app.mapsvoice.patches.livecard.LiveCardNowPlayingPatch")
 
 /** Maps' SafeArea.toString(): the class Maps centres the map in. */
 internal object SafeAreaToStringFingerprint : Fingerprint(
@@ -65,10 +68,7 @@ private val lyricsOption = booleanOption(
     key = "lyrics",
     default = true,
     title = "Lyrics",
-    description = "Show the song's lyrics on the card, scrolling with the song (Maps). The card's lyrics button " +
-        "can still hide them." +
-        " The lyrics come from Morphe's " +
-        "\"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
+    description = "Show the song's lyrics on the large card.",
 )
 
 private val positionOption = stringOption(
@@ -79,67 +79,76 @@ private val positionOption = stringOption(
         "Top" to "top-right",
         "Bottom" to "bottom-right",
     ),
-    title = "Card position",
-    description = "Where the card starts: top or bottom (Maps). Drag it up or down to move it. Its side is away from Maps' own controls (navigation card, search box, buttons).",
+    title = "Start at",
+    description = "Where the card first shows. You can drag it up or down later.",
     required = true,
 ) { it != null && it.trim() in POSITIONS }
 
-private val musicAppOption = stringOption(
-    key = "musicApp",
+private val musicAppsOption = stringOption(
+    key = "musicApps",
     default = "",
-    title = "Music app",
-    description = "Empty: YouTube Music (a renamed, patched one first). Or the package name of another music app " +
-        "whose player accepts Maps (Maps).",
+    title = "Music apps",
+    description = "Leave empty for YouTube Music. For other apps, type their package names (not their names), " +
+        "separated by commas, e.g. com.google.android.apps.youtube.music, com.spotify.music. " +
+        "With more than one, the card shows the app that is playing.",
     required = false,
-) { it.isNullOrBlank() || PACKAGE_NAME.matches(it.trim()) }
+) { it.isNullOrBlank() || musicApps(it).all(PACKAGE_NAME::matches) }
+
+/** The option's package names: split at commas (or spaces), without blanks or repeats. */
+private fun musicApps(value: String) = value.split(',', ';', ' ', '\n', '\t').map(String::trim)
+    .filter(String::isNotEmpty).distinct()
 
 @Suppress("unused")
-val nowPlayingCardPatch = patch(
-    name = "Now playing card",
-    description = "Google Maps Automotive shows a card with the song YouTube Music is playing: previous, " +
-        "play/pause, next, a seek bar and the song's lyrics, scrolling as it plays (from Morphe's Third-party " +
-        "lyrics). In YouTube Music " +
-        "it only lets Maps connect, so it does nothing on its own: use it with Google Maps Automotive patched with " +
-        "this same patch from darkfakinaway69's patches. Select it for both apps.",
+val liveCardNowPlayingPatch = patch(
+    name = "Live card: Now playing",
+    description = "Shows the song playing in YouTube Music on the map, with its buttons and lyrics. " +
+        "Also patch YouTube Music with \"Live card: Now playing support\".",
 ) {
-    compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE, COMPATIBILITY_YOUTUBE_MUSIC)
+    compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
     lyricsOption()
     positionOption()
-    musicAppOption()
+    musicAppsOption()
 
     execute {
-        val packageName = resourceXml("AndroidManifest.xml").use { manifest ->
+        resourceXml("AndroidManifest.xml").use { manifest ->
             val packageName = manifest.root.attribute("package") ?: ""
-            if ("android.apps.maps" in packageName) {
-                val application = manifest.elements("application").first()
-                application.appendChild("provider") {
-                    setAttribute("android:name", "$EXTENSION.NowPlaying")
-                    setAttribute("android:authorities", "$packageName.mapsvoice.nowplaying")
-                    setAttribute("android:exported", "false")
-                }
-                // Android 11+ shows an app only the packages it declares: Maps must see music players.
-                val queries = manifest.elements("queries").firstOrNull() ?: manifest.root.appendChild("queries")
-                val declared = queries.elements("action").any { it.attribute("android:name") == BROWSER_SERVICE_ACTION }
-                if (!declared) {
-                    queries.appendChild("intent") {
-                        appendChild("action") { setAttribute("android:name", BROWSER_SERVICE_ACTION) }
-                    }
+            if ("android.apps.maps" !in packageName) {
+                throw PatchException("Live card: Now playing: not Google Maps ($packageName).")
+            }
+            val application = manifest.elements("application").first()
+            application.appendChild("provider") {
+                setAttribute("android:name", "$EXTENSION.NowPlaying")
+                setAttribute("android:authorities", "$packageName.mapsvoice.nowplaying")
+                setAttribute("android:exported", "false")
+            }
+            // Android 11+ shows an app only the packages it declares: Maps must see music players.
+            val queries = manifest.elements("queries").firstOrNull() ?: manifest.root.appendChild("queries")
+            val declared = queries.elements("action").any { it.attribute("android:name") == BROWSER_SERVICE_ACTION }
+            if (!declared) {
+                queries.appendChild("intent") {
+                    appendChild("action") { setAttribute("android:name", BROWSER_SERVICE_ACTION) }
                 }
             }
-            packageName
         }
+        applyOptions()
+        keepMapCentreClear()
+        // Settings → Live card: Now playing: card sizes, lyrics, map centre.
+        addSettingsRow(SETTINGS_CLASS, "Live card: Now playing")
+    }
+}
 
-        when {
-            "android.apps.maps" in packageName -> {
-                applyOptions()
-                keepMapCentreClear()
-                // Settings → Now playing card: which card styles a tap on the card goes through.
-                addSettingsRow(SETTINGS_CLASS, "Now playing card")
-            }
-            "youtube.music" in packageName -> allowMaps()
-            else -> throw PatchException("Now playing card: unknown app $packageName.")
-        }
+@Suppress("unused")
+val liveCardNowPlayingSupportPatch = patch(
+    name = "Live card: Now playing support",
+    description = "Lets Google Maps Automotive show YouTube Music's song on its \"Live card: Now playing\". " +
+        "Nothing changes in YouTube Music itself.",
+) {
+    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        allowMaps()
     }
 }
 
@@ -153,12 +162,13 @@ private fun applyOptions() {
     if (lyricsOption.value == false) {
         method("lyricsEnabled").addInstructions(0, "const/4 v0, 0x0\nreturn v0")
     }
-    // Both are validated above: only letters, digits, '_', '.' and '-', so the literals need no escaping.
+    // Both are validated above: only letters, digits, '_', '.', ',' and '-', so the literals need no escaping.
     val position = positionOption.value!!.trim()
     method("position").addInstructions(0, "const-string v0, \"$position\"\nreturn-object v0")
-    val app = musicAppOption.value?.trim().orEmpty()
-    if (app.isNotEmpty()) {
-        method("musicApp").addInstructions(0, "const-string v0, \"$app\"\nreturn-object v0")
+    // Package names only (validated above), joined with commas.
+    val apps = musicApps(musicAppsOption.value.orEmpty()).joinToString(",")
+    if (apps.isNotEmpty()) {
+        method("musicAppsOption").addInstructions(0, "const-string v0, \"$apps\"\nreturn-object v0")
     }
 }
 
@@ -171,32 +181,32 @@ private fun keepMapCentreClear() {
     val safeAreaType = SafeAreaToStringFingerprint.method.definingClass
     val init = mutableClassDefBy(safeAreaType).methods.singleOrNull {
         it.name == "<init>" && it.parameterTypes.size == 2
-    } ?: throw PatchException("Now playing card: no SafeArea constructor in $safeAreaType")
+    } ?: throw PatchException("Live card: Now playing: no SafeArea constructor in $safeAreaType")
     val boundsType = init.parameterTypes[0].toString()
 
     // Bounds(primary, routeView): which field each parameter goes to.
     val boundsInit = mutableClassDefBy(boundsType).methods.singleOrNull {
         it.name == "<init>" && it.parameterTypes.size == 2 &&
             it.parameterTypes[0].toString() == it.parameterTypes[1].toString()
-    } ?: throw PatchException("Now playing card: no safe area bounds constructor in $boundsType")
+    } ?: throw PatchException("Live card: Now playing: no safe area bounds constructor in $boundsType")
     val rectType = boundsInit.parameterTypes[0].toString()
     val (primary, route) = storedParameters(boundsInit, 2, rectType)
 
     // Rect(left, top, right, bottom).
     val rectInit = mutableClassDefBy(rectType).methods.singleOrNull {
         it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("I", "I", "I", "I")
-    } ?: throw PatchException("Now playing card: no $rectType(int, int, int, int)")
+    } ?: throw PatchException("Live card: Now playing: no $rectType(int, int, int, int)")
     val (left, top, right, bottom) = storedParameters(rectInit, 4, "I")
 
     // Right after super(): v0..v4 are free (the constructor sets them before use), p1 is the bounds.
     val registers = init.implementation!!.registerCount
     if (AccessFlags.STATIC.isSet(init.accessFlags) || registers - 3 < 5) {
-        throw PatchException("Now playing card: unexpected registers in $init")
+        throw PatchException("Live card: Now playing: unexpected registers in $init")
     }
     val superCall = init.instructions.indexOfFirst {
         it.opcode == Opcode.INVOKE_DIRECT && it.getReference<MethodReference>()?.name == "<init>"
     }
-    if (superCall < 0) throw PatchException("Now playing card: no super() in $init")
+    if (superCall < 0) throw PatchException("Live card: Now playing: no super() in $init")
     init.addInstructionsWithLabels(
         superCall + 1,
         """
@@ -221,7 +231,7 @@ private fun keepMapCentreClear() {
             nop
         """,
     )
-    nowPlayingLogger.info("Now playing card: map centre kept clear of the card in $init")
+    nowPlayingLogger.info("Live card: Now playing: map centre kept clear of the card in $init")
 }
 
 /** The fields a constructor stores its first [count] parameters in (`iput pN, this, field`), in parameter order. */
@@ -236,7 +246,7 @@ private fun storedParameters(init: Method, count: Int, type: String): List<Field
             if (store && field.type == type && field.definingClass == init.definingClass &&
                 (ins as TwoRegisterInstruction).registerA == firstParameter + n
             ) field else null
-        } ?: throw PatchException("Now playing card: ${init.definingClass} doesn't store parameter ${n + 1}")
+        } ?: throw PatchException("Live card: Now playing: ${init.definingClass} doesn't store parameter ${n + 1}")
     }
 }
 
@@ -246,7 +256,7 @@ private fun allowMaps() {
         addInstructionsAtControlFlowLabel(
             0,
             """
-                invoke-static/range { p1 .. p1 }, $ACCESS_CLASS->allowCaller(Ljava/lang/Object;)Z
+                invoke-static/range { p1 .. p1 }, $SUPPORT_CLASS->allowCaller(Ljava/lang/Object;)Z
                 move-result t0
                 if-eqz t0, :check
                 return t0

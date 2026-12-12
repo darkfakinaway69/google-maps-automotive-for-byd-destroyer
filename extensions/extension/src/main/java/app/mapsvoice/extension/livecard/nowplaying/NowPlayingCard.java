@@ -1,4 +1,9 @@
-package app.mapsvoice.extension.nowplaying;
+package app.mapsvoice.extension.livecard.nowplaying;
+
+import app.mapsvoice.extension.livecard.MapCentre;
+import app.mapsvoice.extension.livecard.Spring;
+import app.mapsvoice.extension.livecard.nowplaying.youtubemusic.YouTubeLyrics;
+import app.mapsvoice.extension.livecard.nowplaying.youtubemusic.YouTubeMusicSupport;
 
 import android.animation.ArgbEvaluator;
 import android.annotation.SuppressLint;
@@ -97,6 +102,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             trackCentre();
             return;
         }
+        if (NowPlayingSettings.Lyrics.KEY.equals(key)) {
+            lyricsId = null;
+            showLyrics();
+            return;
+        }
         if (!NowPlayingSettings.Styles.KEY.equals(key)) return;
         int allowed = NowPlayingSettings.Styles.allowed(style, enabledStyles());
         if (allowed != style) setStyle(allowed);
@@ -178,6 +188,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         @Override
         public void run() {
             updateTime();
+            if (ownLyrics != null && ownLyrics.synced) light(ownLyrics.indexAt(Player.position(state)));
             if (getVisibility() == VISIBLE && Player.isPlaying(state)) main.postDelayed(this, TICK_MS);
         }
     };
@@ -199,7 +210,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         closed = preferences.getBoolean("closed", false);
         fx = preferences.getFloat("x", -1);
         fy = preferences.getFloat("y", -1);
-        nearSide = preferences.getBoolean(NEAR_KEY, false);
+        // Always on the side away from Maps' controls (1.16.0): the "near" side of older versions isn't used.
+        nearSide = false;
 
         setTag(TAG_VIEW);
         setClipToOutline(true);
@@ -461,12 +473,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
         // Morphe's lyrics can show the sung line as the session's title ("lyrics in media session"): YouTube Music
         // then also sends the real title and artist.
-        String realTitle = extra(NowPlayingAccess.KEY_TITLE), realArtist = extra(NowPlayingAccess.KEY_ARTIST);
+        String realTitle = extra(YouTubeMusicSupport.KEY_TITLE), realArtist = extra(YouTubeMusicSupport.KEY_ARTIST);
         if (!TextUtils.isEmpty(realTitle)) {
             songTitle = realTitle;
             songArtist = realArtist;
         }
         boolean hasArtist = !TextUtils.isEmpty(songArtist);
+        lyricsTitle = songTitle;
+        lyricsArtist = songArtist;
+        mediaId = m.getString(MediaMetadata.METADATA_KEY_MEDIA_ID);
         title.setText(songTitle);
         smallTitle.setText(songTitle);
         artist.setText(hasArtist ? songArtist : "");
@@ -610,32 +625,67 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallPlay.setColors(accent, onAccent);
     }
 
-    // Lyrics: the lyrics YouTube Music's Morphe "Third-party lyrics" has for the song, sent in the session's extras.
-    // Nothing shows while there are none (no Morphe lyrics, turned off, looking, not found): the picture shows instead.
+    // Lyrics: the lyrics YouTube Music's Morphe "Third-party lyrics" has for the song, sent in the session's extras;
+    // when it has none (or isn't there), the lyrics YouTube Music itself shows ({@link YouTubeLyrics}). Settings →
+    // Lyrics can use only one of the two. With none, the song's picture shows instead.
+
+    /** The song the lyrics are for (its real title and artist), and its media id (YouTube Music: its video id). */
+    private String lyricsTitle, lyricsArtist, mediaId;
+    /** YouTube Music's own lyrics shown now, or null. */
+    private YouTubeLyrics.Result ownLyrics;
 
     private void showLyrics() {
+        ownLyrics = null;
         if (!lyricsWanted()) {
             lyricsId = null;
             setLyricsShown(false);
             return;
         }
-        String state = extra(NowPlayingAccess.KEY_STATE);
-        boolean synced = NowPlayingAccess.SYNCED.equals(state);
-        String[] lines = synced || NowPlayingAccess.UNSYNCED.equals(state) ? stringArray(NowPlayingAccess.KEY_LINES)
-                : null;
+        String source = NowPlayingSettings.Lyrics.source(preferences);
+        String[] lines = null;
+        long[] times = null;
+        boolean synced = false;
+        String id = null;
+        int index = -1;
+        if (!NowPlayingSettings.Lyrics.YOUTUBE.equals(source)) {
+            String state = extra(YouTubeMusicSupport.KEY_STATE);
+            synced = YouTubeMusicSupport.SYNCED.equals(state);
+            if (synced || YouTubeMusicSupport.UNSYNCED.equals(state)) {
+                lines = stringArray(YouTubeMusicSupport.KEY_LINES);
+                times = longArray(YouTubeMusicSupport.KEY_TIMES);
+                id = extra(YouTubeMusicSupport.KEY_LYRICS_ID);
+                index = intExtra(YouTubeMusicSupport.KEY_INDEX);
+            }
+        }
+        if ((lines == null || lines.length == 0) && !NowPlayingSettings.Lyrics.THIRD_PARTY.equals(source)
+                && isYouTubeMusic()) {
+            YouTubeLyrics.Result own = YouTubeLyrics.get(lyricsTitle, lyricsArtist, mediaId, this::showLyrics);
+            if (own != null && own.lines != null) {
+                ownLyrics = own;
+                lines = own.lines;
+                times = own.times;
+                synced = own.synced;
+                id = "youtube:" + own.key;
+                index = own.indexAt(Player.position(state));
+            }
+        }
         if (lines == null || lines.length == 0) {
             lyricsId = null;
             setLyricsShown(false);
             return;
         }
-        String id = extra(NowPlayingAccess.KEY_LYRICS_ID);
         if (!Objects.equals(id, lyricsId) || synced != lyricsSynced) {
             lyricsId = id;
             lyricsSynced = synced;
-            buildLyrics(lines, longArray(NowPlayingAccess.KEY_TIMES), synced);
+            buildLyrics(lines, times, synced);
         }
         setLyricsShown(true);
-        if (synced) light(intExtra(NowPlayingAccess.KEY_INDEX));
+        if (synced) light(index);
+    }
+
+    private boolean isYouTubeMusic() {
+        String pkg = player.connectedPackage();
+        return pkg != null && pkg.contains("youtube.music");
     }
 
     /** Lyrics on the card: the patch option, the card's lyrics button, and room for them on this screen. */
@@ -667,13 +717,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         litLine = -1;
         scrolledAt = 0;
         for (int i = 0; i < lines.length; i++) {
-            TextView t = new TextView(getContext());
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, lyricsSp);
-            t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            t.setLineSpacing(0, 1.1f);
-            t.setText(TextUtils.isEmpty(lines[i]) ? "♪" : lines[i]);   // long lines wrap, nothing is cut off
+            // Long lines wrap, nothing is cut off.
+            TextView t = lyricsText(TextUtils.isEmpty(lines[i]) ? "♪" : lines[i], lyricsSp);
             t.setTextColor(synced ? LYRIC_DIM : TEXT_DIM);
-            t.setPadding(0, dp(5), 0, dp(5));
             lyricsList.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT));
         }
@@ -681,16 +727,53 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsScroll.scrollTo(0, 0);
     }
 
-    /** The lyrics' text size for the room they have: 20 sp, smaller where only a line or two fits (down to 15). */
+    /** The lyrics' text size for the room they have: 20 sp, smaller where fewer lines fit (down to 16). */
     private float lyricsSp = 20f;
+    private static final float LYRICS_MIN_SP = 16f;
+    /** The fade above and below the lyrics: 36 dp, less where the room is short (never over two whole lines). */
+    private static final int FADE_DP = 36, FADE_MIN_DP = 8;
+    private final android.util.SparseIntArray lineHeights = new android.util.SparseIntArray();
 
+    /** One line of lyrics at [sp], with its padding (px). */
+    private int lyricsLine(float sp) {
+        int key = Math.round(sp * 10);
+        int known = lineHeights.get(key, -1);
+        if (known > 0) return known;
+        TextView t = lyricsText("Ag", sp);
+        t.measure(MeasureSpec.makeMeasureSpec(dp(300), MeasureSpec.AT_MOST),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        lineHeights.put(key, t.getMeasuredHeight());
+        return t.getMeasuredHeight();
+    }
+
+    /** The biggest size that shows two whole lines (and three from 20 sp where there is room), and the fades. */
     private void scaleLyrics(int height) {
-        float sp = height >= dp(150) ? 20f : height >= dp(100) ? 18f : height >= dp(70) ? 16f : 15f;
+        float sp = LYRICS_MIN_SP;
+        for (float size : new float[]{20f, 18f}) {
+            if (height >= (size >= 20f ? 3 : 2) * lyricsLine(size) + 2 * dp(FADE_MIN_DP)) {
+                sp = size;
+                break;
+            }
+        }
+        // The fades only take the room past two lines, so two lines always show whole.
+        int fade = Math.max(0, Math.min(dp(FADE_DP), (height - 2 * lyricsLine(sp)) / 2));
+        lyricsScroll.setVerticalFadingEdgeEnabled(fade > 0);
+        lyricsScroll.setFadingEdgeLength(fade);
         if (sp == lyricsSp) return;
         lyricsSp = sp;
         for (int i = 0; i < lyricsList.getChildCount(); i++) {
             ((TextView) lyricsList.getChildAt(i)).setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         }
+    }
+
+    private TextView lyricsText(String text, float sp) {
+        TextView t = new TextView(getContext());
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTypeface(font(true));
+        t.setLineSpacing(0, 1.1f);
+        t.setText(text);
+        t.setPadding(0, dp(5), 0, dp(5));
+        return t;
     }
 
     /** Timed lyrics get room above and below, so the first and last lines can be in the middle too. */
@@ -781,10 +864,19 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         });
     }
 
+    /** Closed with its X, or opened with a tap on the round button. */
     private void setClosed(boolean close) {
         if (closed == close) return;
         morph(() -> {
             closed = close;
+            forcedClosed = false;
+            insist = false;
+            View parent = (View) getParent();
+            if (!close && parent != null && parent.getWidth() > 0) {
+                // Opened where not even the small card fits: it opens on the other side for now.
+                insist = room(parent, nearSide) < smallHeight();
+                forcedSmall = wantedFit(parent) == FIT_SMALL;
+            }
             preferences.edit().putBoolean("closed", closed).apply();
         });
     }
@@ -1140,10 +1232,27 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     /**
-     * Small for now (the large style is chosen): on the side of Maps' controls there isn't room for the large card
+     * Small for now (the large style is chosen): where the card is there isn't room for the large card
      * (say navigation started there). Large again when there is room.
      */
     private boolean forcedSmall;
+
+    /**
+     * Closed for now (it was open): not even the small card fits where it is (Maps' navigation cards grew, or a search's
+     * results cover that side). Open again when there is room. Never saved: the card's own closed state is.
+     */
+    private boolean forcedClosed;
+
+    /**
+     * Opened by hand while it doesn't fit on its side ({@link #nearSide}): it stays open, on the other side, until it
+     * fits on its own side again.
+     */
+    private boolean insist;
+
+    /** On the side of Maps' controls now. */
+    private boolean near() {
+        return nearSide && !insist;
+    }
 
     private boolean isCompact() {
         return style == NowPlayingSettings.Styles.SMALL || forcedSmall || !bigFits();
@@ -1169,7 +1278,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsScroll.setVisibility(lyrics);
         lyricsSpace.setVisibility(space);
         minBigW = w;
-        minBigH = h + (lyricsOn ? dp(56) : 0);
+        // Lyrics: at least two lines at their smallest size, with a little fade above and below, and their margins.
+        minBigH = h + (lyricsOn ? 2 * lyricsLine(LYRICS_MIN_SP) + 2 * dp(FADE_MIN_DP) + dp(20) : 0);
         return minBigH;
     }
 
@@ -1206,15 +1316,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     /**
-     * The large card: as tall as the free space between Maps' navigation card and trip card, less the space above and
-     * below ({@link #LARGE_KEY}, measured while navigating and kept); 440 dp until that is known. Never under what it
-     * shows ({@link #minBigHeight}), and at most the room on the screen.
+     * The large card: {@link #LARGE_DP} tall, never under what it shows ({@link #minBigHeight}), and at most the room
+     * on the screen.
      */
     private int largeHeight() {
-        int want = dp(440);
-        int measured = preferences.getInt(LARGE_KEY, 0);
-        if (measured > 0) want = Math.min(want, measured);
-        want = Math.max(want, minBigHeight());
+        int want = Math.max(dp(LARGE_DP), minBigHeight());
         int[] sc = screen();
         if (sc != null) want = Math.min(want, roomH(sc));
         return Math.max(1, want);
@@ -1345,6 +1451,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** {away x, near x} for this card, or null when it only fits away from Maps' controls. */
     private float[] sideXs() {
+        if (!nearSide) return null;   // one side only: away from Maps' controls
         View parent = (View) getParent();
         ViewGroup.LayoutParams p = getLayoutParams();
         int w = p != null && p.width > 0 ? p.width : getWidth();
@@ -1378,7 +1485,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         posY.snapTo(getTranslationY());
         posX.animateTo(b[0]);
         posY.animateTo(y);
-        fy = b[3] > b[2] ? (y - b[2]) / (b[3] - b[2]) : 0f;
+        if (b[3] > b[2]) fy = (y - b[2]) / (b[3] - b[2]);
         return true;
     }
 
@@ -1391,12 +1498,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lift.animateTo(0f);
         float[] xs = sideXs();
         boolean near = xs != null && Math.abs(getTranslationX() - xs[1]) < Math.abs(getTranslationX() - xs[0]);
-        if (near != nearSide) {
+        if (near != near()) {
             nearSide = near;
+            insist = false;
             preferences.edit().putBoolean(NEAR_KEY, near).apply();
             View parent = (View) getParent();
-            fittedAt = 0;
-            if (parent != null && fitStyle(parent)) return;   // small or large for that side, moving there
+            if (parent != null && fitStyle(parent, true)) return;   // small or large for that side, moving there
         }
         float[] b = bounds();
         if (b == null) return;
@@ -1439,7 +1546,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             bp.height = bigH;
             big.setLayoutParams(bp);
         }
-        if (dragging || posX.running() || posY.running()) return;
+        if (dragging || posX.running() || posY.running() || pendingFit >= 0) return;
         float[] b = bounds();
         if (b == null) return;
         if (fx < 0 || fy < 0) {
@@ -1480,8 +1587,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** The card is on the side of Maps' controls (dragged there). Kept. */
     private static final String NEAR_KEY = "near_side";
-    /** The large card's height: the free space between Maps' navigation and trip cards, less the padding (px). */
-    private static final String LARGE_KEY = "large_height";
+    /** The large card's height (less where the screen is shorter, more where what it shows needs it). */
+    private static final int LARGE_DP = 480;
     private boolean nearSide;
 
     /**
@@ -1495,28 +1602,90 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return bounds(w, h);
     }
 
-    /** The same, for a card [w] x [h]: the near side if it is chosen and the card fits there, else the away side. */
+    /**
+     * The same, for a card [w] x [h]: the near side if it is chosen, else the away side. An open card that doesn't fit
+     * on the near side doesn't hop to the other one: it turns small or closes there ({@link #fitStyle}).
+     */
     private float[] bounds(int w, int h) {
         View parent = (View) getParent();
         if (parent == null || parent.getWidth() == 0) return null;
         if (w <= 0 || h <= 0) return null;
-        float[] side = nearSide ? nearBounds(parent, w, h) : null;
+        float[] side = near() ? nearBounds(parent, w, h) : null;
+        if (side == null && near() && !closed) {
+            float[] free = nearSpace(parent, w);
+            if (free != null) side = new float[]{free[0], free[1], free[1]};
+        }
         if (side == null) side = awayBounds(parent, w, h);
         return new float[]{side[0], side[0], side[1], side[2]};
     }
 
-    /** Away from Maps' controls: {x, min y, max y}. */
+    /**
+     * Away from Maps' controls: {x, min y, max y}, in the tallest space there that none of Maps' panels or search
+     * results cover; anywhere on that side when the card fits in no such space.
+     */
     private float[] awayBounds(View parent, int w, int h) {
         int m = dp(EDGE_DP);
-        float x = cardOnRight(parent) ? Math.max(m, parent.getWidth() - w - m) : m;
-        float maxY = Math.max(m, parent.getHeight() - h - m);
+        float x = awayX(parent, w);
+        float minY = m, maxY = Math.max(m, parent.getHeight() - h - m);
+        float[] free = awaySpace(parent, w);
+        if (free[1] - free[0] >= h) {
+            minY = free[0];
+            maxY = free[1] - h;
+        }
         // Above Maps' Google logo when it is under the card, with the space Maps leaves between its round buttons.
         // Found by its id: if Google removes or renames it, the card just keeps its usual space from the edge.
         Rect logo = logoRect(parent);
         if (logo != null && logo.left < x + w && logo.right > x) {
-            maxY = Math.max(m, Math.min(maxY, logo.top - buttonGap() - h));
+            maxY = Math.max(minY, Math.min(maxY, logo.top - buttonGap() - h));
         }
-        return new float[]{x, m, maxY};
+        return new float[]{x, minY, maxY};
+    }
+
+    private float awayX(View parent, int w) {
+        int m = dp(EDGE_DP);
+        return cardOnRight(parent) ? Math.max(m, parent.getWidth() - w - m) : m;
+    }
+
+    /** Away from Maps' controls, for a card [w] wide: {top, bottom} of the tallest free space there. */
+    private float[] awaySpace(View parent, int w) {
+        float x = awayX(parent, w);
+        java.util.List<Rect> inWay = new java.util.ArrayList<>();
+        for (Rect p : onParent(parent, MapCentre.panels(this))) if (p.left < x + w && p.right > x) inWay.add(p);
+        for (Rect p : onParent(parent, MapCentre.lists(this))) if (p.left < x + w && p.right > x) inWay.add(p);
+        float[] gap = tallestGap(inWay, parent.getHeight());
+        int m = dp(EDGE_DP);
+        return new float[]{gap[0] + m, gap[1] - m};
+    }
+
+    /** Places in Maps' window, on Maps' screen (the card's parent). */
+    private static java.util.List<Rect> onParent(View parent, java.util.List<Rect> places) {
+        int[] at = new int[2];
+        parent.getLocationInWindow(at);
+        java.util.List<Rect> out = new java.util.ArrayList<>();
+        for (Rect r : places) {
+            Rect p = new Rect(r);
+            p.offset(-at[0], -at[1]);
+            out.add(p);
+        }
+        return out;
+    }
+
+    /** {top, bottom} of the tallest part of 0..[height] that none of [inWay] covers. */
+    private static float[] tallestGap(java.util.List<Rect> inWay, int height) {
+        inWay.sort((a, b) -> Integer.compare(a.top, b.top));
+        float bestTop = 0, bestBottom = 0, from = 0;
+        for (Rect r : inWay) {
+            if (r.top - from > bestBottom - bestTop) {
+                bestTop = from;
+                bestBottom = r.top;
+            }
+            from = Math.max(from, r.bottom);
+        }
+        if (height - from > bestBottom - bestTop) {
+            bestTop = from;
+            bestBottom = height;
+        }
+        return new float[]{bestTop, bestBottom};
     }
 
     /**
@@ -1534,20 +1703,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private float[] nearSpace(View parent, int w) {
         int width = parent.getWidth(), height = parent.getHeight(), m = dp(EDGE_DP);
         boolean right = !cardOnRight(parent);
-        int[] at = new int[2];
-        parent.getLocationInWindow(at);
-        java.util.List<Rect> panels = new java.util.ArrayList<>();
-        for (Rect r : MapCentre.panels(this)) {
-            Rect p = new Rect(r);
-            p.offset(-at[0], -at[1]);
-            panels.add(p);
-        }
-        java.util.List<Rect> buttons = new java.util.ArrayList<>();
-        for (Rect r : MapCentre.roundButtons(this)) {
-            Rect p = new Rect(r);
-            p.offset(-at[0], -at[1]);
-            buttons.add(p);
-        }
+        java.util.List<Rect> panels = onParent(parent, MapCentre.panels(this));
+        java.util.List<Rect> buttons = onParent(parent, MapCentre.roundButtons(this));
         // Sideways: lined up with the outer edge of Maps' panels on that side, else past its round buttons.
         float x = Float.NaN;
         for (Rect p : panels) {
@@ -1567,85 +1724,81 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // Up and down: the tallest free space between what is in the card's way there.
         java.util.List<Rect> inWay = new java.util.ArrayList<>();
         for (Rect p : panels) if (p.left < x + w && p.right > x) inWay.add(p);
+        for (Rect p : onParent(parent, MapCentre.lists(this))) if (p.left < x + w && p.right > x) inWay.add(p);
         for (Rect b : buttons) if (b.left < x + w && b.right > x) inWay.add(b);
         Rect logo = logoRect(parent);
         if (logo != null && logo.left < x + w && logo.right > x) inWay.add(new Rect(logo));
-        inWay.sort((a, b) -> Integer.compare(a.top, b.top));
-        float bestTop = 0, bestBottom = 0, from = 0;
-        for (Rect r : inWay) {
-            if (r.top - from > bestBottom - bestTop) {
-                bestTop = from;
-                bestBottom = r.top;
-            }
-            from = Math.max(from, r.bottom);
-        }
-        if (height - from > bestBottom - bestTop) {
-            bestTop = from;
-            bestBottom = height;
-        }
-        float top = bestTop + m, bottom = bestBottom - m;
+        float[] gap = tallestGap(inWay, height);
+        float top = gap[0] + m, bottom = gap[1] - m;
         if (bottom - top < dp(48)) return null;
         return new float[]{x, top, bottom};
     }
 
-    /**
-     * While navigating (Maps' navigation card shown): the free space between Maps' panels on their side, less the
-     * padding, becomes the large card's height. Kept, so the large card has that height whenever it shows.
-     */
-    private long measuredAt;
+    // How the open card fits where it is: as chosen, small for now, or closed for now.
+    private static final int FIT_CHOSEN = 0, FIT_SMALL = 1, FIT_CLOSED = 2;
+    /** How long the room must stay too small, or big enough again, before the card changes (Maps' panels animate). */
+    private static final long FIT_SHRINK_MS = 300, FIT_GROW_MS = 700;
+    /** The change waiting for that (FIT_...), or -1. */
+    private int pendingFit = -1;
+    private long pendingSince, fittedFor;
+    private final Runnable fitAgain = this::trackCentre;
 
-    private long fittedAt;
-
-    /**
-     * On the side of Maps' controls: the large card turns small when there isn't room for it there (say navigation
-     * started), and large again when there is. The chosen style doesn't change. True if the card changes now.
-     */
-    private boolean fitStyle(View parent) {
-        if (closed || morphing || dragging) return false;
-        long now = android.os.SystemClock.uptimeMillis();
-        if (now - fittedAt < 300) return false;
-        fittedAt = now;
-        boolean large = style == NowPlayingSettings.Styles.LARGE && bigFits();
-        boolean small;
-        if (!large || !nearSide) {
-            small = false;
-        } else {
-            float[] free = nearSpace(parent, openWidth());
-            float room = free == null ? 0 : free[2] - free[1];
-            if (room >= largeHeight()) small = false;
-            else if (room >= smallHeight()) small = true;
-            else small = forcedSmall;   // neither fits there: the card goes to the other side as it is
-        }
-        if (small == forcedSmall) return false;
-        Log.i("MapsNowPlaying", small ? "large card: small for now (no room for it there)" : "large card again");
-        morph(() -> forcedSmall = small);
-        return true;
+    /** The free height for the open card on the side of Maps' controls ([near]) or the other one. */
+    private float room(View parent, boolean near) {
+        float[] free = near ? nearSpace(parent, openWidth()) : null;
+        if (near) return free == null ? 0 : free[2] - free[1];
+        free = awaySpace(parent, openWidth());
+        return Math.max(0, free[1] - free[0]);
     }
 
-    private void measureLargeHeight(View parent) {
-        try {
-            long now = android.os.SystemClock.uptimeMillis();
-            if (now - measuredAt < 500) return;
-            measuredAt = now;
-            Rect nav = MapCentre.navCardRect(this);
-            if (nav == null) return;
-            // Right under Maps' navigation card, down to the next of Maps' panels under it (its trip card). Nothing
-            // under it (no trip card, a panel open over it): not measured this time.
-            int below = Integer.MAX_VALUE;
-            for (Rect p : MapCentre.panels(this)) {
-                if (p.left < nav.right && p.right > nav.left && p.top >= nav.bottom - dp(4)) below = Math.min(below, p.top);
-            }
-            if (below == Integer.MAX_VALUE) return;
-            int measured = Math.min(dp(440), below - nav.bottom - 2 * dp(EDGE_DP));
-            if (measured <= 0) return;
-            int saved = preferences.getInt(LARGE_KEY, 0);
-            if (Math.abs(measured - saved) < dp(4)) return;
-            preferences.edit().putInt(LARGE_KEY, measured).apply();
-            Log.i("MapsNowPlaying", "large card height: " + measured + " px (the space between Maps' panels)");
-            if (!closed && !isCompact()) morph(() -> { });
-        } catch (Throwable error) {
-            Log.w("MapsNowPlaying", "large card height", error);
+    private int wantedFit(View parent) {
+        boolean large = style != NowPlayingSettings.Styles.SMALL && bigFits();
+        float room = room(parent, near());
+        if (large && room >= largeHeight()) return FIT_CHOSEN;
+        if (room >= smallHeight() || insist) return large ? FIT_SMALL : FIT_CHOSEN;
+        return FIT_CLOSED;
+    }
+
+    /**
+     * Where Maps' panels or search results leave no room for the large card, it turns small; where not even the small
+     * one fits, it closes to the round button. It goes back when there is room again. The chosen style, side and
+     * closed state don't change. [now]: at once (the card was just dragged there). True if the card changes now.
+     */
+    private boolean fitStyle(View parent, boolean now) {
+        if (closed && !forcedClosed || morphing || dragging) {
+            pendingFit = -1;
+            return false;
         }
+        MapCentre.panels(this);
+        if (!now && pendingFit < 0 && fittedFor == MapCentre.lookedUpAt()) return false;
+        fittedFor = MapCentre.lookedUpAt();
+        if (insist && room(parent, nearSide) >= smallHeight()) insist = false;
+        int want = wantedFit(parent);
+        int is = forcedClosed ? FIT_CLOSED : forcedSmall ? FIT_SMALL : FIT_CHOSEN;
+        if (want == is) {
+            pendingFit = -1;
+            return false;
+        }
+        long time = SystemClock.uptimeMillis();
+        long wait = now ? 0 : want > is ? FIT_SHRINK_MS : FIT_GROW_MS;
+        if (want != pendingFit) {
+            pendingFit = want;
+            pendingSince = time;
+        }
+        if (time - pendingSince < wait) {
+            main.removeCallbacks(fitAgain);
+            main.postDelayed(fitAgain, wait - (time - pendingSince));   // even if nothing on the screen draws
+            return false;
+        }
+        pendingFit = -1;
+        Log.i("MapsNowPlaying", want == FIT_CLOSED ? "card: closed for now (no room for it there)"
+                : want == FIT_SMALL ? "card: small for now (no room for the large one there)" : "card: as chosen again");
+        morph(() -> {
+            forcedClosed = want == FIT_CLOSED;
+            forcedSmall = want == FIT_SMALL;
+            closed = forcedClosed;
+        });
+        return true;
     }
 
     private View logo, settingsButton, speakerButton;
@@ -1735,10 +1888,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             if (morphing || dragging || posX.running()) return;
             View parent = (View) getParent();
             if (parent != null && parent.getWidth() > 0) {
-                measureLargeHeight(parent);
-                if (fitStyle(parent)) return;   // turning small or large again: the card's place follows
+                findMapsFont();
+                if (fitStyle(parent, false)) return;   // changing size: the card's place follows
                 // Maps' controls or panels moved (say navigation started): the card springs to its place.
-                if (!posY.running() && settle()) return;   // the map centre follows once the card is there
+                if (pendingFit < 0 && !posY.running() && settle()) return;   // the map centre follows once the card is there
             }
             MapCentre.track(this, !closed && getVisibility() == VISIBLE, preferences);
         } catch (Throwable error) {
@@ -1761,6 +1914,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         player.removeListener(this);
         preferences.unregisterOnSharedPreferenceChangeListener(stylesChanged);
         main.removeCallbacks(tick);
+        main.removeCallbacks(fitAgain);
+        pendingFit = -1;
         main.removeCallbacks(backToLine);
         if (morphing) finishMorph();
         for (Spring spring : new Spring[]{colorSpring, artAlpha, appear, lift, posX, posY, morphSpring}) {
@@ -1822,9 +1977,65 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setIncludeFontPadding(false);
-        t.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+        t.setTypeface(font(bold));
+        texts.put(t, bold);
         if (bold) t.setPadding(0, 0, 0, dp(4));
         return t;
+    }
+
+    // The font: the one Maps' own text uses (Maps asks Google Play services for Google Sans and falls back to a
+    // system font without them), copied from a text of Maps on the screen; Android's sans-serif until one is found.
+
+    /** The card's texts and whether each is medium weight (titles, lyrics). */
+    private final java.util.Map<TextView, Boolean> texts = new java.util.HashMap<>();
+    private Typeface mapsFont;
+    private long fontLookedAt;
+
+    private Typeface font(boolean medium) {
+        if (mapsFont == null) return Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL);
+        if (android.os.Build.VERSION.SDK_INT >= 28) return Typeface.create(mapsFont, medium ? 500 : 400, false);
+        return Typeface.create(mapsFont, Typeface.NORMAL);
+    }
+
+    /** Looks for Maps' font (at most once a second until found) and gives it to the card's texts. */
+    private void findMapsFont() {
+        if (mapsFont != null) return;
+        long now = SystemClock.uptimeMillis();
+        if (now - fontLookedAt < 1000) return;
+        fontLookedAt = now;
+        try {
+            TextView sample = mapsText(getRootView(), 0);
+            if (sample == null || sample.getTypeface() == null) return;
+            mapsFont = sample.getTypeface();
+            Log.i("MapsNowPlaying", "font: Maps' own (from " + MapCentre.name(sample) + ")");
+            for (java.util.Map.Entry<TextView, Boolean> t : texts.entrySet()) t.getKey().setTypeface(font(t.getValue()));
+            for (int i = 0; i < lyricsList.getChildCount(); i++) {
+                ((TextView) lyricsList.getChildAt(i)).setTypeface(font(true));
+            }
+            lineHeights.clear();
+            minBigW = -1;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * A text of Maps' on the screen: words with a space between (not an icon font's names, like "search"), shown.
+     */
+    private static TextView mapsText(View v, int depth) {
+        if (v == null || depth > 60 || v.getVisibility() != VISIBLE) return null;
+        if (v.getClass().getName().startsWith("app.mapsvoice.")) return null;
+        if (v instanceof TextView && !(v instanceof android.widget.EditText) && v.getWidth() > 0) {
+            CharSequence text = ((TextView) v).getText();
+            if (text != null && text.toString().trim().indexOf(' ') > 0) return (TextView) v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                TextView found = mapsText(g.getChildAt(i), depth + 1);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private ImageView closeButton(Context context) {

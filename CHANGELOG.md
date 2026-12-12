@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.16.0
+
+- **Renamed**: "Now playing card" is now two patches: **Live card: Now playing** for Google Maps Automotive and
+  **Live card: Now playing support** for YouTube Music. Select them again in Morphe Manager (their old selection
+  and options don't carry over).
+- **Live card: Now playing**: lyrics without Third-party lyrics: when Morphe's Third-party lyrics has none (or isn't
+  in YouTube Music), the card shows the lyrics YouTube Music itself shows. Settings → Lyrics picks Best available,
+  YouTube Music only or Third-party lyrics only.
+- **Live card: Now playing**: the card always stays on the side away from Maps' buttons and cards (dragging it over to
+  their side is gone). The large card is taller (480 dp, less on a shorter screen).
+- **Live card: Now playing**: at least two whole lines of lyrics always show. On a short card the fade above and
+  below them no longer covers half a line, and the text gets smaller before it ever shows only one line.
+- **Live card: Now playing**: uses Maps' own font (copied from Maps' text, so it matches whether Maps has Google Sans
+  or a system font).
+- **Live card: Now playing**: the "Music apps" option takes several package names, separated by commas; the card
+  shows the app that is playing. Settings and patch options are shorter and plainer.
+- **Now playing card**: keeps off Maps' search results and other lists. It moves to the free space beside or around
+  them, or changes size as below.
+- **Now playing card**: where Maps' panels leave no room for the open card (say the navigation cards grow while it is
+  on their side), it turns small, and where not even the small card fits, it closes to the round button. It opens
+  again by itself when there is room. A tap on the round button opens it on the other side meanwhile. A card closed
+  with its X stays closed.
+- **Assistant button**: Maps' Gemini button is now below the compass instead of at the top of the column.
+
 ## 1.15.4
 
 - **Now playing card**: closed, the round button has fixed colours: Google's dark grey (#303134) at night, so it

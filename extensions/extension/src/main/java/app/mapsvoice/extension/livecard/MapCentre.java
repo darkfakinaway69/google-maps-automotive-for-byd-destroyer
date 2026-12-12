@@ -1,4 +1,4 @@
-package app.mapsvoice.extension.nowplaying;
+package app.mapsvoice.extension.livecard;
 
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -17,8 +17,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Maps' Settings → Now playing card → Map centre. Maps centres the map (and the car, while navigating) in its "safe
- * area": the part of its screen no panel covers. The "Now playing card" patch passes the map's part of it (Maps'
+ * Maps' Settings → Live card: Now playing → Move the map aside. Maps centres the map (and the car, while navigating) in its "safe
+ * area": the part of its screen no panel covers. The "Live card: Now playing" patch passes the map's part of it (Maps'
  * SafeArea, its route view bounds) through here as Maps builds it. While the card is open, Maps gets the widest strip
  * of the map that nothing covers:
  * <ul>
@@ -37,9 +37,9 @@ import java.util.List;
 public final class MapCentre {
     private static final String TAG = "MapsNowPlaying";
     /** On (the default): the map centre moves beside the open card. Off: Maps' own centre. */
-    static final String KEY = "map_centre";
+    public static final String KEY = "map_centre";
     /** Maps' navigation card (the next turn): shown while navigating. */
-    static final String NAV_CARD = "nav_card_view";
+    public static final String NAV_CARD = "nav_card_view";
     /** Maps' Re-center button: counted only while navigating (with the navigation card). */
     private static final String RECENTER = "recenter_button_container";
 
@@ -52,7 +52,7 @@ public final class MapCentre {
     private MapCentre() {
     }
 
-    static boolean enabled(SharedPreferences preferences) {
+    public static boolean enabled(SharedPreferences preferences) {
         return preferences.getBoolean(KEY, true);
     }
 
@@ -77,7 +77,7 @@ public final class MapCentre {
      * least a fifth of the map; else the whole map (Maps' own centre). Never a gap that leaves Maps' panels out: that
      * put the car under Maps' navigation and trip cards.
      */
-    static int[] edges(int left, int right) {
+    public static int[] edges(int left, int right) {
         int[][] c = covered;
         if (c == null || right - left <= 0) return new int[]{left, right};
         int least = (right - left) / 5;
@@ -142,7 +142,7 @@ public final class MapCentre {
      * covers the map now (nothing while the card is closed, hidden or the setting is off). A change asks Maps to work
      * out its safe area again (it does when its window insets are applied).
      */
-    static void track(View view, boolean open, SharedPreferences preferences) {
+    public static void track(View view, boolean open, SharedPreferences preferences) {
         int[][] now = null;
         View root = view.getRootView();
         if (open && view.isShown() && view.getWidth() > 0 && root != null && root.getWidth() > 0
@@ -165,7 +165,7 @@ public final class MapCentre {
     }
 
     /** Maps' navigation card on the screen, in the window (px); null when it isn't shown (not navigating). */
-    static Rect navCardRect(View view) {
+    public static Rect navCardRect(View view) {
         View root = view.getRootView();
         if (root == null) return null;
         findPanels(view, root);
@@ -177,7 +177,7 @@ public final class MapCentre {
     }
 
     /** Maps' navigation card on the screen, {left, right} in the window; null when it isn't shown (not navigating). */
-    static int[] navCardStrip(View view) {
+    public static int[] navCardStrip(View view) {
         View root = view.getRootView();
         if (root == null) return null;
         findPanels(view, root);
@@ -199,7 +199,7 @@ public final class MapCentre {
      * Which side of the screen Maps' own controls are on, as they are shown now: true at the right, false at the left,
      * null when none is shown or they are evenly on both sides.
      */
-    static Boolean controlsOnRight(View view) {
+    public static Boolean controlsOnRight(View view) {
         View root = view.getRootView();
         if (root == null || root.getWidth() == 0) return null;
         refreshControls(view, root);
@@ -216,19 +216,59 @@ public final class MapCentre {
 
     // Maps' panels, found where they are on the screen (not by name, so they are found in any Maps version): the
     // outermost views that look like a card - raised (elevation) or with a solid background - at least 120 x 48 dp,
-    // and smaller than 60% of the screen's width and 80% of its height (the map and full-screen layers are left out).
+    // and smaller than 60% of the screen's width (the map and full-screen layers are left out). One taller than 80% of
+    // the screen (a search's results down the side, say) must have a solid background: a raised but empty layer isn't
+    // a panel.
     // The Now playing card and the other views of these patches are left out.
+
+    /**
+     * Maps' lists and its scene panel, by id: wherever they show, the Now playing card keeps off them, however wide
+     * they are (a search's results can take the whole screen). The scene panel stays first.
+     */
+    private static final String[] LISTS = {"scene_card", "navigation_search_results_list",
+            "destination_input_keyboard_search_results_view", "destination_input_recent_place_list_view",
+            "destination_input_search_category_list_view", "destination_input_saved_place_category_list_view",
+            "alpha_jump_list_view", "suggested_destinations_list"};
+    private static int[] listIds;
+    private static final List<Rect> lists = new ArrayList<>();
 
     private static final List<Rect> panels = new ArrayList<>();
     private static long panelsAt;
     private static String panelsLogged;
 
+    /** Maps' wide lists (search results) shown now, in the window (px): those not already among {@link #panels}. */
+    public static List<Rect> lists(View view) {
+        panels(view);
+        return lists;
+    }
+
+    /** When Maps' panels were last looked up. */
+    public static long lookedUpAt() {
+        return panelsAt;
+    }
+
+    private static boolean isList(View v) {
+        int id = v.getId();
+        if (id == View.NO_ID) return false;
+        if (listIds == null) {
+            int[] ids = new int[LISTS.length];
+            for (int i = 0; i < ids.length; i++) {
+                ids[i] = v.getResources().getIdentifier(LISTS[i], "id", v.getContext().getPackageName());
+                if (ids[i] == 0) ids[i] = v.getResources().getIdentifier(LISTS[i], "id", "com.google.android.apps.maps");
+            }
+            listIds = ids;
+        }
+        for (int known : listIds) if (known != 0 && known == id) return true;
+        return false;
+    }
+
     /** Maps' panels shown now, in the window (px). Looked up again at most four times a second. */
-    static List<Rect> panels(View view) {
+    public static List<Rect> panels(View view) {
         long now = SystemClock.uptimeMillis();
         if (now - panelsAt < 250) return panels;
         panelsAt = now;
         panels.clear();
+        lists.clear();
         try {
             View root = view.getRootView();
             if (root == null || root.getWidth() == 0) return panels;
@@ -241,6 +281,7 @@ public final class MapCentre {
             }
         } catch (Throwable error) {
             panels.clear();
+            lists.clear();
         }
         return panels;
     }
@@ -249,13 +290,28 @@ public final class MapCentre {
         if (depth > 60 || v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.05f) return;
         if (v.getClass().getName().startsWith("app.mapsvoice.")) return;
         int w = v.getWidth(), h = v.getHeight();
-        if (w >= 120 * density && h >= 48 * density && w <= width * 0.6f && h <= height * 0.8f && looksLikePanel(v)) {
+        boolean big = w >= 120 * density && h >= 48 * density, narrow = w <= width * 0.6f, list = big && isList(v);
+        if (big && narrow && looksLikePanel(v) && (h <= height * 0.8f || list || solid(v))) {
             int[] at = new int[2];
             v.getLocationInWindow(at);
             Rect r = new Rect(at[0], at[1], at[0] + w, at[1] + h);
             if (r.intersect(0, 0, width, height) && r.width() >= 48 * density && r.height() >= 24 * density) {
                 panels.add(r);
                 names.append(names.length() == 0 ? "" : ", ").append(name(v)).append(' ').append(r.toShortString());
+            }
+            return;
+        }
+        // A list without a panel of its own, or wider than one: not an empty list, and Maps' scene panel only with a
+        // solid background (it can also be a see-through holder over the whole map).
+        if (list && (solid(v) || v.getId() != listIds[0]
+                && v instanceof ViewGroup && ((ViewGroup) v).getChildCount() > 0)) {
+            int[] at = new int[2];
+            v.getLocationInWindow(at);
+            Rect r = new Rect(at[0], at[1], at[0] + w, at[1] + h);
+            if (r.intersect(0, 0, width, height)) {
+                lists.add(r);
+                names.append(names.length() == 0 ? "" : ", ").append("list ").append(name(v)).append(' ')
+                        .append(r.toShortString());
             }
             return;
         }
@@ -266,7 +322,10 @@ public final class MapCentre {
     }
 
     private static boolean looksLikePanel(View v) {
-        if (v.getElevation() + v.getTranslationZ() > 0.5f) return true;
+        return v.getElevation() + v.getTranslationZ() > 0.5f || solid(v);
+    }
+
+    private static boolean solid(View v) {
         Drawable background = v.getBackground();
         if (background == null) return false;
         if (background instanceof ColorDrawable) return Color.alpha(((ColorDrawable) background).getColor()) > 200;
@@ -274,7 +333,7 @@ public final class MapCentre {
         return background.getOpacity() != PixelFormat.TRANSPARENT;
     }
 
-    private static String name(View v) {
+    public static String name(View v) {
         try {
             if (v.getId() != View.NO_ID) return v.getResources().getResourceEntryName(v.getId());
         } catch (Throwable ignored) {
@@ -283,7 +342,7 @@ public final class MapCentre {
     }
 
     /** Maps' round map buttons (settings, mute, zoom, compass) shown now, in the window (px). */
-    static List<Rect> roundButtons(View view) {
+    public static List<Rect> roundButtons(View view) {
         List<Rect> out = new ArrayList<>();
         View root = view.getRootView();
         if (root == null || root.getWidth() == 0) return out;
@@ -348,7 +407,7 @@ public final class MapCentre {
     }
 
     /** The card is gone (Maps' screen closed). */
-    static void clear(View view) {
+    public static void clear(View view) {
         if (covered == null) return;
         covered = null;
         View root = view.getRootView();

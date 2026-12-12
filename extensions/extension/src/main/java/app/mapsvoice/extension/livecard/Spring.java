@@ -1,4 +1,4 @@
-package app.mapsvoice.extension.nowplaying;
+package app.mapsvoice.extension.livecard;
 
 import android.view.Choreographer;
 
@@ -10,16 +10,16 @@ import android.view.Choreographer;
  * Written here rather than using androidx.dynamicanimation, which brings androidx.core along: Maps has its own copy
  * of that, and a second one inside Maps could clash. Main thread only.
  */
-final class Spring implements Choreographer.FrameCallback {
-    interface Update {
+public final class Spring implements Choreographer.FrameCallback {
+    public interface Update {
         void onUpdate(float value);
     }
 
     // Material 3 Expressive motion tokens: damping ratio, stiffness.
     /** Spatial (position, size, shape), expressive: fast / default / slow. Bouncy. */
-    static final float[] SPATIAL_FAST = {0.6f, 800f}, SPATIAL_DEFAULT = {0.8f, 380f}, SPATIAL_SLOW = {0.8f, 200f};
+    public static final float[] SPATIAL_FAST = {0.6f, 800f}, SPATIAL_DEFAULT = {0.8f, 380f}, SPATIAL_SLOW = {0.8f, 200f};
     /** Effects (colour, opacity): fast / default / slow. No bounce. */
-    static final float[] EFFECTS_FAST = {1f, 3800f}, EFFECTS_DEFAULT = {1f, 1600f}, EFFECTS_SLOW = {1f, 800f};
+    public static final float[] EFFECTS_FAST = {1f, 3800f}, EFFECTS_DEFAULT = {1f, 1600f}, EFFECTS_SLOW = {1f, 800f};
 
     private final Update update;
     /** Stops when this close to the target and this slow (per second), in the value's own units. */
@@ -31,23 +31,23 @@ final class Spring implements Choreographer.FrameCallback {
     private long startNanos = -1;
     private boolean running;
 
-    Spring(float[] token, float threshold, Update update) {
+    public Spring(float[] token, float threshold, Update update) {
         this.damping = token[0];
         this.stiffness = token[1];
         this.threshold = threshold;
         this.update = update;
     }
 
-    float value() {
+    public float value() {
         return value;
     }
 
-    float target() {
+    public float target() {
         return target;
     }
 
     /** Jumps to [v] at rest. */
-    void snapTo(float v) {
+    public void snapTo(float v) {
         stop();
         value = target = v;
         velocity = 0;
@@ -55,12 +55,12 @@ final class Spring implements Choreographer.FrameCallback {
     }
 
     /** Springs from where it is now (keeping its speed) to [to]. */
-    void animateTo(float to) {
+    public void animateTo(float to) {
         animateTo(to, null);
     }
 
     /** Same, with another spring token (such as a faster one for a press). */
-    void animateTo(float to, float[] token) {
+    public void animateTo(float to, float[] token) {
         if (token != null) {
             damping = token[0];
             stiffness = token[1];
@@ -76,11 +76,11 @@ final class Spring implements Choreographer.FrameCallback {
         }
     }
 
-    boolean running() {
+    public boolean running() {
         return running;
     }
 
-    void stop() {
+    public void stop() {
         if (running) Choreographer.getInstance().removeFrameCallback(this);
         running = false;
     }
