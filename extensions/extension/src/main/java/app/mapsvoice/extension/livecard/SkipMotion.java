@@ -1,30 +1,33 @@
 package app.mapsvoice.extension.livecard;
 
 import android.annotation.SuppressLint;
-import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 
 /**
- * A Live card's previous / next button as a Material 3 Expressive tonal button: a round tonal container behind the
- * icon. Pressed, the container morphs to a rounded square, grows a little darker and shrinks a little (fast spatial
- * spring); let go, it springs back to round with a small bounce. Tapped, the icon (only the icon) nudges the way it
- * skips, left for previous, right for next, and springs back.
+ * Motion for a Live card's previous / next button (Material 3 Expressive). At rest it is just its icon. Pressed, a
+ * shape fades in behind the icon (the pressed state), morphing from a circle to a rounded square, and the button
+ * shrinks a little (fast spatial spring); let go, the shape fades out and the button springs back with a small
+ * bounce. Tapped, the icon (only the icon) nudges the way it skips, left for previous, right for next, and springs
+ * back.
  */
 public final class SkipMotion {
-    /** The container's colour at rest and pressed: white at 14 % and 26 % (on the card's dark scrim). */
-    private static final int REST_COLOR = 0x24FFFFFF, PRESSED_COLOR = 0x42FFFFFF;
+    /** The shape's colour at rest (none: just the icon) and pressed (white at 24 %, on the card's dark scrim). */
+    private static final int REST_COLOR = 0x00FFFFFF, PRESSED_COLOR = 0x3DFFFFFF;
     /** How small a pressed button gets, and its corners then. */
-    private static final float PRESSED_SCALE = 0.9f, PRESSED_CORNER_DP = 16f;
+    private static final float PRESSED_SCALE = 0.9f, PRESSED_CORNER_DP = 14f;
+    /** The shape sits this far inside the touch area (48 dp around the 28 dp icon in a 64 dp button). */
+    private static final float SHAPE_INSET_DP = 8f;
     /** How far the icon nudges on a tap, and for how long it heads there before springing back. */
     private static final float NUDGE_DP = 8f;
     private static final long NUDGE_MS = 100;
 
     private final View view;
     private final float nudge, pressedCorner;
+    private final int inset;
     private final GradientDrawable shape = new GradientDrawable();
     private final Spring scale, corner, tone, shift;
     private final Runnable back;
@@ -35,9 +38,11 @@ public final class SkipMotion {
         float dp = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f, view.getResources().getDisplayMetrics());
         nudge = direction * NUDGE_DP * dp;
         pressedCorner = PRESSED_CORNER_DP * dp;
+        inset = Math.round(SHAPE_INSET_DP * dp);
         shape.setShape(GradientDrawable.RECTANGLE);
         shape.setColor(REST_COLOR);
-        view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x1FFFFFFF), shape, null));
+        // No ripple: the pressed shape is the feedback.
+        view.setBackground(new InsetDrawable(shape, inset));
         scale = new Spring(Spring.SPATIAL_FAST, 0.002f, s -> {
             view.setScaleX(s);
             view.setScaleY(s);
@@ -55,7 +60,7 @@ public final class SkipMotion {
     }
 
     /**
-     * Makes [view] a tonal skip button: [direction] -1 for previous, 1 for next; [iconShift] moves its icon sideways
+     * Adds the motion to [view]: [direction] -1 for previous, 1 for next; [iconShift] moves its icon sideways
      * (in pixels) for the nudge. Its click listener is kept: call {@link #skipped} from it.
      */
     @SuppressLint("ClickableViewAccessibility")
@@ -104,7 +109,7 @@ public final class SkipMotion {
     }
 
     private float round() {
-        return Math.min(view.getWidth(), view.getHeight()) / 2f;
+        return Math.max(0f, Math.min(view.getWidth(), view.getHeight()) / 2f - inset);
     }
 
     private void stop() {

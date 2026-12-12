@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.7
+
+- **Live card: Now playing**: previous and next are back where they were, just their icons (next's icon lined up
+  with the edge of the content; play/pause 128 dp wide again). No circle behind them at rest: only while a button is
+  pressed, a shape fades in behind its icon and morphs from round to a rounded square as the button shrinks a
+  little; tapped, the icon nudges the way it skips.
+
 ## 1.16.6
 
 - **Live card: Now playing**: the card appears 2 s after Maps opens (and only then moves the map aside), once Maps'
