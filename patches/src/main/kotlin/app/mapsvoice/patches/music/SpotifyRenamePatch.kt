@@ -11,19 +11,20 @@ import app.morphe.patcher.string
 import app.morphe.patcher.xml.XmlElement
 import java.util.logging.Logger
 
-// "Rename Spotify": renames Spotify (com.spotify.music) to app.morphe.spotify.music, the way Morphe renames YouTube
+// "Rename Spotify": renames BYD Multi Patcher's Spotify (com.spotify.musia, 9.1.82) to app.morphe.spotify.music, the
+// way Morphe renames YouTube
 // Music (com.google.android.apps.youtube.music -> app.morphe.android.apps.youtube.music), so the patched Spotify
 // installs next to the original one (such as a Spotify that came with the car) instead of replacing it.
-// - Manifest: the package; Spotify's own permissions (com.spotify.music.permission.*); every provider authority, as
+// - Manifest: the package; Spotify's own permissions (com.spotify.musia.permission.*); every provider authority, as
 //   two installed apps can't have the same one (with the package: the package swapped; without it: the new package in
 //   front); a task affinity with the package. Authorities given as string resources change in res/values/strings.xml.
-// - Code: the strings that are one of Spotify's old authorities or permissions, or start with "com.spotify.music:"
+// - Code: the strings that are one of Spotify's old authorities or permissions, or start with "com.spotify.musia:"
 //   (a process name), get the new name. Authorities of other apps' SDKs (Amazon Appstore, Samsung Galaxy Store, the
 //   car app library) change only in the manifest: their code keeps asking for the original names.
-// - The other strings with "com.spotify.music" (Spotify's analytics, settings and intent extras) stay as they are.
+// - The other strings with "com.spotify.musia" (Spotify's analytics, settings and intent extras) stay as they are.
 //   The class names keep their com.spotify packages; only the app's name changes.
 
-private const val SPOTIFY = "com.spotify.music"
+private const val SPOTIFY = "com.spotify.musia"
 private const val DEFAULT_NAME = "app.morphe.spotify.music"
 private val logger = Logger.getLogger("app.mapsvoice.patches.music.SpotifyRenamePatch")
 
@@ -58,7 +59,8 @@ val spotifyRenamePatch = patch(
         "original Spotify instead of replacing it, and optionally the name under its icon. Live card: Now playing " +
         "and the BYD Destroyer Assistant find it either way.",
 ) {
-    compatibleWith(COMPATIBILITY_SPOTIFY)
+    // BYD Multi Patcher's Spotify 9.1.82 (8.9.76's manifest can't be rebuilt: see COMPATIBILITY_SPOTIFY_BYD_9).
+    compatibleWith(COMPATIBILITY_SPOTIFY_BYD_9)
     packageNameOption()
     appNameOption()
 
@@ -133,8 +135,9 @@ val spotifyRenamePatch = patch(
                             }
                         }
 
-                        // Spotify's own permissions, where they are declared and used.
-                        value.startsWith("$SPOTIFY.permission.") &&
+                        // Spotify's own permissions (….permission.* and ….DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION),
+                        // where they are declared and used: two apps can't declare the same one.
+                        value.startsWith("$SPOTIFY.") && value.contains("permission", ignoreCase = true) &&
                             (attribute == "android:name" || attribute.endsWith("ermission")) ->
                             swap(value).also { codeNames[value] = it }
 

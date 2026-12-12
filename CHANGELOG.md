@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.16.20
+
+- **Live card: Now playing support** (Spotify) now patches Spotify as modified for BYD head units by
+  [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) (`com.spotify.musia`, **9.1.82.2161** and
+  **8.9.76.538**, its `.apkm`), the only Spotify it supports for now. One patch covers both versions (8.9.76 checks
+  callers differently; the patch finds either check).
+- **Assistant autoplay** (Spotify) moves to the same Spotify (both versions). **Rename Spotify** and **Patch log**
+  (Spotify) move to it too, **9.1.82.2161** only: BYD Multi Patcher renamed 8.9.76 in its manifest only (its resources
+  still say com.spotify.music), and Morphe can't rebuild an app like that. Rename Spotify now also renames Spotify's
+  dynamic-receiver permission, so two copies can be installed. The phone Spotify 9.2.8 is no longer supported.
+
 ## 1.16.19
 
 - **Live card: Now playing**: a **layout button** next to the lyrics button switches the large card's layout. It

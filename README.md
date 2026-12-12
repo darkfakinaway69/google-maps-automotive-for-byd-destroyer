@@ -35,7 +35,7 @@ The versions the patches are made and tested with. Other versions may work, but 
 |---|---|---|---|
 | Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300002.E** (arm64-v8a, x86_64) | 12L or newer; 10 and 11 with **Android 10 support** |
 | YouTube Music | `com.google.android.apps.youtube.music` | **9.35.54** (arm64-v8a) | 8.0 or newer |
-| Spotify | `com.spotify.music` | **9.2.8.2987** (phone version, not Spotify Automotive) | 7.0 or newer |
+| Spotify | `com.spotify.musia` | **9.1.82.2161** or **8.9.76.538**, as patched by [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) (its `.apkm`). Rename Spotify and Patch log: 9.1.82 only. | 8.0 or newer (9.1.82), 5.0 or newer (8.9.76) |
 | Files by Google | `com.google.android.apps.nbu.files` | **1.13298.1030499603.1-release** (arm64-v8a) | 8.0 or newer |
 
 ## NOTE
@@ -210,8 +210,9 @@ own YouTube Music patches. Tested with YouTube Music **9.35.54**.
 
 ### Live card: Now playing support
 
-The same patch for Spotify (**com.spotify.music**, tested with **9.2.8.2987**). Needed for **Live card: Now playing**
-with Spotify. Nothing else changes in Spotify:
+The same patch for Spotify as patched for BYD head units by [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher)
+(**com.spotify.musia**, **9.1.82.2161** or **8.9.76.538**: patch the `.apkm` it saves). One patch for both versions.
+Needed for **Live card: Now playing** with Spotify. Nothing else changes in Spotify:
 
 - Spotify only lets apps on its own list connect to its player (as Android Auto does), checked by their name and
   signature. Google Maps is on it, but a patched Maps has another name and no longer Google's signature, so Spotify
@@ -223,16 +224,17 @@ with Spotify. Nothing else changes in Spotify:
 Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Spotify
 in the background, like Google Assistant: no Spotify screen opens. Spotify only lets apps on its list connect to its
 player; Google Assistant is on it. This patch lets the BYD Destroyer Assistant connect, as Google Assistant; no other
-app is let in. Tested with Spotify **9.2.8.2987**. It can be selected together with **Live card: Now playing support**.
+app is let in. For BYD Multi Patcher's Spotify (**com.spotify.musia**, **9.1.82.2161** and **8.9.76.538**). It can be selected together with **Live card: Now playing support**.
 
 ### Rename Spotify
 
-On by default. The patched Spotify becomes **app.morphe.spotify.music**, the way Morphe renames YouTube Music
-(`app.morphe.android.apps.youtube.music`), so it installs **next to** the original Spotify (such as one that came with
-the car) instead of replacing it. Its own permissions and providers are renamed with it.
-- The **Package name** option offers **app.morphe.spotify.music (renamed, default)** or **com.spotify.music
-  (original)**; the original name replaces the original Spotify, which must be uninstalled first (the signature
-  differs).
+On by default. BYD Multi Patcher's Spotify **9.1.82.2161** (`com.spotify.musia`) becomes **app.morphe.spotify.music**,
+the way Morphe renames YouTube Music (`app.morphe.android.apps.youtube.music`), so it installs **next to** another
+copy instead of replacing it. Its own permissions and providers are renamed with it. Not for 8.9.76: BYD Multi
+Patcher renamed it in its manifest only, and Morphe can't rebuild an app like that (the same goes for Patch log).
+- The **Package name** option offers **app.morphe.spotify.music (renamed, default)** or **com.spotify.musia
+  (original)**; the original name replaces the installed one, which must be uninstalled first if it was signed by
+  another key.
 - The **App name** option is the name under its icon: **Spotify (original, default)** or **Spotify Morphe**, or type
   your own, to tell the two apart when both are installed.
 - **Live card: Now playing** finds Spotify under either name (the renamed one first when both are installed).
