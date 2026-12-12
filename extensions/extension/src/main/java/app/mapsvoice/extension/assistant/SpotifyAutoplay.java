@@ -42,10 +42,13 @@ public final class SpotifyAutoplay {
      * Destroyer Assistant is answered as the Google app; every other app keeps its own name.
      */
     public static String callerName(String name, int uid) {
-        if (ASSISTANT.equals(name) && uidIsAssistant(uid)) {
+        if (!ASSISTANT.equals(name)) return name;
+        if (uidIsAssistant(uid)) {
             Log.i(TAG, "Spotify: the BYD Destroyer Assistant connects as Google Assistant");
             return GOOGLE_APP;
         }
+        Log.w(TAG, "Spotify: " + name + " asked to connect, but user id " + uid + " isn't the BYD Destroyer Assistant"
+                + " (or Spotify can't see it)");
         return name;
     }
 

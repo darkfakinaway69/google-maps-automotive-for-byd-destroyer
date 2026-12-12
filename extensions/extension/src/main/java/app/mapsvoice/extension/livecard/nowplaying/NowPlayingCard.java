@@ -395,6 +395,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsScroll.setOverScrollMode(OVER_SCROLL_NEVER);
         lyricsScroll.setVerticalFadingEdgeEnabled(true);
         lyricsScroll.setFadingEdgeLength(dp(FADE_DP));
+        // The box cuts the song to its own size. Its parents can't do it: they let the shrinking cover draw outside
+        // its box (setClipChildren(false) above), and without this the whole song showed over the title and buttons.
+        lyricsScroll.setOutlineProvider(ViewOutlineProvider.BOUNDS);
+        lyricsScroll.setClipToOutline(true);
         lyricsList = new LinearLayout(context);
         lyricsList.setOrientation(LinearLayout.VERTICAL);
         lyricsScroll.addView(lyricsList, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT,

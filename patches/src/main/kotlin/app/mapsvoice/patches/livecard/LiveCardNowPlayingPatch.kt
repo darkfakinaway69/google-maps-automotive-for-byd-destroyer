@@ -7,6 +7,7 @@ import app.mapsvoice.patches.music.MediaBrowserAllowlistFingerprint
 import app.mapsvoice.patches.music.COMPATIBILITY_SPOTIFY
 import app.mapsvoice.patches.music.SpotifyOnGetRootFingerprint
 import app.mapsvoice.patches.music.allowSpotifyCaller
+import app.mapsvoice.patches.music.spotifySees
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -143,6 +144,8 @@ val liveCardNowPlayingSupportPatch = patch(
         val spotifyRoot = SpotifyOnGetRootFingerprint.methodOrNull
         if (spotifyRoot != null) {
             allowSpotifyCaller(spotifyRoot, SPOTIFY_SUPPORT_CLASS, "Live card: Now playing support")
+            // The patched Maps under its default and automotive names (Google's own name is listed already).
+            spotifySees("app.morphe.android.apps.maps", "app.morphe.android.apps.maps.automotive")
             nowPlayingLogger.info("Live card: Now playing support: Spotify lets Maps connect")
         } else {
             allowMaps()

@@ -21,10 +21,9 @@ services.
 | Files by Google | [Disable Recents](#files-by-google) | Removes the Recents row from the Browse screen. Off unless you select it. |
 | Files by Google | [Disable Safe folder](#files-by-google) | Removes Safe folder from Browse, Settings and the file menus. Off unless you select it. |
 | YouTube Music | [Assistant Autoplay](#assistant-autoplay) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Youtube Music in the background, like native Google Assistant. |
-| Spotify | [MicroG-RE support](#microg-re-support-spotify) | Uses MicroG-RE instead of Google Play services, for Google sign-in, Cast and push messages. **DO NOT USE, WILL BE REMOVED**|
 | Spotify | [Rename Spotify](#rename-spotify) | Renames Spotify to `app.morphe.spotify.music` (as Morphe renames YouTube Music), so it installs next to the original Spotify. On by default. **DO NOT USE.** |
 | Spotify | [Assistant Autoplay](#assistant-autoplay-1) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Spotify in the background, like native Google Assistant. **DO NOT USE, DOESNT WORK YET** |
-| Google Maps Automotive, Files by Google | [Patch log](#patch-log) | **For the developer only, don't select it.** |
+| Google Maps Automotive, Files by Google, Spotify | [Patch log](#patch-log) | **For the developer only, don't select it.** |
 
 How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
 
@@ -218,13 +217,6 @@ in the background, like Google Assistant: no Spotify screen opens. Spotify only 
 player; Google Assistant is on it. This patch lets the BYD Destroyer Assistant connect, as Google Assistant; no other
 app is let in. Tested with Spotify **9.2.8.2987**. It can be selected together with **Live card: Now playing support**.
 
-### MicroG-RE support (Spotify)
-
-Spotify runs without Google Play services, but then Google sign-in, Cast and push messages don't work. With this
-patch it uses [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) (`app.revanced.android.gms`) instead, which must be
-installed (as for Maps). MicroG-RE is told the app is Spotify (`com.spotify.music`, with Spotify's signature), so
-Google sign-in works even when the app is renamed. Tested to patch with Spotify **9.2.8.2987**.
-
 ### Rename Spotify
 
 On by default. The patched Spotify becomes **app.morphe.spotify.music**, the way Morphe renames YouTube Music
@@ -236,15 +228,14 @@ the car) instead of replacing it. Its own permissions and providers are renamed 
 - The **App name** option is the name under its icon: **Spotify (original, default)** or **Spotify Morphe**, or type
   your own, to tell the two apart when both are installed.
 - **Live card: Now playing** finds Spotify under either name (the renamed one first when both are installed).
-- Sign in with your Spotify email or phone. Google sign-in needs **MicroG-RE support**; Facebook sign-in may not
-  work in a patched Spotify.
+- Sign in with your Spotify email or phone; signing in with Google or Facebook may not work in a patched Spotify.
 
 ## Patch log
 
 > **For the developer only. Don't select it** unless the developer asks you for a log. It is temporary and will be
 > removed later.
 
-It adds a **Maps log** or **Files log** icon (Maps and Files by Google only). Open it, tap **Recording**, reopen the app and do what
+It adds a **Maps log**, **Files log** or **Spotify log** icon (Maps, Files by Google and Spotify only). Open it, tap **Recording**, reopen the app and do what
 goes wrong, then open the icon again to **View**, **Save** or **Share** the log. Turn it off when done.
 
 ## License

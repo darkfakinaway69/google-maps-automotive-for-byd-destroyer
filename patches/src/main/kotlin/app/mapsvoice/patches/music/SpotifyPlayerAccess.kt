@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.string
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -44,6 +45,19 @@ internal object SpotifyOnGetRootFingerprint : Fingerprint(
  * Lets the app [extensionClass] recognizes connect to Spotify's player: its callerName(String, int) String at the
  * start of onGetRoot, its trusted(int, String) boolean at the start of the caller check. [patchName] for errors.
  */
+/**
+ * Lets Spotify see [packages] (Android 11+ package visibility; Spotify's manifest only lists Google Maps). The checks
+ * above look up the calling app by its user id, which finds nothing for an app Spotify can't see.
+ */
+internal fun spotifySees(vararg packages: String) = resourceXml("AndroidManifest.xml").use { manifest ->
+    val queries = manifest.elements("queries").firstOrNull() ?: manifest.root.appendChild("queries")
+    for (p in packages) {
+        if (queries.children("package").none { it.attribute("android:name") == p }) {
+            queries.appendChild("package") { setAttribute("android:name", p) }
+        }
+    }
+}
+
 internal fun allowSpotifyCaller(root: MutableMethod, extensionClass: String, patchName: String) {
     if (root.parameterTypes.size < 2 || root.parameterTypes[0].toString() != "Ljava/lang/String;" ||
         root.parameterTypes[1].toString() != "I" || AccessFlags.STATIC.isSet(root.accessFlags)

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.16.18
+
+- Removed **MicroG-RE support** for Spotify (added in 1.16.16).
+- Fixed: **Live card: Now playing** showed the whole song's lyrics over the title and buttons again (back since
+  1.16.11). The lyrics box now cuts the lyrics to its own size itself.
+- **Patch log** works for Spotify too (**Spotify log**), to find out why the BYD Destroyer Assistant can't play in the
+  background or the Live card can't connect.
+- **Assistant autoplay** and **Live card: Now playing support** (Spotify) let Spotify see the BYD Destroyer Assistant and
+  the patched Maps (Android 11+ hides other apps unless they are listed), and log when Spotify turns one away.
+
 ## 1.16.17
 
 - Fixed: Maps crashed again and again on **Android 10 and 11** (Android 10 support). It removes a network capability

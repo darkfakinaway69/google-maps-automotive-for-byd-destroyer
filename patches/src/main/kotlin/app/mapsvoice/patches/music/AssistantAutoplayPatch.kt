@@ -98,6 +98,7 @@ val assistantAutoplayPatch = patch(
         // Spotify: the assistant connects to its player as Google Assistant.
         SpotifyOnGetRootFingerprint.methodOrNull?.let { root ->
             allowSpotifyCaller(root, SPOTIFY_EXTENSION_CLASS, "Assistant autoplay")
+            spotifySees("com.overlay.byd.destroyer.assistant")
             return@execute
         }
 

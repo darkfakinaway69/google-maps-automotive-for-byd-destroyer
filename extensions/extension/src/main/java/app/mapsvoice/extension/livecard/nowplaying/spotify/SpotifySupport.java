@@ -50,10 +50,12 @@ public final class SpotifySupport {
      * Maps is answered as Google Maps; every other app keeps its own name.
      */
     public static String callerName(String name, int uid) {
-        if (isPatchedMaps(name) && uidIsMaps(uid)) {
+        if (!isPatchedMaps(name)) return name;
+        if (uidIsMaps(uid)) {
             Log.i(TAG, "Spotify: " + name + " connects as Google Maps");
             return MAPS;
         }
+        Log.w(TAG, "Spotify: " + name + " asked to connect, but user id " + uid + " isn't Maps (or Spotify can't see it)");
         return name;
     }
 
