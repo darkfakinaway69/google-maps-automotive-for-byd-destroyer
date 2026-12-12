@@ -49,7 +49,8 @@ searching for places called "Home". Home and Work must be set in Maps.
 Maps' own **Gemini** button opens the
 [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). Maps normally shows that button
 only with Google's car assistant; with this patch it shows while the BYD Destroyer Assistant is installed, in Maps'
-own Gemini look instead of the old mic. It sits below the compass.
+own Gemini look instead of the old mic. It is always the last of Maps' round buttons, below the compass and the report
+incident (warning) button.
 ### Live card: Now playing
 A card on the map with the song YouTube Music is playing: its picture, title and artist, a wavy seek bar,
 play/pause, previous and next, and the song's lyrics scrolling with it.
@@ -62,10 +63,15 @@ empty.
 | ![Live card: Now playing, large](.github/assets/now-playing-card-large.webp) | ![Live card: Now playing, small](.github/assets/now-playing-card-small.webp) |
 
 - **Tap** the card to switch between large and small. **Drag** it up or down to move it.
+- **Swipe** the large card sideways to switch its layout: the album art behind the whole card, or a square **cover**
+  at the top with the music app's icon on its corner, the lyrics under it and the title under them. A row of dots at
+  the top shows which layout is on; it fades away after a moment.
 - It stays on the side away from Maps' buttons and cards, and keeps off Maps' panels and search results. Where there
-  is no room, it turns small or closes to a round button, and opens again by itself when there is room.
-- The **lyrics button** (lines icon) hides or shows the lyrics. The **X** closes the card to a round button; tap that
-  to open it again.
+  is no room, it turns small or closes, and opens again by itself when there is room.
+- The **lyrics button** (lines icon) hides or shows the lyrics. The **X** closes the card.
+- Closed, the card is a slim **bar** at the edge of the screen, with a little space from the edge. **Pull** the bar
+  toward the map (or tap it) to open the card; drag it up or down to move it. The open card has the same bar on its
+  map side: pull it toward the edge to close the card.
 - Lyrics: from Morphe's **Third-party lyrics** in YouTube Music when it has them, else the lyrics YouTube Music itself
   shows.
 
@@ -75,6 +81,7 @@ empty.
 |---|---|---|
 | Card size | Small and large | Which sizes a tap on the card switches between. With one, the card stays that size. |
 | Lyrics | Best available | **Best available**: Third-party lyrics, else YouTube Music's. **YouTube Music**: only YouTube Music's own. **Third-party lyrics**: only Morphe's. |
+| Album art | Background | **Background**: the picture fills the card. **Cover**: a square cover at the top, lyrics under it. Swiping the large card sideways changes it too. |
 | Move the map aside | On | The map moves so the car stays in view beside the open card. Off: the card can cover the car. |
 
 **Patch options**

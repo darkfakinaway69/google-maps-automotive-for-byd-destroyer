@@ -41,8 +41,8 @@ import java.util.logging.Logger
 //   AssistantButton.geminiButton(): true while the assistant app is installed, so Maps shows its real Gemini button.
 // - The button's place: Maps' round buttons are one column (assistant, settings, mute, compass...), shown in the order
 //   of its children. Maps' map buttons controller looks each place up when it builds them (26.10: iif's constructor);
-//   right after it finds the assistant's ("one_bar_mic_view"), AssistantButton.belowCompass() moves it after the
-//   compass's. If a Maps version has no such column, the button stays where Maps puts it and patching goes on.
+//   right after it finds the assistant's ("one_bar_mic_view"), AssistantButton.belowCompass() moves it to the end of
+//   the column (below the compass and the report incident button), and back there if Maps adds a button later. If a Maps version has no such column, the button stays where Maps puts it and patching goes on.
 
 private const val EXTENSION_CLASS = "Lapp/mapsvoice/extension/assistant/AssistantButton;"
 private const val ASSISTANT_APP = "com.overlay.byd.destroyer.assistant"
@@ -79,7 +79,7 @@ private fun Method.literals() = implementation?.instructions?.mapNotNullTo(HashS
     (it as? NarrowLiteralInstruction)?.narrowLiteral
 }.orEmpty()
 
-/** Moves the assistant button below the compass (see above). */
+/** Moves the assistant button to the end of Maps' button column, below the compass (see above). */
 private fun moveBelowCompass() {
     val slot = runCatching { resourceId(ResourceType.ID, "one_bar_mic_view").toInt() }.getOrNull()
     val compass = runCatching { resourceId(ResourceType.ID, "map_buttons_view_compass_container").toInt() }.getOrNull()
@@ -118,7 +118,7 @@ private fun moveBelowCompass() {
             idAt + 3,
             "invoke-static/range { v$view .. v$view }, $EXTENSION_CLASS->belowCompass(Landroid/view/View;)V",
         )
-        assistantLogger.info("Assistant button: moved below the compass in $this")
+        assistantLogger.info("Assistant button: moved to the end of the button column in $this")
     }
 }
 
@@ -126,7 +126,7 @@ private fun moveBelowCompass() {
 val assistantButtonPatch = patch(
     name = "Assistant button",
     description = "Maps' own Gemini button opens the BYD Destroyer Assistant. Maps shows that button, in its Gemini look, " +
-        "while the assistant app is installed. It sits below the compass.",
+        "while the assistant app is installed. It is the last of Maps' round buttons, below the compass.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")

@@ -22,7 +22,17 @@
   on their side), it turns small, and where not even the small card fits, it closes to the round button. It opens
   again by itself when there is room. A tap on the round button opens it on the other side meanwhile. A card closed
   with its X stays closed.
-- **Assistant button**: Maps' Gemini button is now below the compass instead of at the top of the column.
+- **Live card: Now playing**: new "Album art" layout **Cover**: a square cover at the top with the music app's icon on
+  its corner, the lyrics under it and the title under them. Swipe the large card sideways to switch layouts, or pick
+  one in Settings → Album art.
+- **Live card: Now playing**: closed, the card is a slim bar at the screen's edge (with space from the edge) instead of
+  the round button. Pull it toward the map, or tap it, to open the card. The open card has a bar on its map side:
+  pull it toward the edge to close.
+- **Live card: Now playing**: page indicators that fade away by themselves: dots at the top for the card's layouts,
+  and (once there are more Live cards) dots on the card's map side for the cards. They sit in the card's padding, so
+  they never cover the lyrics.
+- **Assistant button**: Maps' Gemini button is now the last of Maps' round buttons (below the compass and the report
+  incident button) instead of at the top of the column.
 
 ## 1.15.4
 

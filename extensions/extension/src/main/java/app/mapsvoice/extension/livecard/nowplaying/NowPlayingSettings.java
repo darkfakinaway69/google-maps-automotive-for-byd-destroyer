@@ -64,6 +64,7 @@ public final class NowPlayingSettings {
         String[] items = {
                 "Card size: " + sizesText(preferences).toLowerCase(),
                 "Lyrics: " + Lyrics.label(Lyrics.source(preferences)).toLowerCase(),
+                "Album art: " + ArtLayout.label(ArtLayout.get(preferences)).toLowerCase(),
                 "Move the map aside: " + (MapCentre.enabled(preferences) ? "on" : "off"),
         };
         new AlertDialog.Builder(host, THEME)
@@ -71,6 +72,7 @@ public final class NowPlayingSettings {
                 .setItems(items, (d, which) -> {
                     if (which == 0) showSizes(host);
                     else if (which == 1) showLyrics(host);
+                    else if (which == 2) showArtLayout(host);
                     else showMapCentre(host);
                 })
                 .setNegativeButton("Close", null)
@@ -90,6 +92,25 @@ public final class NowPlayingSettings {
                     preferences.edit().putBoolean(MapCentre.KEY, which == 0).apply();
                     d.dismiss();
                 })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    /** Album art: behind the whole card (the default), or as a cover at the top. */
+    private static void showArtLayout(Activity host) {
+        final SharedPreferences preferences = prefs(host);
+        String[] labels = {
+                "Background: the picture fills the card",
+                "Cover: a square cover at the top, lyrics under it",
+        };
+        new AlertDialog.Builder(host, THEME)
+                .setTitle("Album art (or swipe the large card sideways)")
+                .setSingleChoiceItems(labels, ArtLayout.COVER.equals(ArtLayout.get(preferences)) ? 1 : 0,
+                        (d, which) -> {
+                            preferences.edit().putString(ArtLayout.KEY, which == 1 ? ArtLayout.COVER
+                                    : ArtLayout.BACKGROUND).apply();
+                            d.dismiss();
+                        })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
@@ -162,6 +183,27 @@ public final class NowPlayingSettings {
             return YOUTUBE.equals(source) ? "YouTube Music: the lyrics YouTube Music shows"
                     : THIRD_PARTY.equals(source) ? "Third-party lyrics: from Morphe's Third-party lyrics only"
                     : "Best available: Third-party lyrics, else YouTube Music's";
+        }
+    }
+
+    /**
+     * How the large card shows the album art (kept in the card's preferences): behind the whole card, or as a square
+     * cover at its top. These are the card's layouts: swipe the large card sideways to switch.
+     */
+    static final class ArtLayout {
+        static final String KEY = "art_layout";
+        static final String BACKGROUND = "background", COVER = "cover";
+        static final String[] LAYOUTS = {BACKGROUND, COVER};
+
+        private ArtLayout() {
+        }
+
+        static String get(SharedPreferences preferences) {
+            return COVER.equals(preferences.getString(KEY, BACKGROUND)) ? COVER : BACKGROUND;
+        }
+
+        static String label(String layout) {
+            return COVER.equals(layout) ? "Cover" : "Background";
         }
     }
 
