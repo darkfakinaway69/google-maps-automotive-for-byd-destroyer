@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.16",
+  "version": "1.16.17",
   "patches": [
     {
       "name": "Android 10 support",
@@ -580,7 +580,7 @@
     },
     {
       "name": "Rename Spotify",
-      "description": "Renames Spotify to app.morphe.spotify.music (as Morphe renames YouTube Music), so it installs next to the original Spotify instead of replacing it. Live card: Now playing and the BYD Destroyer Assistant find it either way.",
+      "description": "Renames Spotify to app.morphe.spotify.music (as Morphe renames YouTube Music), so it installs next to the original Spotify instead of replacing it, and optionally the name under its icon. Live card: Now playing and the BYD Destroyer Assistant find it either way.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -616,6 +616,18 @@
           "values": {
             "app.morphe.spotify.music (renamed, default)": "app.morphe.spotify.music",
             "com.spotify.music (original)": "com.spotify.music"
+          }
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "The name under the app's icon. The default keeps Spotify's own name; another name tells the patched Spotify apart from the original one when both are installed.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Spotify",
+          "values": {
+            "Spotify (original, default)": "Spotify",
+            "Spotify Morphe": "Spotify Morphe"
           }
         }
       ]
