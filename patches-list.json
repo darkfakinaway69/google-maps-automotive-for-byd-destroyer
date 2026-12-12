@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.9",
+  "version": "1.16.10",
   "patches": [
     {
       "name": "Android 10 support",
@@ -356,11 +356,24 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "The name under the app's icon. Stock Google Maps Automotive says \"Google Maps\"; this patch names it \"Maps\" unless you choose otherwise.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Maps",
+          "values": {
+            "Maps": "Maps",
+            "Google Maps": "Google Maps"
+          }
+        }
+      ]
     },
     {
       "name": "Navigation voice engine",
-      "description": "Speaks directions with the text-to-speech app you pick, such as SherpaTTS, instead of Google's TTS app, which Maps otherwise requires. Adds Settings → Voice engine to choose and test it. Replaces fangkampanat's \"Navigation speech\": turn that one off.",
+      "description": "Speaks directions with the text-to-speech app you pick, such as SherpaTTS, instead of Google's TTS app, which Maps otherwise requires. Adds Settings → Voice engine to choose and test it.",
       "default": true,
       "category": null,
       "compatiblePackages": [
