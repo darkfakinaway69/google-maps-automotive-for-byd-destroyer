@@ -567,4 +567,27 @@ public final class Api {
         }
         Fallbacks.setDecorFitsSystemWindows(self, a0);
     }
+
+    // ---- Hand-written (Gen.EXTRA): older members that Maps calls with values only newer Android knows ----
+
+    /**
+     * android.net.NetworkRequest.Builder.addCapability with a capability newer than this Android (such as
+     * NOT_VCN_MANAGED, 28, from Android 12), which throws IllegalArgumentException there: it is left out.
+     */
+    public static android.net.NetworkRequest.Builder NetworkRequest_Builder_addCapability(android.net.NetworkRequest.Builder self, int a0) {
+        try {
+            return self.addCapability(a0);
+        } catch (IllegalArgumentException unknownHere) {
+            return self;
+        }
+    }
+
+    /** android.net.NetworkRequest.Builder.removeCapability, the same way: a capability this Android lacks is never there. */
+    public static android.net.NetworkRequest.Builder NetworkRequest_Builder_removeCapability(android.net.NetworkRequest.Builder self, int a0) {
+        try {
+            return self.removeCapability(a0);
+        } catch (IllegalArgumentException unknownHere) {
+            return self;
+        }
+    }
 }

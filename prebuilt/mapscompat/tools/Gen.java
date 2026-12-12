@@ -95,8 +95,37 @@ public class Gen {
         STUB_BODIES.put("android.media.MediaRouter2.getInstance", "return new MediaRouter2();");
         STUB_BODIES.put("android.media.RouteDiscoveryPreference.Builder.build", "return new RouteDiscoveryPreference();");
         STUB_BODIES.put("android.view.translation.ViewTranslationRequest.Builder.build", "return new ViewTranslationRequest();");
+        // Maps calls getClass() on the result (a null check), then reads the glyphs: no glyphs instead of null.
+        STUB_BODIES.put("android.graphics.text.TextRunShaper.shapeTextRun", "return new PositionedGlyphs();");
         STUB_BODIES.put("android.content.res.loader.ResourcesProvider.loadFromTable", "throw new java.io.IOException(\"Not on Android 10\");");
     }
+    /** Hand-written shims appended to Api.java (see there). */
+    static final String EXTRA = String.join("\n",
+            "",
+            "    // ---- Hand-written (Gen.EXTRA): older members that Maps calls with values only newer Android knows ----",
+            "",
+            "    /**",
+            "     * android.net.NetworkRequest.Builder.addCapability with a capability newer than this Android (such as",
+            "     * NOT_VCN_MANAGED, 28, from Android 12), which throws IllegalArgumentException there: it is left out.",
+            "     */",
+            "    public static android.net.NetworkRequest.Builder NetworkRequest_Builder_addCapability(android.net.NetworkRequest.Builder self, int a0) {",
+            "        try {",
+            "            return self.addCapability(a0);",
+            "        } catch (IllegalArgumentException unknownHere) {",
+            "            return self;",
+            "        }",
+            "    }",
+            "",
+            "    /** android.net.NetworkRequest.Builder.removeCapability, the same way: a capability this Android lacks is never there. */",
+            "    public static android.net.NetworkRequest.Builder NetworkRequest_Builder_removeCapability(android.net.NetworkRequest.Builder self, int a0) {",
+            "        try {",
+            "            return self.removeCapability(a0);",
+            "        } catch (IllegalArgumentException unknownHere) {",
+            "            return self;",
+            "        }",
+            "    }",
+            "");
+
     static final Map<String, String> STUB_FIELDS = new LinkedHashMap<>();
     static {
         STUB_FIELDS.put("android.view.WindowMetrics", "private android.graphics.Rect bounds = new android.graphics.Rect(); private android.view.WindowInsets insets;\n    public WindowMetrics(android.graphics.Rect a0, android.view.WindowInsets a1) { bounds = a0; insets = a1; }");
@@ -174,6 +203,7 @@ public class Gen {
             if (code != null) shims.put(shimName(m) + m.desc + m.how, code);
         }
         for (String code : shims.values()) s.append('\n').append(code);
+        s.append(EXTRA);
         s.append("}\n");
         write(out.resolve("app/mapsvoice/mapscompat/Api.java"), s.toString());
     }

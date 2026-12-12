@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.16.17
+
+- Fixed: Maps crashed again and again on **Android 10 and 11** (Android 10 support). It removes a network capability
+  that only Android 12 and up know (NOT_VCN_MANAGED), which throws on older Android; that is now skipped there. Its
+  newer text drawing (glyph shaping, Android 12 and up) crashed too and now finds no glyphs on older Android instead.
+- **Rename Spotify** has an **App name** option: the name under the icon, Spotify's own name by default, or
+  **Spotify Morphe** (or your own) to tell it apart from the original Spotify.
+
 ## 1.16.16
 
 - Fixed: since 1.16.15 Morphe treated Files by Google 1.13298.1030499603.1 as unsupported (the app's version is

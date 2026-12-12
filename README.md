@@ -233,6 +233,8 @@ the car) instead of replacing it. Its own permissions and providers are renamed 
 - The **Package name** option offers **app.morphe.spotify.music (renamed, default)** or **com.spotify.music
   (original)**; the original name replaces the original Spotify, which must be uninstalled first (the signature
   differs).
+- The **App name** option is the name under its icon: **Spotify (original, default)** or **Spotify Morphe**, or type
+  your own, to tell the two apart when both are installed.
 - **Live card: Now playing** finds Spotify under either name (the renamed one first when both are installed).
 - Sign in with your Spotify email or phone. Google sign-in needs **MicroG-RE support**; Facebook sign-in may not
   work in a patched Spotify.

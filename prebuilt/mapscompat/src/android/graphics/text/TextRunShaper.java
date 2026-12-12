@@ -6,6 +6,6 @@ package android.graphics.text;
  */
 @SuppressWarnings({"unused", "deprecation"})
 public class TextRunShaper {
-    public static android.graphics.text.PositionedGlyphs shapeTextRun(java.lang.CharSequence a0, int a1, int a2, int a3, int a4, float a5, float a6, boolean a7, android.graphics.Paint a8) { return null; }
+    public static android.graphics.text.PositionedGlyphs shapeTextRun(java.lang.CharSequence a0, int a1, int a2, int a3, int a4, float a5, float a6, boolean a7, android.graphics.Paint a8) { return new PositionedGlyphs(); }
     public TextRunShaper() {}
 }

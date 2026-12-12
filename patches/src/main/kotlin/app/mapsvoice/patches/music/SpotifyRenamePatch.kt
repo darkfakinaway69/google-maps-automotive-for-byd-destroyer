@@ -41,17 +41,41 @@ private val packageNameOption = stringOption(
     required = true,
 )
 
+private val appNameOption = stringOption(
+    key = "appName",
+    default = "Spotify",
+    values = mapOf("Spotify (original, default)" to "Spotify", "Spotify Morphe" to "Spotify Morphe"),
+    title = "App name",
+    description = "The name under the app's icon. The default keeps Spotify's own name; another name tells the " +
+        "patched Spotify apart from the original one when both are installed.",
+    required = true,
+) { !it.isNullOrBlank() }
+
 @Suppress("unused")
 val spotifyRenamePatch = patch(
     name = "Rename Spotify",
     description = "Renames Spotify to $DEFAULT_NAME (as Morphe renames YouTube Music), so it installs next to the " +
-        "original Spotify instead of replacing it. Live card: Now playing and the BYD Destroyer Assistant find it " +
-        "either way.",
+        "original Spotify instead of replacing it, and optionally the name under its icon. Live card: Now playing " +
+        "and the BYD Destroyer Assistant find it either way.",
 ) {
     compatibleWith(COMPATIBILITY_SPOTIFY)
     packageNameOption()
+    appNameOption()
 
     execute {
+        // The name under the icon: where the manifest uses Spotify's own name (@string/app_name).
+        val appName = appNameOption.value!!.trim()
+        if (appName != "Spotify") {
+            resourceXml("AndroidManifest.xml").use { xml ->
+                var labelled = 0
+                xml.elements().filter { it.attribute("android:label") == "@string/app_name" }.forEach {
+                    it.setAttribute("android:label", appName)
+                    labelled++
+                }
+                logger.info("Rename Spotify: app name \"$appName\" on $labelled manifest elements")
+            }
+        }
+
         val newName = packageNameOption.value?.trim().orEmpty()
         if (!Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+").matches(newName)) {
             throw PatchException("Rename Spotify: \"$newName\" is not a package name")

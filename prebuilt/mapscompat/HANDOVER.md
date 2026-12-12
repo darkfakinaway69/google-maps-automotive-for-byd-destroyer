@@ -4,6 +4,9 @@
 - `src/app/mapsvoice/mapscompat/Api.java` (generated): one static shim per Android 11/12 member of a class Android 10
   has. Names: `Owner_member` (the object as the first parameter), `Owner_get_FIELD`, `Owner_new`. Owner is the simple
   binary name with `$` as `_`.
+- `Api.java` also ends with hand-written shims (`Gen.EXTRA`) for older members Maps calls with values only newer
+  Android knows: `NetworkRequest.Builder.addCapability/removeCapability` drop a capability this Android lacks (Maps
+  removes NOT_VCN_MANAGED, 28, which throws on Android 10 and 11).
 - `src/app/mapsvoice/mapscompat/Fallbacks.java` (hand-written): the Android 10 fallbacks the shims use.
 - `src/android/...`: 31 generated stand-ins for classes Android 10 lacks. Inner classes whose outer class exists on
   Android 10 are top-level files named `Outer$Inner`.
