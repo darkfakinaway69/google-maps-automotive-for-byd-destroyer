@@ -58,7 +58,16 @@ The Maps patches here add one row to Maps' Settings, **Morphe BYD Settings** (ju
 panel (light or dark, as the system is set) with each selected patch that has settings: Voice engine, Live card: Now playing, BYD GPS
 stability, BYD navigation voice volume and Display size.
 ### Navigation voice engine
-1. In Maps' **Settings → Morphe BYD Settings → Voice engine**: choose the engine (Maps restarts).
+Maps only speaks directions with Google's TTS app, which most BYD units don't have. This patch lets it use the
+text-to-speech app you choose instead.
+1. Install a text-to-speech app on the head unit, such as [SherpaTTS](https://github.com/woheller69/ttsEngine), and
+   download a voice in it for your language.
+2. Patch Maps with **Navigation voice engine** and this source's other Maps patches: **MicroG-RE support** to run
+   without Google Play services, plus **Android 10 support** on Android 10 or 11 (DiLink 3). No other source is
+   needed.
+3. In Maps' **Settings → Morphe BYD Settings → Voice engine**: choose the engine (Maps restarts).
+
+While another engine is chosen, Maps speaks every prompt with it (device voice only, not Google's online voice).
 ### Saved Home and Work
 When the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) asks Maps to "navigate home" or "navigate to work", Maps goes to your saved Home or Work instead of
 searching for places called "Home". Home and Work must be set in Maps.
