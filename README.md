@@ -15,15 +15,15 @@ services.
 | Google Maps Automotive | [MicroG-RE support](#microg-re-support-maps) | Runs Maps without Google Play services, using MicroG-RE. Installs next to stock Maps. |
 | Google Maps Automotive | [Android 10 support](#android-10-support) | Runs Maps 26.11 on Android 10 and 11 head units (such as DiLink 3). |
 | YouTube Music | [Live card: Now playing support](#live-card-now-playing-support) | Needed for **Live card: Now playing**: lets Maps connect to YouTube Music. |
-| Spotify | [Live card: Now playing support](#spotify) | Needed for **Live card: Now playing** with Spotify: lets Maps connect to Spotify. |
+| Spotify | [Live card: Now playing support](#spotify) | Needed for **Live card: Now playing** with Spotify: lets Maps connect to Spotify. BYD Multi Patcher's Spotify 9.1.82 and 8.9.76. |
 | Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
 | Files by Google | [USB Drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
 | Files by Google | [Disable Recents](#files-by-google) | Removes the Recents row from the Browse screen. Off unless you select it. |
 | Files by Google | [Disable Safe folder](#files-by-google) | Removes Safe folder from Browse, Settings and the file menus. Off unless you select it. |
 | YouTube Music | [Assistant Autoplay](#assistant-autoplay) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Youtube Music in the background, like native Google Assistant. |
-| Spotify | [Rename Spotify](#rename-spotify) | Renames Spotify to `app.morphe.spotify.music` (as Morphe renames YouTube Music), so it installs next to the original Spotify. On by default. **DO NOT USE.** |
+| Spotify | [Rename Spotify](#rename-spotify) | Renames Spotify to `app.morphe.spotify.music` (as Morphe renames YouTube Music), so it installs next to the original Spotify. On by default. Spotify 9.1.82 only. **DO NOT USE.** |
 | Spotify | [Assistant Autoplay](#assistant-autoplay-1) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Spotify in the background, like native Google Assistant. **DO NOT USE, DOESNT WORK YET** |
-| Google Maps Automotive, Files by Google, Spotify | [Patch log](#patch-log) | **For the developer only, don't select it.** |
+| Google Maps Automotive, Files by Google, Spotify | [Patch log](#patch-log) | **For the developer only, don't select it.** Spotify: 9.1.82 only. |
 
 How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
 
@@ -178,7 +178,7 @@ Then a page per app (**YouTube Music**, **Spotify**):
 | Option | Default | |
 |---|---|---|
 | Lyrics | On | Off: no lyrics and no lyrics button. |
-| Music apps | empty | Empty: YouTube Music and Spotify. Otherwise the apps' **package names** (not their names), separated by commas, for example `com.google.android.apps.youtube.music, com.spotify.music`. With more than one, the card shows the app that is playing. |
+| Music apps | empty | Empty: YouTube Music and Spotify. Otherwise the apps' **package names** (not their names), separated by commas, for example `com.google.android.apps.youtube.music, com.spotify.musia`. With more than one, the card shows the app that is playing. |
 
 ## Files by Google
 
@@ -217,6 +217,20 @@ own YouTube Music patches. Tested with YouTube Music **9.35.54**.
 
 ## Spotify
 
+Only Spotify as patched for BYD head units by [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher)
+(**com.spotify.musia**) is supported for now: patch Spotify in BYD Multi Patcher first, then patch the `.apkm` it saves
+in Morphe Manager. The phone Spotify (com.spotify.music) is no longer supported.
+
+| Patch | 9.1.82.2161 | 8.9.76.538 |
+|---|---|---|
+| Live card: Now playing support | ✓ | ✓ |
+| Assistant autoplay | ✓ | ✓ |
+| Rename Spotify | ✓ | – |
+| Patch log | ✓ | – |
+
+BYD Multi Patcher renamed 8.9.76 in its manifest only (its resources still say com.spotify.music), and Morphe can't
+rebuild an app like that, so the patches that change the manifest (Rename Spotify, Patch log) are 9.1.82 only.
+
 ### Live card: Now playing support
 
 The same patch for Spotify as patched for BYD head units by [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher)
@@ -254,7 +268,7 @@ Patcher renamed it in its manifest only, and Morphe can't rebuild an app like th
 > **For the developer only. Don't select it** unless the developer asks you for a log. It is temporary and will be
 > removed later.
 
-It adds a **Maps log**, **Files log** or **Spotify log** icon (Maps, Files by Google and Spotify only). Open it, tap **Recording**, reopen the app and do what
+It adds a **Maps log**, **Files log** or **Spotify log** icon (Maps, Files by Google and Spotify 9.1.82 only). Open it, tap **Recording**, reopen the app and do what
 goes wrong, then open the icon again to **View**, **Save** or **Share** the log. Turn it off when done.
 
 ## License
