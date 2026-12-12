@@ -26,6 +26,17 @@ services.
 
 How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
 
+## App versions
+
+The versions the patches are made and tested with. Other versions may work, but use these if something doesn't.
+
+| App | Package | Version | Android |
+|---|---|---|---|
+| Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300002.E** (arm64-v8a, x86_64); 26.10 also works | 12L or newer; 10 and 11 with **Android 10 support** |
+| YouTube Music | `com.google.android.apps.youtube.music` | **9.35.54** (arm64-v8a) | 8.0 or newer |
+| Spotify | `com.spotify.music` | **9.2.8.2987** (phone version, not Spotify for cars) | 7.0 or newer |
+| Files by Google | `com.google.android.apps.nbu.files` | **1.13298.1030499603.1** (arm64-v8a) | 8.0 or newer |
+
 ## NOTE
 Almost daily updates due to aggressive bug fixing and feature optimizations and additions
 1. Google Maps Automotive + Youtube Music: Live card: Now playing - ongoing updates, main cause of daily updates
@@ -44,7 +55,7 @@ Almost daily updates due to aggressive bug fixing and feature optimizations and 
 ### Morphe BYD Settings
 The Maps patches here add one row to Maps' Settings, **Morphe BYD Settings** (just above About & help). It opens a
 panel (light or dark, as the system is set) with each selected patch that has settings: Voice engine, Live card: Now playing, BYD GPS
-stability and BYD navigation voice volume.
+stability, BYD navigation voice volume and Display size.
 ### Navigation voice engine
 1. In Maps' **Settings → Morphe BYD Settings → Voice engine**: choose the engine (Maps restarts).
 ### Saved Home and Work
