@@ -132,9 +132,10 @@ Also patch the music app with Live card: Now playing support ([YouTube Music](#l
 [Spotify](#spotify)): without it Maps can't connect to it. With both installed, the card shows the one playing. The card (and its bar) only shows while a connected music app has a song playing or paused;
 with none, nothing is added to the map.
 
-| Backdrop | Cover |
-|---|---|
-| ![Live card: Now playing, Backdrop layout](.github/assets/now-playing-card-background.webp) | ![Live card: Now playing, Cover layout](.github/assets/now-playing-card-cover.webp) |
+| | Backdrop | Cover |
+|---|---|---|
+| **Lyrics off** | ![Live card: Now playing, Backdrop layout](.github/assets/now-playing-backdrop.webp) | ![Live card: Now playing, Cover layout](.github/assets/now-playing-cover.webp) |
+| **Lyrics on** | ![Live card: Now playing, Backdrop layout with lyrics](.github/assets/now-playing-backdrop-lyrics.webp) | ![Live card: Now playing, Cover layout with lyrics](.github/assets/now-playing-cover-lyrics.webp) |
 
 - It sits in the middle of the screen's height. **Tap** it to switch between large and small (once Small is on in
   Card size; Tap to change size turns tapping off).
