@@ -34,7 +34,7 @@ The versions the patches are made and tested with. Other versions may work, but 
 |---|---|---|---|
 | Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300002.E** (arm64-v8a, x86_64); 26.10 also works | 12L or newer; 10 and 11 with **Android 10 support** |
 | YouTube Music | `com.google.android.apps.youtube.music` | **9.35.54** (arm64-v8a) | 8.0 or newer |
-| Spotify | `com.spotify.music` | **9.2.8.2987** (phone version, not Spotify for cars) | 7.0 or newer |
+| Spotify | `com.spotify.music` | **9.2.8.2987** (phone version, not Spotify Automotive) | 7.0 or newer |
 | Files by Google | `com.google.android.apps.nbu.files` | **1.13298.1030499603.1** (arm64-v8a) | 8.0 or newer |
 
 ## NOTE
