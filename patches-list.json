@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.12",
+  "version": "1.16.13",
   "patches": [
     {
       "name": "Android 10 support",
@@ -34,7 +34,7 @@
     },
     {
       "name": "Assistant autoplay",
-      "description": "Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music screen). Also plays the top result for its (or, optionally, any app's) play-from-search requests instead of only showing the search results.",
+      "description": "Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music or Spotify screen). In YouTube Music it also plays the top result for its (or, optionally, any app's) play-from-search requests instead of only showing the search results.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -58,13 +58,33 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.2.8.2987",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
         }
       ],
       "options": [
         {
           "key": "everyRequest",
           "title": "Every request",
-          "description": "Play the top result for every \"play from search\" request, not only the BYD Destroyer Assistant's (which asks for it with its AUTOPLAY extra).",
+          "description": "YouTube Music: play the top result for every \"play from search\" request, not only the BYD Destroyer Assistant's (which asks for it with its AUTOPLAY extra).",
           "required": false,
           "type": "boolean (Kotlin reflection is not available)",
           "default": false,
