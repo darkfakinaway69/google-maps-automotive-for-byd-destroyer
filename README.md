@@ -126,19 +126,24 @@ Maps 26.11 is built for Android 12L and up and stops at once on older Android. W
 - Select **MicroG-RE support** too.
 ### Live card: Now playing
 A card on the map with the song YouTube Music or Spotify is playing: its picture, title and artist, a wavy seek bar,
-play/pause, previous and next, and the song's lyrics scrolling with it.
+play/pause, previous and next, like, shuffle and repeat, and the song's lyrics scrolling with it.
 
 Also patch the music app with Live card: Now playing support ([YouTube Music](#live-card-now-playing-support),
-[Spotify](#spotify)): without it Maps can't connect to it. With both installed, the card shows the one playing. The card (and its bar) only shows while a connected music app has a song playing or paused;
-with none, nothing is added to the map.
+[Spotify](#spotify)): without it Maps can't connect to it. Then turn its card on in Maps (**Settings → Morphe BYD
+Settings → Live cards → Cards shown**): the cards are off until you do, and Maps doesn't look for a music app whose
+card is off. With both on, the card shows the one playing. The card (and its bar) only shows while a connected music
+app has a song playing or paused; with none, nothing is added to the map.
 
-| | Backdrop | Cover |
+| Small | Large: Backdrop | Large: Cover |
 |---|---|---|
-| **Lyrics off** | ![Live card: Now playing, Backdrop layout](.github/assets/now-playing-backdrop.webp) | ![Live card: Now playing, Cover layout](.github/assets/now-playing-cover.webp) |
-| **Lyrics on** | ![Live card: Now playing, Backdrop layout with lyrics](.github/assets/now-playing-backdrop-lyrics.webp) | ![Live card: Now playing, Cover layout with lyrics](.github/assets/now-playing-cover-lyrics.webp) |
+| ![Live card: Now playing, small card](.github/assets/now-playing-small.webp) | ![Live card: Now playing, Backdrop layout with lyrics](.github/assets/now-playing-backdrop-lyrics.webp) | ![Live card: Now playing, Cover layout with lyrics](.github/assets/now-playing-cover-lyrics.webp) |
 
-- It sits in the middle of the screen's height. **Tap** it to switch between large and small (once Small is on in
-  Card size; Tap to change size turns tapping off).
+- **Tap** it to switch between large and small (Card size picks the sizes; Tap to change size turns tapping off).
+- The **small card** shows the title, artist and a small album picture on a frosted background of the picture's
+  colours, with play/pause, previous and next. **Drag** it up or down to put it at the top, middle or bottom of the
+  screen: it snaps to the nearest one and remembers it. The large card sits in the middle of the screen's height.
+- **Like**, **shuffle** and **repeat** (on the large card) work as in the app; when on, the thumb fills in and shuffle
+  and repeat get a dot under them.
 - The **layout button** (next to the lyrics button) switches the large card's layout: **Backdrop** (the album art
   fills the card) or **Cover** (a square album cover at the top, the lyrics under it and the title under them). Its
   icon shows the layout now. It only shows when the app has two or more layouts on (Settings → Layouts).
@@ -162,8 +167,8 @@ For every card:
 
 | Setting | Default | |
 |---|---|---|
-| Cards shown | YouTube Music, Spotify | Which apps' cards may appear. At least one stays on. |
-| Card size | Large | Which sizes a tap on the card switches between. With one, the card stays that size. |
+| Cards shown | None | Which apps' cards may appear. Maps only looks for, and connects to, the apps turned on here. |
+| Card size | Small and large | Which sizes a tap on the card switches between. With one, the card stays that size. |
 | Tap to change size | On | Off: a tap on the card never changes its size. |
 | Move the map aside | On | The map moves so the car stays in view beside the open card. Off: the card can cover the car. |
 
