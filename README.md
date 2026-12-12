@@ -26,9 +26,8 @@ How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
 ## NOTE
 Almost daily updates due to aggressive bug fixing and feature optimizations and additions
 1. Google Maps Automotive + Youtube Music: Live card: Now playing - ongoing updates, main cause of daily updates
-2. Files by Google: USB Drives - just recently started to work on Android 10 BYD Destroyer 05 Dilink 3.0
-3. Files by Google: Disable Safe Folder - still not working
-4. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
+2. Files by Google: Disable Safe Folder - still not working
+3. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
 
 ## FUTURE PLANS
 1. Spotify support for Assistant Autoplay (need to test with different spotify versions including the already patched versions and automotive version)
