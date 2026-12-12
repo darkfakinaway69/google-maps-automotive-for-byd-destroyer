@@ -105,7 +105,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private boolean coverLayout;
     /** 0 = album art behind the card, 1 = cover (springs between them). */
     private float layoutV;
-    private final Spring layoutSpring = new Spring(Spring.SPATIAL_DEFAULT, 0.002f, this::layoutFrame);
+    /** The layout change: Material 3 Expressive's default spatial spring, a little softer (it moves the whole card). */
+    private final Spring layoutSpring = new Spring(new float[]{0.85f, 300f}, 0.001f, this::layoutFrame);
     /** The large card's contents following a sideways swipe a little. */
     private final Spring swipeX = new Spring(Spring.SPATIAL_FAST, 0.5f, this::swipeFrame);
 
@@ -192,6 +193,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The contents coming in and the ones going out. */
     private View content, oldContent;
     private final Spring morphSpring = new Spring(Spring.SPATIAL_DEFAULT, 0.001f, this::morphFrame);
+    /**
+     * Material 3 Expressive's spatial spring with no bounce (damping 1), for moves that end against the screen's edge:
+     * the card closing into its bar.
+     */
+    private static final float[] DOCK_SPRING = {1f, 420f};
     /** Closed: the same circle as Maps' settings and speaker buttons (size, colour, shadow), read from Maps. */
     private int closedColor = 0xFF1F1F1F;
     private float closedElevation;
@@ -289,6 +295,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         bigLayout.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(PAD_DP);
         bigLayout.setPadding(pad, pad, pad, pad);
+        // The cover grows out of its place to fill the card when the layout changes: nothing inside may clip it (the
+        // card's own rounded outline does).
+        bigLayout.setClipChildren(false);
+        bigLayout.setClipToPadding(false);
         // At the card's bottom, as tall as the large card: while the card changes size it is cut off at the top,
         // not squeezed, and its controls stay where the small card's are.
         addView(bigLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
@@ -296,6 +306,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
         // The handle: everything above the progress line (drag to move, tap to make small).
         LinearLayout handle = new LinearLayout(context);
+        handle.setClipChildren(false);
         handle.setOrientation(LinearLayout.VERTICAL);
         bigLayout.addView(handle, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout top = new LinearLayout(context);
@@ -327,12 +338,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // The cover layout's square cover (rounded, Material 3's large shape), in the middle; the app's icon stays at the
         // top left, where the other layout has it.
         coverBox = new CoverBox(context);
+        coverBox.setClipChildren(false);
         coverSquare = new FrameLayout(context);
         coverSquare.setClipToOutline(true);
         coverSquare.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(COVER_CORNER_DP));
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), coverRadius < 0 ? dp(COVER_CORNER_DP)
+                        : coverRadius);
             }
         });
         coverSquare.setPivotX(0f);
@@ -390,7 +403,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (b - t != ob - ot) {
                 padLyrics();
-                if (litLine >= 0) lyricsScroll.post(() -> follow(false));
+                if (litLine >= 0) {
+                    keepLine();   // the line being sung stays at the top: no jump
+                    lyricsScroll.post(this::keepLine);
+                }
             }
         });
 
@@ -758,7 +774,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void layoutFrame(float v) {
         layoutV = v;
         float shown = clamp(v);
-        coverSquare.setAlpha(shown);
+        coverSquare.setAlpha(clamp(v / 0.3f));   // fades only once it covers the card: the picture behind takes over
         applyCoverTransform();
         if (!morphing) art.setAlpha(artShown());
         paintScrim();
@@ -1059,17 +1075,43 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
     }
 
-    /** The cover's scale and place: its grow-in (from its middle) and its move. */
+    /** The cover's corner radius in its own (unscaled) size, or -1 for its usual 16 dp. */
+    private float coverRadius = -1;
+
+    /**
+     * The cover's scale and place. Changing layout it is a container transform (Material 3 Expressive): at
+     * [layoutV] 1 the cover is in its place; toward 0 it grows, centred, until it covers the whole card the way the
+     * picture behind the card does (the same crop), its corners turning into the card's, so it becomes that picture.
+     * Its move when lyrics go on or off (the flip) is added on top.
+     */
     private void applyCoverTransform() {
-        float grow = 0.8f + 0.2f * layoutV;
-        float scale = grow * coverFlipScale;
-        float side = coverSquare.getWidth() * coverFlipScale;
+        int side = coverSquare.getWidth();
+        float v = layoutV;
+        float scale = coverFlipScale, tx = coverFlipX, ty = coverFlipY, radius = dp(COVER_CORNER_DP);
+        if (side > 0 && getWidth() > 0 && v < 0.999f) {
+            Rect place = new Rect(0, 0, side, side);
+            offsetDescendantRectToMyCoords(coverSquare, place);
+            float full = Math.max(getWidth(), getHeight()) / (float) side;   // covers the card
+            float fullLeft = (getWidth() - side * full) / 2f - place.left;
+            float fullTop = (getHeight() - side * full) / 2f - place.top;
+            float s = lerp(full, 1f, v);
+            scale *= s;
+            tx += lerp(fullLeft, 0f, v);
+            ty += lerp(fullTop, 0f, v);
+            radius = lerp(dp(CORNER_DP), dp(COVER_CORNER_DP) * s, clamp(v)) / s;   // the card's corners, as drawn
+        } else {
+            radius = dp(COVER_CORNER_DP);
+        }
         coverSquare.setPivotX(0f);
         coverSquare.setPivotY(0f);
         coverSquare.setScaleX(scale);
         coverSquare.setScaleY(scale);
-        coverSquare.setTranslationX(coverFlipX + side * (1f - grow) / 2f);
-        coverSquare.setTranslationY(coverFlipY + side * (1f - grow) / 2f);
+        coverSquare.setTranslationX(tx);
+        coverSquare.setTranslationY(ty);
+        if (Math.abs(radius - coverRadius) > 0.5f) {
+            coverRadius = radius;
+            coverSquare.invalidateOutline();
+        }
     }
 
     private void buildLyrics(String[] lines, long[] times, boolean synced) {
@@ -1112,8 +1154,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return coverLayout ? 2 : 3;
     }
 
+    /** The lyrics' text size: the same in both layouts, so switching never rewraps them. */
     private float lyricsSize() {
-        return coverLayout ? 18f : 20f;
+        return 20f;
     }
 
     /** The lyrics box's height: its lines at its text size. */
@@ -1173,6 +1216,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             main.removeCallbacks(backToLine);
         }
         lyricsScroll.post(() -> follow(true));
+    }
+
+    /** Scrolls the line being sung to the top at once, even while reading by hand was a moment ago. */
+    private void keepLine() {
+        if (litLine < 0 || litLine >= lyricsList.getChildCount() || lyricsScroll.getHeight() == 0) return;
+        int y = lyricsList.getChildAt(litLine).getTop();
+        if (lyricsScroll.getScrollY() != y) lyricsScroll.scrollTo(0, Math.max(0, y));
     }
 
     private void follow(boolean smooth) {
@@ -1326,7 +1376,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         morphSpring.snapTo(0f);
         morphing = true;
         applyBackground();
-        morphSpring.animateTo(1f);
+        // Closing slides the card into its bar at the screen's edge without overshooting (it would hit the edge and
+        // bounce back); opening and size changes keep the expressive bounce.
+        morphSpring.animateTo(1f, closed ? DOCK_SPRING : Spring.SPATIAL_DEFAULT);
         morphFrame(0f);
     }
 
@@ -1666,7 +1718,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                         && inside(lyricsScroll, e);
                 return false;
             case MotionEvent.ACTION_MOVE:
-                if (dragging || swiping) return true;
+                if (dragging || swiping || pullDone) return true;
                 float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
                 if (Math.hypot(dx, dy) <= slop || downOnSeek) return false;
                 if (!closed && !shownCompact && !morphing && Math.abs(dx) > Math.abs(dy) * 1.3f) {
@@ -1690,6 +1742,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 downOnSeek = downOnLyrics = false;
                 return true;
             case MotionEvent.ACTION_MOVE:
+                if (pullDone) return true;
                 if (swipeVelocity != null) swipeVelocity.addMovement(e);
                 if (swiping) {
                     swipeTo(e.getRawX() - downX);
@@ -1767,7 +1820,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         downX = e.getRawX();
         downY = e.getRawY();
         dragging = false;
+        pullDone = false;
     }
+
+    /** This touch already opened the card with a pull: the rest of it does nothing. */
+    private boolean pullDone;
 
     private android.view.VelocityTracker swipeVelocity;
 
@@ -1803,10 +1860,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         float[] b = bounds();
         if (b == null) return;
         if (closed) {
-            // The bar follows a pull toward the map (stretching a little past 56 dp); toward the edge it barely gives.
+            // A short pull toward the map opens the card at once (the bar only comes a little way with the finger);
+            // toward the edge it barely gives.
             float in = edgeRight ? b[0] - x : x - b[0];
-            float shown = in > 0 ? Math.min(in, dp(56)) + Math.max(0f, in - dp(56)) / 3f
-                    : Math.max(-dp(8), in / 4f);
+            if (in >= dp(PULL_OPEN_DP)) {
+                pullDone = true;
+                dragging = false;
+                lift.animateTo(0f);
+                setClosed(false);
+                return;
+            }
+            float shown = in > 0 ? in * 0.5f : Math.max(-dp(8), in / 4f);
             setTranslationX(b[0] + (edgeRight ? -shown : shown));
             setTranslationY(stretchY(y, b));
             return;
@@ -2284,7 +2348,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     // (part of the way) and closes to its bar there once pulled far enough or flung.
 
     /** How far to pull the closed bar out (toward the map), or the open card's bar in (toward the edge), in dp. */
-    private static final int PULL_OPEN_DP = 16, PULL_CLOSE_DP = 64;
+    private static final int PULL_OPEN_DP = 20, PULL_CLOSE_DP = 28;
     private float pullBase = Float.NaN;
     private final Spring barShown = new Spring(Spring.EFFECTS_DEFAULT, 0.002f, this::barAlpha);
 
@@ -2300,7 +2364,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             pullBase = getTranslationX();
             lift.animateTo(1f, Spring.SPATIAL_FAST);
         }
-        float move = dx > 0 ? dx * 0.6f : Math.max(-dp(12), dx / 4f);   // toward the edge it follows, back it resists
+        if (dx >= dp(PULL_CLOSE_DP)) {   // a short pull toward the edge closes the card at once
+            pullBase = Float.NaN;
+            lift.animateTo(0f);
+            setClosed(true);
+            return;
+        }
+        float move = dx > 0 ? dx * 0.5f : Math.max(-dp(12), dx / 4f);   // toward the edge it follows, back it resists
         setTranslationX(pullBase + (edgeRight ? move : -move));
     }
 

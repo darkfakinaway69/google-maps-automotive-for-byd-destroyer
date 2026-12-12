@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.16.3
+
+- **Live card: Now playing**: switching layouts, the cover grows into the picture behind the card (and back) instead of
+  just fading, its corners turning into the card's.
+- **Live card: Now playing**: lyrics no longer jump when switching layouts: same text size in both, the line being
+  sung stays at the top.
+- **Live card: Now playing**: a short pull on the bar opens or closes the card right away (20 dp to open, 28 dp to
+  close); the bar no longer has to be pulled far toward the middle.
+- **Live card: Now playing**: closing, the card slides smoothly into its bar at the screen's edge instead of
+  bouncing against it.
+
 ## 1.16.2
 
 - **Live card: Now playing**: the card and its closed bar are always in the middle of the screen's height (the "Start
