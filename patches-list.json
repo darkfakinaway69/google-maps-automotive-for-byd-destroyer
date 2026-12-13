@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.31",
+  "version": "1.16.32",
   "patches": [
     {
       "name": "Android 10 support",
@@ -198,7 +198,7 @@
         {
           "packageName": "com.google.android.apps.nbu.files",
           "name": "Files by Google",
-          "description": null,
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/",
           "apkFileType": "APK_REQUIRED",
           "appIconColor": "#1A73E8",
           "signatures": [
@@ -207,11 +207,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.13298.1030499603.1-release",
-              "versionCodes": null,
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
               "isExperimental": false,
-              "minSdk": 26,
-              "description": null
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/"
             }
           ]
         }
@@ -227,7 +229,7 @@
         {
           "packageName": "com.google.android.apps.nbu.files",
           "name": "Files by Google",
-          "description": null,
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/",
           "apkFileType": "APK_REQUIRED",
           "appIconColor": "#1A73E8",
           "signatures": [
@@ -236,11 +238,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.13298.1030499603.1-release",
-              "versionCodes": null,
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
               "isExperimental": false,
-              "minSdk": 26,
-              "description": null
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/"
             }
           ]
         }
@@ -392,7 +396,7 @@
         {
           "packageName": "com.google.android.apps.nbu.files",
           "name": "Files by Google",
-          "description": null,
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/",
           "apkFileType": "APK_REQUIRED",
           "appIconColor": "#1A73E8",
           "signatures": [
@@ -401,11 +405,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.13298.1030499603.1-release",
-              "versionCodes": null,
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
               "isExperimental": false,
-              "minSdk": 26,
-              "description": null
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/"
             }
           ]
         }
@@ -543,7 +549,7 @@
         {
           "packageName": "com.google.android.apps.nbu.files",
           "name": "Files by Google",
-          "description": null,
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/",
           "apkFileType": "APK_REQUIRED",
           "appIconColor": "#1A73E8",
           "signatures": [
@@ -552,11 +558,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.13298.1030499603.1-release",
-              "versionCodes": null,
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
               "isExperimental": false,
-              "minSdk": 26,
-              "description": null
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/"
             }
           ]
         },
@@ -676,7 +684,7 @@
         {
           "packageName": "com.google.android.apps.nbu.files",
           "name": "Files by Google",
-          "description": null,
+          "description": "Only Files by Google 1.13458.1032388827.0-release (arm64-v8a, Android 10+) is supported. Download it here: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/",
           "apkFileType": "APK_REQUIRED",
           "appIconColor": "#1A73E8",
           "signatures": [
@@ -685,11 +693,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.13298.1030499603.1-release",
-              "versionCodes": null,
+              "version": "1.13458.1032388827.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 2121403
+              },
               "isExperimental": false,
-              "minSdk": 26,
-              "description": null
+              "minSdk": 29,
+              "description": "The only supported version. Download: https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/"
             }
           ]
         }
