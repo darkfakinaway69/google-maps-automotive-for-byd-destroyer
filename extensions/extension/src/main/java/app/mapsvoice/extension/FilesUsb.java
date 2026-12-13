@@ -84,7 +84,7 @@ public final class FilesUsb {
     private static boolean devicesLogged;
 
     /**
-     * Injection point: the start of Files' "is a USB drive plugged in?" check (1.13298: qtz.aI(Context)), which gates
+     * Injection point: the start of Files' "is a USB drive plugged in?" check (1.13458: quz.az(Context)), which gates
      * the "USB storage" entry. Files looks in Android's USB device list for a mass storage device with a product
      * name; on head units the drive is often behind the car's own USB hub, or listed without a name, so Files hides a
      * drive it has already found. While a USB drive is mounted this returns its name (its label, such as the one

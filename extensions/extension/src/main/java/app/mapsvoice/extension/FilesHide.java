@@ -20,12 +20,35 @@ public final class FilesHide {
     private static final String FILES_PACKAGE = "com.google.android.apps.nbu.files";
 
     private static int[] hiddenIds;
+    /** Set while inflateMenu runs the inflater's own code, so the patched inflate doesn't come back here. */
+    private static final ThreadLocal<Boolean> inflating = new ThreadLocal<>();
 
     private FilesHide() {
     }
 
     public static MenuItem setVisible(MenuItem item, boolean visible) {
         return item.setVisible(visible && !isHidden(item));
+    }
+
+    /** Start of setVisible in Files' own menu item classes: the visibility to use. */
+    public static boolean visible(MenuItem item, boolean visible) {
+        return visible && !isHidden(item);
+    }
+
+    /**
+     * Start of inflate(int, Menu) in Files' own MenuInflater classes. True: done here (inflated, Safe folder entries
+     * hidden), the method returns. False: this is the inflater's own run, from here, and its code goes on.
+     */
+    public static boolean inflateMenu(MenuInflater inflater, int menuRes, Menu menu) {
+        if (inflating.get() != null) return false;
+        inflating.set(Boolean.TRUE);
+        try {
+            inflater.inflate(menuRes, menu);
+        } finally {
+            inflating.remove();
+        }
+        hideIn(menu);
+        return true;
     }
 
     public static void inflate(MenuInflater inflater, int menuRes, Menu menu) {

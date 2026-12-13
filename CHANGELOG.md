@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.16.32
+
+- **Files by Google: 1.13458.1032388827.0-release only** (arm64-v8a). The patches are checked against this release
+  and Morphe Manager offers no other; its APKMirror page is linked in the README and in Morphe Manager's description.
+- **USB drives**: installing APKs from the USB drive works, and so does anything else that needs a file's path (APK
+  icons, copying from the drive). On Android 10 files on the drive had no path, as Files only gave one to internal
+  storage and SD card files.
+- **Disable Safe folder**: the Safe folder menu entries also stay hidden in menus that Files builds with its own menu
+  classes (toolbars, popup menus, selection bars), not only those it inflates directly.
+- CI: the Android platform and build tools used for the Android 10 layer are pinned.
+
 ## 1.16.31
 
 - **Files by Google: Disable Safe folder**: the Safe folder card no longer comes back in Browse's Collections. Files

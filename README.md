@@ -36,12 +36,12 @@ The versions the patches are made and tested with. Other versions may work, but 
 | Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300002.E** (arm64-v8a, x86_64) | 12L or newer; 10 and 11 with **Android 10 support** |
 | YouTube Music | `com.google.android.apps.youtube.music` | **9.35.54** (arm64-v8a) | 8.0 or newer |
 | Spotify | `com.spotify.musia` | **9.1.82.2161** or **8.9.76.538**, as patched by [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) (its `.apkm`). Rename Spotify and Patch log: 9.1.82 only. | 8.0 or newer (9.1.82), 5.0 or newer (8.9.76) |
-| Files by Google | `com.google.android.apps.nbu.files` | **1.13298.1030499603.1-release** (arm64-v8a) | 8.0 or newer |
+| Files by Google | `com.google.android.apps.nbu.files` | **1.13458.1032388827.0-release** (arm64-v8a) only: [download from APKMirror](https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/). Other versions are not supported. | 10 or newer |
 
 ## NOTE
 Almost daily updates due to aggressive bug fixing and feature optimizations and additions
 1. Google Maps Automotive + Youtube Music: Live card: Now playing - ongoing updates, main cause of daily updates
-2. Files by Google: Disable Safe Folder - fixed in 1.16.31 (the card came back when Files reloaded the list), needs testing
+2. Files by Google: now **1.13458.1032388827.0-release only**. Disable Safe Folder: card fixed in 1.16.31, menus in 1.16.32; USB drives: installing and copying from the drive fixed in 1.16.32. Needs testing
 3. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
 
 ## FUTURE PLANS
@@ -191,6 +191,9 @@ Then a page per app (**YouTube Music**, **Spotify**):
 | Music apps | empty | Empty: YouTube Music and Spotify. Otherwise the apps' **package names** (not their names), separated by commas, for example `com.google.android.apps.youtube.music, com.spotify.musia`. With more than one, the card shows the app that is playing. |
 
 ## Files by Google
+
+Use **Files by Google 1.13458.1032388827.0-release** (arm64-v8a): [download it from APKMirror](https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/). It's the only
+version the patches support; Morphe Manager offers no other.
 
 Install **MicroG-RE** ([MorpheApp/MicroG-RE](https://github.com/MorpheApp/MicroG-RE)) first, then patch Files by Google
 with both patches. **Disable Recents** and **Disable Safe folder** are optional: select them if you want them.

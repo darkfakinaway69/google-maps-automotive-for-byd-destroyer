@@ -1,6 +1,7 @@
 package app.mapsvoice.patches.files
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -15,6 +16,7 @@ import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
@@ -25,11 +27,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-// Two patches that take features off Files by Google's screens (1.13298 names in brackets).
+// Two patches that take features off Files by Google's screens (1.13458 names in brackets).
 
 private const val FILES_HIDE = "Lapp/mapsvoice/extension/FilesHide;"
 
-/** Browse's screen (ijc.M): adds its parts as fragments by tag, Recents ("QUICK_ACCESS_FRAGMENT") among them. */
+/** Browse's screen (ikl.M): adds its parts as fragments by tag, Recents ("QUICK_ACCESS_FRAGMENT") among them. */
 internal object BrowseScreenFingerprint : Fingerprint(
     filters = listOf(
         string("QUICK_ACCESS_FRAGMENT"),
@@ -37,7 +39,7 @@ internal object BrowseScreenFingerprint : Fingerprint(
     ),
 )
 
-/** Settings' Browse section (lkp.a): the "Safe folder" row is added there. */
+/** Settings' Browse section (llt.a): the "Safe folder" row is added there. */
 internal object BrowseSettingsFingerprint : Fingerprint(
     returnType = "V",
     filters = listOf(
@@ -96,6 +98,7 @@ val filesDisableSafeFolderPatch = patch(
         removeCollectionsCard()
         removeSettingsRow()
         hideMenuEntries()
+        hideInMenuClasses()
     }
 }
 
@@ -109,11 +112,11 @@ private fun mutableMethod(classType: String, method: Method) = mutableClassDefBy
 }
 
 /**
- * Browse's Collections list (Favorites, then Safe folder) is built in two places: when the screen opens (ikq.M) and
- * again each time Files has loaded which collections are shown (kcx.b, where its own "Show/Hide Safe folder" applies).
+ * Browse's Collections list (Favorites, then Safe folder) is built in two places: when the screen opens (ilz.M) and
+ * again each time Files has loaded which collections are shown (kec.b, where its own "Show/Hide Safe folder" applies).
  * Both add the card the same way: `list.add(collections.safeFolderCard())`. The screen's builder is found by the
  * "Show/Hide Safe folder" menu entry (the only place its id appears); the call just before its add is the card's
- * getter (ikv.c). Every add of that getter's card, anywhere in Files, is removed, so the card stays hidden after
+ * getter (ime.c). Every add of that getter's card, anywhere in Files, is removed, so the card stays hidden after
  * Files reloads the list too. The menu code still finds its entry.
  */
 private fun removeCollectionsCard() {
@@ -178,7 +181,7 @@ private fun Method.key() = "->$name(${parameterTypes.joinToString("")})$returnTy
 private fun MethodReference.signature() =
     "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
-/** Settings (lkp.a): after the row's key "SAFE_FOLDER_PREF_KEY", the first addPreference(row) is removed. */
+/** Settings (llt.a): after the row's key "SAFE_FOLDER_PREF_KEY", the first addPreference(row) is removed. */
 private fun removeSettingsRow() {
     val method = BrowseSettingsFingerprint.method
     val code = method.instructions.toList()
@@ -193,6 +196,60 @@ private fun removeSettingsRow() {
             call.parameterTypes.map(CharSequence::toString) == listOf("Landroidx/preference/Preference;")
     } ?: throw PatchException("Disable Safe folder: Safe folder row not added in $method")
     method.removeInstruction(addAt)
+}
+
+/**
+ * The redirects above only catch calls that name the framework's MenuInflater, PopupMenu or MenuItem. Files' own
+ * menu classes (AndroidX's, compiled into the app: 1.13458 gl, gp, hd, hi) are reached by other calls too (toolbars,
+ * AndroidX popup menus, action modes, items that wrap the framework's). So these classes check themselves:
+ * - every MenuInflater subclass's inflate(int, Menu) goes through FilesHide.inflateMenu, which inflates once and hides
+ *   the Safe folder entries in the result;
+ * - every MenuItem's setVisible(boolean) first asks FilesHide.visible, so those entries can't be shown again.
+ */
+private fun hideInMenuClasses() {
+    var inflaters = 0
+    var items = 0
+    val targets = mutableListOf<Pair<String, Method>>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("Lapp/mapsvoice/") || classDef.type.startsWith("Lapp/morphe/")) return@classDefForEach
+        classDef.methods.forEach { method ->
+            if (method.implementation == null) return@forEach
+            val params = method.parameterTypes.map(CharSequence::toString)
+            val inflate = classDef.superclass == "Landroid/view/MenuInflater;" && method.name == "inflate" &&
+                method.returnType == "V" && params == listOf("I", "Landroid/view/Menu;")
+            val setVisible = method.name == "setVisible" && method.returnType == "Landroid/view/MenuItem;" &&
+                params == listOf("Z") && !AccessFlags.STATIC.isSet(method.accessFlags)
+            if (inflate || setVisible) targets += classDef.type to method
+        }
+    }
+    for ((type, found) in targets) {
+        val method = mutableMethod(type, found)
+        if (found.name == "inflate") {
+            // p0 this, p1 menu resource, p2 menu: v0 is a free local at the start.
+            if (method.implementation!!.registerCount < 4) throw PatchException("Disable Safe folder: no free register in $method")
+            method.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { p0, p1, p2 }, $FILES_HIDE->inflateMenu(Landroid/view/MenuInflater;ILandroid/view/Menu;)Z
+                    move-result v0
+                    if-eqz v0, :inflate
+                    return-void
+                """,
+                ExternalLabel("inflate", method.getInstruction(0)),
+            )
+            inflaters++
+        } else {
+            method.addInstructions(
+                0,
+                """
+                    invoke-static { p0, p1 }, $FILES_HIDE->visible(Landroid/view/MenuItem;Z)Z
+                    move-result p1
+                """,
+            )
+            items++
+        }
+    }
+    if (inflaters == 0 && items == 0) throw PatchException("Disable Safe folder: no menu classes found")
 }
 
 private class Redirect(val owner: String, val name: String, val parameters: String, val returnType: String) {

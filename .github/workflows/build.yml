@@ -35,21 +35,19 @@ jobs:
           packages: "platform-tools"
 
       - name: Build mapscompat (Android 10 support)
-        # Gradle can't build it (android.* class names), so it is built here from prebuilt/mapscompat/src with the
-        # newest Android platform and build tools, and replaces the committed mapscompat.mpe.
+        # Gradle can't build it (android.* class names), so it is built here from prebuilt/mapscompat/src and
+        # replaces the committed mapscompat.mpe. Pinned platform and build tools, so a new Android release can't change
+        # or break it unnoticed; raise these on purpose (the build fails loudly if one can't be installed).
+        env:
+          MAPSCOMPAT_PLATFORM: "platforms;android-37.2"
+          MAPSCOMPAT_BUILD_TOOLS: "build-tools;37.0.0"
         run: |
-          list=$(sdkmanager --list 2>/dev/null | awk '{print $1}' | sort -uV)
-          # Newest first; some listed versions can't be installed (previews), so the first that installs is used.
-          for platform in $(echo "$list" | grep -E '^platforms;android-[0-9]+(\.[0-9]+)?$' | sort -rV); do
-            if yes 2>/dev/null | sdkmanager "$platform" > /dev/null 2>&1 && test -f "$ANDROID_SDK_ROOT/platforms/${platform#platforms;}/android.jar" > /dev/null 2>&1; then
-              echo "Using $platform"; break
-            fi
-          done
-          for tools in $(echo "$list" | grep -E '^build-tools;[0-9]+\.[0-9]+\.[0-9]+$' | sort -rV); do
-            if yes 2>/dev/null | sdkmanager "$tools" > /dev/null 2>&1 && test -f "$ANDROID_SDK_ROOT/build-tools/${tools#build-tools;}/d8" > /dev/null 2>&1; then
-              echo "Using $tools"; break
-            fi
-          done
+          yes | sdkmanager "$MAPSCOMPAT_PLATFORM" "$MAPSCOMPAT_BUILD_TOOLS" > /dev/null
+          platform_dir="$ANDROID_SDK_ROOT/platforms/${MAPSCOMPAT_PLATFORM#platforms;}"
+          tools_dir="$ANDROID_SDK_ROOT/build-tools/${MAPSCOMPAT_BUILD_TOOLS#build-tools;}"
+          test -f "$platform_dir/android.jar" || { echo "missing $platform_dir"; exit 1; }
+          test -f "$tools_dir/d8" || { echo "missing $tools_dir"; exit 1; }
+          export ANDROID_JAR="$platform_dir/android.jar" D8="$tools_dir/d8"
           sh prebuilt/mapscompat/build.sh
 
       - name: Build

@@ -5,6 +5,7 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.replaceStrings
 import app.morphe.patcher.patch.resourceXml
@@ -34,16 +35,31 @@ private const val MICROG_PREFIX = "app.revanced"
 
 private val gmsLogger = Logger.getLogger("app.mapsvoice.patches.files.FilesGmsCoreSupportPatch")
 
+/** The one Files by Google release the patches are made for: APKMirror's page for it. */
+internal const val FILES_VERSION = "1.13458.1032388827.0-release"
+internal const val FILES_DOWNLOAD =
+    "https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/" +
+        "files-by-google-1-13458-1032388827-0-release-android-apk-download/"
+
 internal val COMPATIBILITY_FILES = Compatibility(
     name = "Files by Google",
     packageName = FILES_PACKAGE,
+    description = "Only Files by Google $FILES_VERSION (arm64-v8a, Android 10+) is supported. Download it here: " +
+        FILES_DOWNLOAD,
     apkFileType = ApkFileType.APK_REQUIRED,
     appIconColor = 0x1A73E8,
     signatures = setOf(
         "207af9a133a630c4246a06c79c09946a70840f4702ee5baa53f3791b537b0f14",
     ),
-    // The version the patches are made and tested with: Morphe Manager shows it as the stable one.
-    targets = listOf(AppTarget(version = "1.13298.1030499603.1-release", minSdk = 26)),
+    // Locked to this one release (version and build, arm64-v8a): the patches are checked against it only.
+    targets = listOf(
+        AppTarget(
+            version = FILES_VERSION,
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2121403),
+            minSdk = 29,
+            description = "The only supported version. Download: $FILES_DOWNLOAD",
+        ),
+    ),
 )
 
 /** GoogleApiAvailability's "is Play services available" check: (Context, int) -> status code. */

@@ -32,12 +32,12 @@ import java.util.logging.Logger
 // the lookup behind an "Android 12 or newer?" check. Worse, the SD card entry leaves out every drive that the same
 // lookup calls USB, so a USB drive shows up nowhere.
 //
-// This patch removes that check (1.13298: qdt.a(), `qfj.c(31)` right before `qdx.a()`), so the drive appears under
+// This patch removes that check (1.13458: `qgm.c(31)` right before `qfa.a()`), so the drive appears under
 // "USB storage" as on newer Android. Files asks for access to the drive the way it does for SD cards on Android 10
 // (the system's folder-access screen).
 //
 // The places that then treat a file or link as being on the USB drive have the same "Android 12 or newer?" check
-// (1.13298: qtz.bh, qdi.a, qdq.b, qds.b). They are plain checks with no Android 12 feature behind them, so they are
+// (1.13458: in quz, qet.b and others). They are plain checks with no Android 12 feature behind them, so they are
 // removed too: every method that names the USB storage type (the enum constant "USB") or reads the USB drive's root.
 // Left as they are: the lookup itself (its Android 12 branch uses an Android 11 call) and the access request (it has
 // its own way for older Android).
@@ -72,7 +72,7 @@ private const val USB_VOLUME = "Lapp/mapsvoice/extension/FilesUsb;->usbVolume()[
 private const val FINGERPRINT = "Landroid/os/Build;->FINGERPRINT:Ljava/lang/String;"
 
 /**
- * Files' lookup (1.13298: qdx.a()) walks its own volume list (StorageManager.getVolumes(), hidden) and takes the one
+ * Files' lookup (1.13458: qfa.a()) walks its own volume list (StorageManager.getVolumes(), hidden) and takes the one
  * whose disk says isUsb. Some head units mount a USB stick without that flag, and on some the hidden calls fail; then
  * the loop ends (or its catch falls through) at the robolectric `Build.FINGERPRINT` check, which returns nothing on a
  * real device. There, FilesUsb.usbVolume() looks at the system's mounts instead (a public volume on a SCSI disk, as
@@ -156,7 +156,7 @@ private const val CONTEXT_TYPE = "Landroid/content/Context;"
 private const val USB_DRIVE_NAME = "Lapp/mapsvoice/extension/FilesUsb;->usbDriveName($CONTEXT_TYPE)$STRING_TYPE"
 
 /**
- * Files shows its "USB storage" entry only when its own check (1.13298: qtz.aI(Context) -> Optional<String>) finds a
+ * Files shows its "USB storage" entry only when its own check (1.13458: quz.az(Context) -> Optional<String>) finds a
  * mass storage device with a product name in Android's USB device list (UsbManager.getDeviceList()). On head units
  * the drive is often behind the car's USB hub or listed without a name, so the entry stays hidden although the drive
  * is mounted and Files' lookup found it. The check first asks FilesUsb.usbDriveName(): while a USB drive is mounted it
@@ -300,6 +300,7 @@ val filesUsbDrivesPatch = patch(
             }
         }
         val usb = usbType ?: throw PatchException("USB drives: Files' USB storage type not found")
+        val usbTypeConstants = usbTypes.toList()
         val root = usbRoot ?: throw PatchException("USB drives: Files' USB drive root not found")
         usbLogger.info("USB drives: USB type $usb, USB root $root")
 
@@ -335,5 +336,89 @@ val filesUsbDrivesPatch = patch(
             }
         }
         if (more == 0) throw PatchException("USB drives: no Android 12 check where Files handles USB drives")
+
+        giveUsbDocumentsARoot(usbTypeConstants, root)
     }
+}
+
+/** Files' document lookup for a link (1.13458: qet.b(Uri), 1.13298: qdq.b(Uri)). */
+internal object DocumentForUriFingerprint : Fingerprint(
+    parameters = listOf("Landroid/net/Uri;"),
+    filters = listOf(
+        string("Non-absolute path in file system uri: %s"),
+    ),
+)
+
+/**
+ * On Android 10 Files opens the USB drive through the system's folder access (content:// links). Its document lookup
+ * gives such a document the root folder of its storage, so that the document also has a real path (root + the part of
+ * the link after "2C93-D70E:"), but only for internal storage and the SD card:
+ *
+ *     type = storageType(uri)
+ *     if (type == INTERNAL) root = roots.internal.file
+ *     else if (type == SD_CARD) root = roots.sdCard.root()
+ *     // USB: root stays null, so the file has no path
+ *
+ * Without a path Files hands the installer a blank file name ("Invalid name:") and reads APK icons from "/". Right
+ * after that `if`, a USB document gets the USB drive's root folder (the same field Files reads for file:// links),
+ * as SD card documents get theirs. Reading, opening and installing then go by path (Files has legacy storage access
+ * on Android 10); writing still goes through the folder access, as for SD cards.
+ */
+private fun giveUsbDocumentsARoot(usbTypes: List<FieldReference>, usbRoot: FieldReference) {
+    val method = DocumentForUriFingerprint.method
+    val code = method.instructions.toList()
+    val fail = { what: String -> PatchException("USB drives: $what in $method") }
+
+    // The SD card branch, the last one before the document is made: if-ne vType, vSd / iget-object vX, vHolder,
+    // roots.sdCard / invoke-interface { vX }, root()File / move-result-object vRoot.
+    val documentAt = code.indexOfFirst {
+        it.getReference<MethodReference>()?.let { call ->
+            call.definingClass == "Landroid/provider/DocumentsContract;" && call.name == "isDocumentUri"
+        } == true
+    }
+    if (documentAt < 0) throw fail("no document check")
+    val rootCall = (documentAt - 1 downTo 3).firstOrNull { i ->
+        code[i].opcode == Opcode.INVOKE_INTERFACE &&
+            code[i].getReference<MethodReference>()?.let { it.returnType == "Ljava/io/File;" && it.parameterTypes.isEmpty() } == true &&
+            code[i + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+    } ?: throw fail("no SD card root")
+    val rootRegister = (code[rootCall + 1] as OneRegisterInstruction).registerA
+    val holderGet = code[rootCall - 1]
+    if (holderGet.opcode != Opcode.IGET_OBJECT) throw fail("no storage roots before the SD card root")
+    val holderRegister = (holderGet as TwoRegisterInstruction).registerB
+    val typeCheck = code[rootCall - 2]
+    if (typeCheck.opcode != Opcode.IF_NE) throw fail("no SD card check")
+    val typeRegister = (typeCheck as TwoRegisterInstruction).registerA
+    val sdLoad = code[rootCall - 3]
+    val storageType = sdLoad.getReference<FieldReference>()?.definingClass
+    if (sdLoad.opcode != Opcode.SGET_OBJECT || storageType == null) throw fail("no SD card type")
+    val usb = usbTypes.firstOrNull { it.definingClass == storageType } ?: throw fail("no USB constant in $storageType")
+    if (usbRoot.definingClass != (holderGet.getReference<FieldReference>()?.definingClass)) {
+        throw fail("the USB root (${usbRoot}) is not one of these storage roots")
+    }
+    // The root's folder: the File field Files reads from the USB root for file:// links.
+    val rootFile = code.indices.firstNotNullOfOrNull { i ->
+        if (code[i].opcode != Opcode.IGET_OBJECT || code[i].getReference<FieldReference>() != usbRoot) return@firstNotNullOfOrNull null
+        code.getOrNull(i + 1)?.takeIf { it.opcode == Opcode.IGET_OBJECT }
+            ?.getReference<FieldReference>()?.takeIf { it.type == "Ljava/io/File;" }
+    } ?: throw fail("no folder of the USB root")
+    if (listOf(rootRegister, holderRegister, typeRegister).any { it > 15 }) throw fail("unexpected registers")
+
+    val at = rootCall + 2
+    method.addInstructionsAtControlFlowLabel(
+        at,
+        """
+            if-nez v$rootRegister, :usb_root_done
+            sget-object v$rootRegister, $usb
+            if-ne v$typeRegister, v$rootRegister, :usb_root_none
+            iget-object v$rootRegister, v$holderRegister, $usbRoot
+            if-eqz v$rootRegister, :usb_root_done
+            iget-object v$rootRegister, v$rootRegister, $rootFile
+            goto :usb_root_done
+            :usb_root_none
+            const/4 v$rootRegister, 0x0
+        """,
+        ExternalLabel("usb_root_done", method.getInstruction(at)),
+    )
+    usbLogger.info("USB drives: USB documents get the USB drive's root in $method ($usb, $usbRoot, $rootFile)")
 }
