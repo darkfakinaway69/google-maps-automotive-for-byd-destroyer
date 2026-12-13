@@ -54,10 +54,9 @@ How each patch works, its settings and its limits: [docs/DETAILS.md](docs/DETAIL
 
 Other versions may work; use these if something doesn't.
 
-## Patch log
+## Note
 
-Only when the developer asks for a log: open the **Maps log** icon, turn on **Recording**, reopen Maps and do what goes
-wrong, then open the icon again to **Save** or **Share** the log. Turn it off when done.
+1. Spotify patch is untested. I am having issues with Spotify in my head unit.
 
 ## Related
 
