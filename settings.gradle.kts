@@ -1,4 +1,4 @@
-rootProject.name = "byd-destroyer-google-maps-music-morphe"
+rootProject.name = "google-maps-automotive-for-byd-destroyer"
 
 pluginManagement {
     repositories {

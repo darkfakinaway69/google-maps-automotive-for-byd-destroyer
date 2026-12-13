@@ -1,4 +1,4 @@
-# BYD Destroyer Google Maps & Music Morphe patches
+# Google Maps Automotive for BYD Destroyer
 
 [Morphe](https://morphe.software) patches for apps on **BYD head units** (DiLink), made for cars without Google
 services.
@@ -23,7 +23,7 @@ services.
 
 How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
 
-Files by Google patches are in their own source: [byd-destroyer-files-google-morphe](https://github.com/darkfakinaway69/byd-destroyer-files-google-morphe).
+Files by Google patches are in their own source: [files-by-google-for-byd-destroyer](https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer).
 
 ## App versions
 
@@ -38,14 +38,14 @@ The versions the patches are made and tested with. Other versions may work, but 
 ## NOTE
 Almost daily updates due to aggressive bug fixing and feature optimizations and additions
 1. Google Maps Automotive + Youtube Music: Live card: Now playing - ongoing updates, main cause of daily updates
-2. Files by Google: moved to [byd-destroyer-files-google-morphe](https://github.com/darkfakinaway69/byd-destroyer-files-google-morphe)
+2. Files by Google: moved to [files-by-google-for-byd-destroyer](https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer)
 3. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
 
 ## FUTURE PLANS
 1. Spotify(original & patched(byd multi patcher) support for Assistant Autoplay (need to test with different spotify versions including the already patched versions and automotive version)
 
 ## INSTALLATION
-1. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/byd-destroyer-google-maps-music-morphe`
+1. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer`
 2. Add any other source an app's section asks for, and patch the app in **expert mode** (Morphe Manager warns that
    the patches come from several sources: continue).
 
@@ -190,7 +190,7 @@ Then a page per app (**YouTube Music**, **Spotify**):
 ## Files by Google
 
 The Files by Google patches (MicroG-RE support, USB drives, Disable Recents, Disable Safe folder) moved to their own
-source: **[byd-destroyer-files-google-morphe](https://github.com/darkfakinaway69/byd-destroyer-files-google-morphe)**. Add
+source: **[files-by-google-for-byd-destroyer](https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer)**. Add
 it in Morphe Manager to patch Files by Google.
 
 ## YouTube Music
