@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.35
+
+- **Files by Google**: its patches (MicroG-RE support, USB drives, Disable Recents, Disable Safe folder, and Patch log
+  for Files) moved to their own source,
+  [byd-files-google-morphe-patches](https://github.com/darkfakinaway69/byd-files-google-morphe-patches), unchanged.
+  Add it in Morphe Manager to patch Files by Google; this source no longer has them.
+
 ## 1.16.34
 
 - **USB drives**: Files by Google no longer fails to open. 1.16.32's USB drive path fix put code where three paths

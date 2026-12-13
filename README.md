@@ -16,16 +16,14 @@ services.
 | Google Maps Automotive | [Android 10 support](#android-10-support) | Runs Maps 26.11 on Android 10 and 11 head units (such as DiLink 3). |
 | YouTube Music | [Live card: Now playing support](#live-card-now-playing-support) | Needed for **Live card: Now playing**: lets Maps connect to YouTube Music. |
 | Spotify | [Live card: Now playing support](#spotify) | Needed for **Live card: Now playing** with Spotify: lets Maps connect to Spotify. BYD Multi Patcher's Spotify 9.1.82 and 8.9.76. |
-| Files by Google | [MicroG-RE support](#files-by-google) | Runs without Google Play services, using MicroG-RE. |
-| Files by Google | [USB Drives](#files-by-google) | Shows USB drives on Android 10 and 11 (BYD head units). |
-| Files by Google | [Disable Recents](#files-by-google) | Removes the Recents row from the Browse screen. Off unless you select it. |
-| Files by Google | [Disable Safe folder](#files-by-google) | Removes Safe folder from Browse, Settings and the file menus. Off unless you select it. |
 | YouTube Music | [Assistant Autoplay](#assistant-autoplay) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Youtube Music in the background, like native Google Assistant. |
 | Spotify | [Rename Spotify](#rename-spotify) | Renames Spotify to `app.morphe.spotify.music` (as Morphe renames YouTube Music), so it installs next to the original Spotify. On by default. Spotify 9.1.82 only. **NEEDS TESTING.** |
 | Spotify | [Assistant Autoplay](#assistant-autoplay-1) | Lets the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant) play songs in Spotify in the background, like native Google Assistant. **NEEDS TESTING** |
-| Google Maps Automotive, Files by Google, Spotify | [Patch log](#patch-log) | **For the developer only, don't select it.** Spotify: 9.1.82 only. |
+| Google Maps Automotive, Spotify | [Patch log](#patch-log) | **For the developer only, don't select it.** Spotify: 9.1.82 only. |
 
 How each patch works and its limits: [docs/DETAILS.md](docs/DETAILS.md).
+
+Files by Google patches are in their own source: [byd-files-google-morphe-patches](https://github.com/darkfakinaway69/byd-files-google-morphe-patches).
 
 ## App versions
 
@@ -36,12 +34,11 @@ The versions the patches are made and tested with. Other versions may work, but 
 | Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300002.E** (arm64-v8a, x86_64) | 12L or newer; 10 and 11 with **Android 10 support** |
 | YouTube Music | `com.google.android.apps.youtube.music` | **9.35.54** (arm64-v8a) | 8.0 or newer |
 | Spotify | `com.spotify.musia` | **9.1.82.2161** or **8.9.76.538**, as patched by [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) (its `.apkm`). Rename Spotify and Patch log: 9.1.82 only. | 8.0 or newer (9.1.82), 5.0 or newer (8.9.76) |
-| Files by Google | `com.google.android.apps.nbu.files` | **1.13458.1032388827.0-release** (arm64-v8a) only: [download from APKMirror](https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/). Other versions are not supported. | 10 or newer |
 
 ## NOTE
 Almost daily updates due to aggressive bug fixing and feature optimizations and additions
 1. Google Maps Automotive + Youtube Music: Live card: Now playing - ongoing updates, main cause of daily updates
-2. Files by Google: now **1.13458.1032388827.0-release only**. Disable Safe Folder: card fixed in 1.16.31, menus in 1.16.32; USB drives: installing and copying from the drive fixed in 1.16.32. Needs testing
+2. Files by Google: moved to [byd-files-google-morphe-patches](https://github.com/darkfakinaway69/byd-files-google-morphe-patches)
 3. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
 
 ## FUTURE PLANS
@@ -192,20 +189,9 @@ Then a page per app (**YouTube Music**, **Spotify**):
 
 ## Files by Google
 
-Use **Files by Google 1.13458.1032388827.0-release** (arm64-v8a): [download it from APKMirror](https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-android-apk-download/). It's the only
-version the patches support; Morphe Manager offers no other.
-
-Install **MicroG-RE** ([MorpheApp/MicroG-RE](https://github.com/MorpheApp/MicroG-RE)) first, then patch Files by Google
-with both patches. **Disable Recents** and **Disable Safe folder** are optional: select them if you want them.
-
-- **MicroG-RE support**: runs without Google Play services. The patched app replaces the original (uninstall the
-  original first if Android refuses).
-- **USB drives**: the drive appears under **USB storage**; Files asks once for access to it. To eject, use the car's
-  settings or just unplug it.
-- **Disable Recents**: the Browse screen no longer shows the Recents row of recently added and opened files.
-- **Disable Safe folder**: no Safe folder card in Browse's Collections, no Safe folder row in Settings, and no "Move
-  to Safe folder", "Move out of Safe folder" or "Show/Hide Safe folder" in the menus. Files already in Safe folder
-  stay there: move them out before patching if you want them.
+The Files by Google patches (MicroG-RE support, USB drives, Disable Recents, Disable Safe folder) moved to their own
+source: **[byd-files-google-morphe-patches](https://github.com/darkfakinaway69/byd-files-google-morphe-patches)**. Add
+it in Morphe Manager to patch Files by Google.
 
 ## YouTube Music
 
@@ -281,7 +267,7 @@ Patcher renamed it in its manifest only, and Morphe can't rebuild an app like th
 > **For the developer only. Don't select it** unless the developer asks you for a log. It is temporary and will be
 > removed later.
 
-It adds a **Maps log**, **Files log** or **Spotify log** icon (Maps, Files by Google and Spotify 9.1.82 only). Open it, tap **Recording**, reopen the app and do what
+It adds a **Maps log** or **Spotify log** icon (Maps and Spotify 9.1.82 only; Files by Google's is in its own source). Open it, tap **Recording**, reopen the app and do what
 goes wrong, then open the icon again to **View**, **Save** or **Share** the log. Turn it off when done.
 
 ## License

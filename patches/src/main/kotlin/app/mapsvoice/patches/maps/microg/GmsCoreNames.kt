@@ -1,4 +1,4 @@
-package app.mapsvoice.patches.files
+package app.mapsvoice.patches.maps.microg
 
 // Names of Google Play services that an app uses: permissions, intent actions and content authorities. MicroG-RE
 // answers to the same names with "app.revanced" in place of "com.google". The list is the one Morphe's own
