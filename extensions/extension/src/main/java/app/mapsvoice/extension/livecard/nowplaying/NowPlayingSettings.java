@@ -230,7 +230,7 @@ public final class NowPlayingSettings {
         static String of(String pkg) {
             if (pkg == null) return null;
             if (pkg.contains("youtube.music")) return YOUTUBE_MUSIC;
-            if (pkg.startsWith("com.spotify.") || pkg.endsWith(".spotify.music")) return SPOTIFY;
+            if (pkg.startsWith("com.spotify.")) return SPOTIFY;
             return null;
         }
 

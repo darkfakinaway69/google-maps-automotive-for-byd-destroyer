@@ -43,9 +43,9 @@ final class Player {
     private static final String STOCK_YOUTUBE_MUSIC = "com.google.android.apps.youtube.music";
     private static final String STOCK_SPOTIFY = "com.spotify.music";
 
-    /** Spotify, the original (com.spotify.*) or renamed by "Rename Spotify" (app.morphe.spotify.music). */
+    /** Spotify (com.spotify.*: the original or BYD Multi Patcher's com.spotify.musia). */
     private static boolean isSpotify(String pkg) {
-        return pkg.startsWith("com.spotify.") || pkg.endsWith(".spotify.music");
+        return pkg.startsWith("com.spotify.");
     }
     /** Wait before connecting again after a refusal or a lost player. */
     private static final long RETRY_MS = 15_000;
