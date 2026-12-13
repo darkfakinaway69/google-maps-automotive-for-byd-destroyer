@@ -109,9 +109,12 @@ private fun mutableMethod(classType: String, method: Method) = mutableClassDefBy
 }
 
 /**
- * Browse's Collections (ikq.M) builds its list: Favorites, then Safe folder. For Safe folder it adds the card
- * (`list.add(safeFolderCard())`) and then maps the card to its "Show/Hide Safe folder" menu entry (that id is the
- * only place it appears). Only the add is removed, so the menu code still finds its entry.
+ * Browse's Collections list (Favorites, then Safe folder) is built in two places: when the screen opens (ikq.M) and
+ * again each time Files has loaded which collections are shown (kcx.b, where its own "Show/Hide Safe folder" applies).
+ * Both add the card the same way: `list.add(collections.safeFolderCard())`. The screen's builder is found by the
+ * "Show/Hide Safe folder" menu entry (the only place its id appears); the call just before its add is the card's
+ * getter (ikv.c). Every add of that getter's card, anywhere in Files, is removed, so the card stays hidden after
+ * Files reloads the list too. The menu code still finds its entry.
  */
 private fun removeCollectionsCard() {
     val menuEntry = resourceId(ResourceType.ID, "show_hide_safe_folder_option").toInt()
@@ -122,16 +125,58 @@ private fun removeCollectionsCard() {
     }
     val (type, collections) = found.singleOrNull()
         ?: throw PatchException("Disable Safe folder: expected one Collections list, found ${found.size}")
-    val method = mutableMethod(type, collections)
-    val code = method.instructions.toList()
+    val code = collections.implementation!!.instructions.toList()
     val entryAt = code.indexOfFirst { (it as? NarrowLiteralInstruction)?.narrowLiteral == menuEntry }
-    val addAt = (entryAt - 1 downTo maxOf(0, entryAt - 8)).firstOrNull { i ->
-        val call = code[i].getReference<MethodReference>() ?: return@firstOrNull false
-        code[i].opcode == Opcode.INVOKE_VIRTUAL && call.returnType == "V" &&
-            call.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
-    } ?: throw PatchException("Disable Safe folder: no Safe folder card added in $method")
-    method.removeInstruction(addAt)
+    val addAt = (entryAt - 1 downTo maxOf(0, entryAt - 8)).firstOrNull { code[it].isListAdd() }
+        ?: throw PatchException("Disable Safe folder: no Safe folder card added in $collections")
+    val card = (addAt - 1 downTo maxOf(0, addAt - 4)).firstNotNullOfOrNull { i ->
+        val call = code[i].getReference<MethodReference>() ?: return@firstNotNullOfOrNull null
+        if (code[i].opcode == Opcode.INVOKE_VIRTUAL && call.parameterTypes.isEmpty() && call.returnType.startsWith("L")) {
+            call.signature()
+        } else null
+    } ?: throw PatchException("Disable Safe folder: no Safe folder card getter before its add in $collections")
+
+    // Every method that adds that card: the screen's builder and the list's reload.
+    val adders = linkedMapOf(type + collections.key() to (type to collections))
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("Lapp/mapsvoice/") || classDef.type.startsWith("Lapp/morphe/")) {
+            return@classDefForEach
+        }
+        classDef.methods.forEach { method ->
+            val calls = method.implementation?.instructions ?: return@forEach
+            if (calls.any { it.getReference<MethodReference>()?.signature() == card }) {
+                adders.putIfAbsent(classDef.type + method.key(), classDef.type to method)
+            }
+        }
+    }
+    var removed = 0
+    for ((owner, found) in adders.values) {
+        val method = mutableMethod(owner, found)
+        // From the end, so the earlier indexes stay where they are.
+        val list = method.instructions.toList()
+        val adds = list.indices.filter { i ->
+            list[i].getReference<MethodReference>()?.signature() == card &&
+                (i + 1 until minOf(list.size, i + 4)).any { list[it].isListAdd() }
+        }.map { i -> (i + 1 until minOf(list.size, i + 4)).first { list[it].isListAdd() } }
+        for (at in adds.sortedDescending()) {
+            method.removeInstruction(at)
+            removed++
+        }
+    }
+    if (removed == 0) throw PatchException("Disable Safe folder: Safe folder card not removed")
 }
+
+/** `list.add(item)` as Collections' list builder does it: a virtual call taking one Object and returning nothing. */
+private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.isListAdd(): Boolean {
+    val call = getReference<MethodReference>() ?: return false
+    return opcode == Opcode.INVOKE_VIRTUAL && call.returnType == "V" &&
+        call.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
+}
+
+private fun Method.key() = "->$name(${parameterTypes.joinToString("")})$returnType"
+
+private fun MethodReference.signature() =
+    "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
 /** Settings (lkp.a): after the row's key "SAFE_FOLDER_PREF_KEY", the first addPreference(row) is removed. */
 private fun removeSettingsRow() {

@@ -41,7 +41,7 @@ The versions the patches are made and tested with. Other versions may work, but 
 ## NOTE
 Almost daily updates due to aggressive bug fixing and feature optimizations and additions
 1. Google Maps Automotive + Youtube Music: Live card: Now playing - ongoing updates, main cause of daily updates
-2. Files by Google: Disable Safe Folder - still not working
+2. Files by Google: Disable Safe Folder - fixed in 1.16.31 (the card came back when Files reloaded the list), needs testing
 3. Others are fine and havent really encountered bugs. Please report immediately if you encounter one.
 
 ## FUTURE PLANS

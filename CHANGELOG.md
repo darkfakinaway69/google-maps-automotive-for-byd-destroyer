@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.31
+
+- **Files by Google: Disable Safe folder**: the Safe folder card no longer comes back in Browse's Collections. Files
+  builds that list twice, when Browse opens and again once it has loaded which collections to show; the patch only
+  took the card out of the first, so it reappeared a moment later. It is now left out of both (and of any other place
+  that adds it).
+
 ## 1.16.30
 
 - **Android 10 support**: Maps works out the space taken by the status bar and the head unit's bottom bar the way
