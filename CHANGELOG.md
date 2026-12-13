@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.29
+
+- **Android 10 support**: Maps no longer lays out under the head unit's bottom bar (dock and climate controls). Its
+  screen, round buttons, Re-center and the Live card all stay above the bar, as other apps do; the map still shows
+  under the status bar at the top. Android 12 and up are unchanged.
+
 ## 1.16.28
 
 - **Live card: Now playing**: the YouTube Music and Spotify cards are off until you turn them on (Morphe BYD Settings

@@ -144,19 +144,27 @@ final class Fallbacks {
         return new WindowInsets.Builder().build().consumeDisplayCutout().consumeStableInsets().consumeSystemWindowInsets();
     }
 
-    /** Window.setDecorFitsSystemWindows on Android 10: the matching system UI flags, as AndroidX's WindowCompat sets. */
+    /**
+     * Window.setDecorFitsSystemWindows on Android 10. Maps may draw under the status bar at the top, but never under the
+     * navigation bar: head units put their dock and climate bar there, and Android 10's insets for it don't always
+     * reach Maps (it then laid out its whole screen, buttons and Live card included, under that bar). Without
+     * LAYOUT_HIDE_NAVIGATION Android 10 itself keeps Maps' window above the bar, as for any app, and Maps sees no
+     * bottom inset left to apply. The flag is still cleared when Maps fits again, so a flag set by an older build goes.
+     */
     static void setDecorFitsSystemWindows(Window window, boolean fits) {
         View decor = window.getDecorView();
-        int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-        int visibility = decor.getSystemUiVisibility();
+        int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+        int visibility = decor.getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
         decor.setSystemUiVisibility(fits ? visibility & ~flags : visibility | flags);
     }
 
-    /** WindowManager.getCurrentWindowMetrics on Android 10: the whole display (Maps runs full screen on a head unit). */
+    /**
+     * WindowManager.getCurrentWindowMetrics on Android 10: the display without the navigation bar (Display.getSize),
+     * the room Maps' window has (see {@link #setDecorFitsSystemWindows}). The status bar stays in, as Maps draws under it.
+     */
     static WindowMetrics windowMetrics(WindowManager windows) {
         Point size = new Point();
-        windows.getDefaultDisplay().getRealSize(size);
+        windows.getDefaultDisplay().getSize(size);
         return new WindowMetrics(new Rect(0, 0, size.x, size.y), new WindowInsets.Builder().build());
     }
 

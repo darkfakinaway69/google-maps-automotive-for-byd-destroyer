@@ -7,6 +7,8 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md", "patches-bundle.json", "patches-list.json"]
+  pull_request:
+    paths-ignore: ["**.md", "patches-bundle.json", "patches-list.json"]
   workflow_dispatch:
 
 permissions:
@@ -32,6 +34,24 @@ jobs:
           # Any other platform the build needs is downloaded by Gradle (the licences are accepted here).
           packages: "platform-tools"
 
+      - name: Build mapscompat (Android 10 support)
+        # Gradle can't build it (android.* class names), so it is built here from prebuilt/mapscompat/src with the
+        # newest Android platform and build tools, and replaces the committed mapscompat.mpe.
+        run: |
+          list=$(sdkmanager --list 2>/dev/null | awk '{print $1}' | sort -uV)
+          # Newest first; some listed versions can't be installed (previews), so the first that installs is used.
+          for platform in $(echo "$list" | grep -E '^platforms;android-[0-9]+(\.[0-9]+)?$' | sort -rV); do
+            if yes 2>/dev/null | sdkmanager "$platform" > /dev/null 2>&1 && test -f "$ANDROID_SDK_ROOT/platforms/${platform#platforms;}/android.jar" > /dev/null 2>&1; then
+              echo "Using $platform"; break
+            fi
+          done
+          for tools in $(echo "$list" | grep -E '^build-tools;[0-9]+\.[0-9]+\.[0-9]+$' | sort -rV); do
+            if yes 2>/dev/null | sdkmanager "$tools" > /dev/null 2>&1 && test -f "$ANDROID_SDK_ROOT/build-tools/${tools#build-tools;}/d8" > /dev/null 2>&1; then
+              echo "Using $tools"; break
+            fi
+          done
+          sh prebuilt/mapscompat/build.sh
+
       - name: Build
         env:
           GITHUB_ACTOR: ${{ github.actor }}
@@ -46,6 +66,7 @@ jobs:
             || { echo "The bundle has no classes.dex"; exit 1; }
 
       - name: Publish release
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -78,7 +99,7 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add patches-bundle.json patches-list.json
+          git add patches-bundle.json patches-list.json patches/src/main/resources/extensions/mapscompat.mpe
           if ! git diff --cached --quiet; then
             git commit -m "Publish $tag [skip ci]"
             # main may have moved on while this ran (for example a README edit on GitHub).
