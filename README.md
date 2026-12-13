@@ -122,6 +122,10 @@ Maps 26.11 is built for Android 12L and up and stops at once on older Android. W
 **Android 10 and 11** (BYD DiLink 3, such as the Destroyer 05) as well; on Android 12 and up nothing changes.
 - Every Android 11/12 feature Maps uses without checking gets a replacement on older Android: insets and window size,
   number formats, network checks, notifications and more.
+- Window insets (how Maps keeps its buttons and cards clear of the status bar and the head unit's bottom bar) are
+  worked out as in fangkampanat's **ApiCompat** from
+  [fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches); thanks
+  to him for finding why Maps sat under the bottom bar on Android 10.
 - Made for **Maps 26.11**. Other versions may use features it doesn't cover yet; the patch log lists them.
 - Select **MicroG-RE support** too.
 ### Live card: Now playing

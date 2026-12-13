@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.30
+
+- **Android 10 support**: Maps works out the space taken by the status bar and the head unit's bottom bar the way
+  fangkampanat's Maps patches do (thanks to him): where Android 10 leaves out the bars' full sizes, the bottom bar no
+  longer counts as 0. Maps draws the map under the bars again, as before 1.16.29, and keeps its buttons, Re-center and
+  the Live card above the bottom bar. Maps also no longer thinks a keyboard is open when none is.
+
 ## 1.16.29
 
 - **Android 10 support**: Maps no longer lays out under the head unit's bottom bar (dock and climate controls). Its
