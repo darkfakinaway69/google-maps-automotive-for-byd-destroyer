@@ -405,21 +405,51 @@ private fun giveUsbDocumentsARoot(usbTypes: List<FieldReference>, usbRoot: Field
     } ?: throw fail("no folder of the USB root")
     if (listOf(rootRegister, holderRegister, typeRegister).any { it > 15 }) throw fail("unexpected registers")
 
-    val at = rootCall + 2
-    method.addInstructionsAtControlFlowLabel(
-        at,
+    // After the type checks: `sget-object vOpt, Optional.absent` and, for internal storage and the SD card only,
+    // `invoke-static { vRoot }, Optional.of(Object)` / `move-result-object vOpt`.
+    val afterChecks = rootCall + 2
+    val absentAt = (afterChecks until documentAt).firstOrNull { code[it].opcode == Opcode.SGET_OBJECT }
+        ?: throw fail("no empty root")
+    val optionalRegister = (code[absentAt] as OneRegisterInstruction).registerA
+    val wrapAt = (absentAt + 1 until documentAt).firstOrNull { i ->
+        code[i].opcode == Opcode.INVOKE_STATIC && code.getOrNull(i + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+            (code[i + 1] as OneRegisterInstruction).registerA == optionalRegister &&
+            (code[i] as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction)?.let {
+                it.registerCount == 1 && it.registerC == rootRegister
+            } == true
+    } ?: throw fail("no root wrapped")
+    val wrap = code[wrapAt].getReference<MethodReference>()!!
+    if (optionalRegister > 15) throw fail("unexpected registers")
+
+    // 2. Right after the empty root: any root that is set is wrapped (internal storage and the SD card again, as
+    //    Files does next, and now the USB drive). Its type checks then run as before.
+    val wrapAnyAt = absentAt + 1
+    method.addInstructionsWithLabels(
+        wrapAnyAt,
         """
-            if-nez v$rootRegister, :usb_root_done
+            if-eqz v$rootRegister, :usb_root_wrapped
+            invoke-static { v$rootRegister }, $wrap
+            move-result-object v$optionalRegister
+        """,
+        ExternalLabel("usb_root_wrapped", method.getInstruction(wrapAnyAt)),
+    )
+
+    // 1. Where the SD card check starts (reached only when the type isn't internal storage, with the storage roots
+    //    still in vHolder): for the USB drive, the root is the drive's folder, and the SD card check is skipped.
+    val sdAt = rootCall - 3
+    method.addInstructionsAtControlFlowLabel(
+        sdAt,
+        """
             sget-object v$rootRegister, $usb
             if-ne v$typeRegister, v$rootRegister, :usb_root_none
             iget-object v$rootRegister, v$holderRegister, $usbRoot
-            if-eqz v$rootRegister, :usb_root_done
+            if-eqz v$rootRegister, :usb_root_none
             iget-object v$rootRegister, v$rootRegister, $rootFile
-            goto :usb_root_done
+            goto :usb_root_after_sd
             :usb_root_none
             const/4 v$rootRegister, 0x0
         """,
-        ExternalLabel("usb_root_done", method.getInstruction(at)),
+        ExternalLabel("usb_root_after_sd", method.getInstruction(afterChecks)),
     )
     usbLogger.info("USB drives: USB documents get the USB drive's root in $method ($usb, $usbRoot, $rootFile)")
 }

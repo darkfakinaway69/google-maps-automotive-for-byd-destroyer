@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.16.34
+
+- **USB drives**: Files by Google no longer fails to open. 1.16.32's USB drive path fix put code where three paths
+  of Files' document lookup meet, and read the storage roots from a register that holds something else on two of
+  them; Android's verifier rejected the class (`VerifyError ... qet.b`). The fix now sets the USB drive's root where
+  the SD card check starts (one way in, storage roots certain), and wraps any root that is set, so the USB drive's
+  documents really get it (1.16.32 also missed that Files only wraps internal storage and SD card roots).
+
 ## 1.16.33
 
 - **BYD GPS stability**: a GPS request is never made faster than Maps asked for. On BYD head units whose measured GPS
