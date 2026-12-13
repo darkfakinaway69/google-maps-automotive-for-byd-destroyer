@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 
 // "Patch log": an on/off log recorder for Maps and Spotify, to check problems on the car. (Files by Google's is in
-// byd-files-google-morphe-patches.)
+// byd-destroyer-files-google-morphe.)
 // - A content provider (PatchLogStarter) starts recording when the app starts, if it is turned on. Recording copies the
 //   app's own log lines (Android only gives an app its own) and crashes into a file in the app's private storage.
 // - A log screen (PatchLogActivity) gets its own icon in the app list, "<App> log", with the app's icon. It turns

@@ -1,10 +1,16 @@
 # Changelog
 
+## 1.16.36
+
+- This source is now **byd-destroyer-google-maps-music-morphe** (was byd-app-morphe-patches), and the Files by Google
+  source **byd-destroyer-files-google-morphe**. Links and Morphe Manager's source details use the new names; the old
+  addresses still redirect. No change to the patches.
+
 ## 1.16.35
 
 - **Files by Google**: its patches (MicroG-RE support, USB drives, Disable Recents, Disable Safe folder, and Patch log
   for Files) moved to their own source,
-  [byd-files-google-morphe-patches](https://github.com/darkfakinaway69/byd-files-google-morphe-patches), unchanged.
+  [byd-destroyer-files-google-morphe](https://github.com/darkfakinaway69/byd-destroyer-files-google-morphe), unchanged.
   Add it in Morphe Manager to patch Files by Google; this source no longer has them.
 
 ## 1.16.34
@@ -646,7 +652,7 @@
 
 ## 1.1.1
 
-- The repository is now **byd-app-morphe-patches**, a collection of patches for apps on BYD head units. No patch
+- The repository is now **byd-destroyer-google-maps-music-morphe**, a collection of patches for apps on BYD head units. No patch
   changes.
 
 ## 1.1.0

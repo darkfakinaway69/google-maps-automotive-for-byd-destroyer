@@ -1,4 +1,4 @@
-rootProject.name = "byd-app-morphe-patches"
+rootProject.name = "byd-destroyer-google-maps-music-morphe"
 
 pluginManagement {
     repositories {
