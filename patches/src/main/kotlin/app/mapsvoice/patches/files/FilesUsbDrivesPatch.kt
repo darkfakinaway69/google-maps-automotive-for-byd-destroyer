@@ -263,7 +263,8 @@ val filesUsbDrivesPatch = patch(
             for (call in calls.reversed()) {
                 if (code.getOrNull(call + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) continue
                 val result = (code[call + 1] as OneRegisterInstruction).registerA
-                method.addInstruction(call + 2, "invoke-static { v$result }, $REPORT")
+                // The range form takes any register (the plain form only v0..v15).
+                method.addInstruction(call + 2, "invoke-static/range { v$result .. v$result }, $REPORT")
             }
         }
         if (opened == 0) throw PatchException("USB drives: no Android 12 check before the USB drive lookup $lookup")

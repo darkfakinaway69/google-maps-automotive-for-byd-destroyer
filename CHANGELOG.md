@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.33
+
+- **BYD GPS stability**: a GPS request is never made faster than Maps asked for. On BYD head units whose measured GPS
+  rate is slower than 1 s, a request Maps made at, say, 1.5 s was sped up to 1 s. DiLink 3 (500 ms) was not affected.
+- **USB drives**: the patch log call after Files' USB drive lookup works with any register, so the patch can't fail
+  to apply on a Files build that keeps the lookup's result in a high register.
+
 ## 1.16.32
 
 - **Files by Google: 1.13458.1032388827.0-release only** (arm64-v8a). The patches are checked against this release
