@@ -56,7 +56,7 @@ Other versions may work; use these if something doesn't.
 
 ## Note
 
-1. Spotify patch is untested. I am having issues with Spotify in my head unit.
+1. Spotify patches are untested. I am having issues with Spotify in my head unit.
 
 ## Related
 
