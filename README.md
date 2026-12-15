@@ -21,7 +21,7 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 | Saved Home and Work | "Navigate home" / "Navigate to work" goes to your saved Home or Work. |
 | Assistant button | Maps' Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: controls and scrolling lyrics. Turn it on in Morphe BYD Settings → Live cards. |
-| Live card: Car info | Battery, fuel, combined range, fuel use, distance and more, on the same card: swipe it sideways. Needs the BYD Destroyer Services app 1.1.0 or newer. Turn it on in Morphe BYD Settings → Live cards → Cards shown. |
+| Live card: Car info | Battery, fuel, combined range, fuel use, distance and more, on the same card: swipe it sideways. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services) 1.1.0 or newer. Turn it on in Morphe BYD Settings → Live cards → Cards shown. |
 | BYD GPS stability | Asks for GPS at the car's real rate, and stops the "Turn on location" screen flashing. |
 | BYD navigation voice volume | Maps speaks on the car's navigation volume, not the media volume. |
 | Display size | Maps' own display density: smaller text and buttons, more map. |
