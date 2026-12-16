@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.5
+
+- Car info on a BYD Destroyer 05: an open door, hood or trunk now opens on the car's drawing, instead of being listed in
+  text. With the drawing (Tyre pressure) turned off, the text stays.
+- The pillar between the front and rear windows in the drawing is thicker.
+- Fixed: the "i" of "psi" could be cut off beside the car.
+
 ## 1.1.4
 
 - Car info: tyre temperature under each tyre's pressure, when the car reports it. Needs BYD Destroyer Services

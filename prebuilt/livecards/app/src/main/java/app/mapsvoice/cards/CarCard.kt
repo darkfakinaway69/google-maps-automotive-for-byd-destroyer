@@ -128,7 +128,7 @@ private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>,
                 "tyres" -> Tyres(car, own, dark)
                 "fuel_use" -> FuelUse(car)
                 "distance" -> Distance(car)
-                "openings" -> Openings(car)
+                "openings" -> Openings(car, doorsDrawn = own != null && "tyres" in parts && car.list("tyres") != null)
             }
         }
     }
@@ -237,14 +237,15 @@ private fun Distance(car: Bundle) {
 
 private val DOORS = listOf("left front", "right front", "left rear", "right rear", "hood", "trunk")
 
+/** [doorsDrawn]: the car's drawing already shows the open doors (owner's wish), so only the windows are left to say. */
 @Composable
-private fun Openings(car: Bundle) {
-    val doors = car.list("doors")
+private fun Openings(car: Bundle, doorsDrawn: Boolean) {
+    val doors = if (doorsDrawn) null else car.list("doors")
     val windows = car.list("windows")
     if (doors == null && windows == null) return
     val openDoors = DOORS.filterIndexed { i, _ -> doors?.getOrNull(i) == 1 }
     Tile {
-        Title("Doors and windows")
+        Title(if (doorsDrawn) "Windows" else "Doors and windows")
         if (doors != null) {
             val unknown = doors.any { it < 0 }
             Line(
@@ -290,7 +291,7 @@ private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
         Row(Modifier.fillMaxWidth().then(if (own != null) Modifier.weight(1f).heightIn(min = if (temps == null) 200.dp else 240.dp) else Modifier.height(if (temps == null) 120.dp else 190.dp))) {
             TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), Alignment.Start, Modifier.weight(1f))
             if (own != null) Destroyer05Drawing(
-                own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), Modifier.fillMaxHeight().aspectRatio(DESTROYER_05_ASPECT),
+                own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxHeight().aspectRatio(DESTROYER_05_ASPECT),
             )
             TyrePair("Front right", psi(1), temp(1), "Rear right", psi(3), temp(3), Alignment.End, Modifier.weight(1f))
         }
@@ -316,7 +317,7 @@ private fun TyrePair(
 private fun Tyre(name: String, psi: String?, temp: String?, side: Alignment.Horizontal, modifier: Modifier) =
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = side) {
         Note(name)
-        Big(psi ?: "–", "psi", MaterialTheme.typography.titleLarge)      // fits beside the drawing on one line
+        Big(psi ?: "–", "psi", MaterialTheme.typography.titleLarge, 4.dp)      // fits beside the drawing on one line
         if (temp != null) Line(temp)
     }
 
@@ -370,10 +371,11 @@ private fun Title(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-private fun Big(value: String, unit: String, style: TextStyle = MaterialTheme.typography.headlineSmall) = Row {
-    Text(value, Modifier.alignByBaseline(), style = style)
-    Spacer(Modifier.width(6.dp))
-    Text(unit, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+private fun Big(value: String, unit: String, style: TextStyle = MaterialTheme.typography.headlineSmall, gap: Dp = 6.dp) = Row {
+    Text(value, Modifier.alignByBaseline(), style = style, maxLines = 1)
+    Spacer(Modifier.width(gap))
+    Text(unit, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)      // a hair too wide: past its box, not cut off
 }
 
 @Composable
