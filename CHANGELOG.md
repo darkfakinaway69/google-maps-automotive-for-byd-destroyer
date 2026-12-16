@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.4
+
+- Car info: tyre temperature under each tyre's pressure, when the car reports it. Needs BYD Destroyer Services
+  1.1.0 or newer.
+- Car info: "psi" no longer breaks onto a second line beside the car.
+- Car info: "(others not reported)" is gone from the windows, and the names of doors and windows start with a capital.
+
 ## 1.1.3
 
 - Fixed: text on the map was missing on Android 10 (street names, the travel times in route pills, road shields).
