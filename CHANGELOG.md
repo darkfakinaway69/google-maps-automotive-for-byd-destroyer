@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.3
+
+- Fixed: text on the map was missing on Android 10 (street names, the travel times in route pills, road shields).
+  It shows again. (The fix came in 1.1.2.)
+- Car info: tyre pressure in psi with two decimals (the car reports kPa), so small changes show.
+- Car info: no scroll bar on the card. Scrolling still stops at the start of each section.
+- The pull bar beside an open Live card hides where it would lie on Maps' search results or panels.
+- Headlights in the car's drawing need BYD Destroyer Services 1.1.0.dev-3 or newer: older versions don't send the lights.
+
 ## 1.1.2
 
 - Android 10 support: street names, route-time pills and road shields on the map show their text again. On Android 10

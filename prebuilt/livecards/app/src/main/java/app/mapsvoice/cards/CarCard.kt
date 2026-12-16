@@ -272,13 +272,14 @@ private fun Openings(car: Bundle) {
     }
 }
 
+private const val KPA_PER_PSI = 6.894757f
+
 @Composable
 private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
     val tyres = car.list("tyres") ?: return
-    // The car's unit isn't documented. A car tyre holds about 36 psi or 250 kPa, so the numbers tell which it is. All
-    // four together decide: one flat tyre in kPa could pass for psi.
-    val kpa = tyres.max() >= 100
-    fun psi(i: Int) = tyres.getOrNull(i)?.takeIf { it >= 0 }?.let { if (kpa) (it / 6.895f).roundToInt() else it }
+    // The car reports kPa (confirmed on the Destroyer 05, 2026-12-16: 230-242). Shown in psi with two decimals, so a
+    // change of 1 kPa (about 0.15 psi) still shows.
+    fun psi(i: Int) = tyres.getOrNull(i)?.takeIf { it >= 0 }?.let { String.format(Locale.US, "%.2f", it / KPA_PER_PSI) }
     Tile {
         Title("Tyre pressure")
         Row(Modifier.fillMaxWidth().then(if (own != null) Modifier.weight(1f).heightIn(min = 200.dp) else Modifier.height(120.dp))) {
@@ -293,7 +294,7 @@ private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
 
 /** One side's tyres, each beside its wheel in the Destroyer 05's drawing. */
 @Composable
-private fun TyrePair(front: String, frontPsi: Int?, rear: String, rearPsi: Int?, side: Alignment.Horizontal, modifier: Modifier) {
+private fun TyrePair(front: String, frontPsi: String?, rear: String, rearPsi: String?, side: Alignment.Horizontal, modifier: Modifier) {
     // Two boxes with the axles in their middles.
     val split = 2 * REAR_AXLE - 1
     Column(modifier.fillMaxHeight()) {
@@ -304,10 +305,10 @@ private fun TyrePair(front: String, frontPsi: Int?, rear: String, rearPsi: Int?,
 }
 
 @Composable
-private fun Tyre(name: String, psi: Int?, side: Alignment.Horizontal, modifier: Modifier) =
+private fun Tyre(name: String, psi: String?, side: Alignment.Horizontal, modifier: Modifier) =
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = side) {
         Note(name)
-        Big(psi?.toString() ?: "–", "psi")
+        Big(psi ?: "–", "psi")
     }
 
 // No data: why, and what to do.
