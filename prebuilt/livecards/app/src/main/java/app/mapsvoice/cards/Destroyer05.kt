@@ -35,19 +35,21 @@ private const val TANK_LITRES = 48
 /** "27" and "/ 48 L", worked out from the fuel gauge, which counts in whole percents (about half a litre). */
 internal fun destroyer05Litres(percent: Int) = (percent * TANK_LITRES / 100f).roundToInt().toString() to "/ $TANK_LITRES L"
 
-/** The body is darker towards its sides: [edge], [side] (at [sideAt] of its width), [middle]. [outline]: keeps it apart from the card. */
+/** The body is darker towards its sides: [edge], [side] (at [sideAt] of its width), [middle]. [outline]: keeps it apart from the card. [gloss]: more reflections. */
 private class Paint(
     val edge: Color, val side: Color, val middle: Color, val sideAt: Float,
     val mirrors: Color, val outline: Color?, val glass: Pair<Color, Color>,
     val shine: Color, val shineAlpha: Float, val headlights: Color,
+    val outlineOnLight: Color? = outline, val gloss: Boolean = false,
 )
 
 /** The car's colours, from photos of the car. The ids are the extension's (Destroyer05.COLOURS). */
 private val PAINTS = mapOf(
+    // The blackest there is: its shape shows in what it reflects, not in a greyer paint.
     "cosmos_black" to Paint(
-        edge = Color(0xFF26282E), side = Color(0xFF08090B), middle = Color(0xFF030304), sideAt = 0.12f,
-        mirrors = Color(0xFF0B0C0F), outline = Color(0xFF5B606B), glass = Color(0xFF5F6B80) to Color(0xFF39424F),
-        shine = Color(0xFFDCE6F5), shineAlpha = 0.16f, headlights = Color(0xFFFFF3C4),
+        edge = Color(0xFF0B0C0E), side = Color(0xFF020203), middle = Color(0xFF000000), sideAt = 0.1f,
+        mirrors = Color(0xFF050506), outline = Color(0xFF59606D), glass = Color(0xFF46505F) to Color(0xFF1D232D),
+        shine = Color(0xFFE3ECFA), shineAlpha = 0.26f, headlights = Color(0xFFFFF3C4), outlineOnLight = Color(0xFF17191D), gloss = true,
     ),
     "arctic_white" to Paint(
         edge = Color(0xFFC4CBD6), side = Color(0xFFEFF2F6), middle = Color(0xFFFFFFFF), sideAt = 0.14f,
@@ -87,6 +89,9 @@ private fun path(data: String): Path = PathParser().parsePathString(data).toPath
 // Measured on the car's own top view (its instrument cluster). What is on both sides is the left one; the right is mirrored.
 private val BODY = path("M70 0 C82 0 91 1.4 97.5 5.2 C107 10.8 114 22 116.6 36 C118.2 46 118.2 62 118.6 78 C119 100 119.4 116 119.6 136 C119.8 156 120 172 121 186 C121.8 202 120.6 220 117 234 C114.6 243 110.5 247.6 103 249.6 C93 252.2 82 253.4 70 253.4 C58 253.4 47 252.2 37 249.6 C29.5 247.6 25.4 243 23 234 C19.4 220 18.2 202 19 186 C20 172 20.2 156 20.4 136 C20.6 116 21 100 21.4 78 C21.8 62 21.8 46 23.4 36 C26 22 33 10.8 42.5 5.2 C49 1.4 58 0 70 0Z")
 private val HOOD_SHINE = path("M47 12 C41 24 38 40 37.5 55 C42 53.4 46 52.4 50 51.8 C50 38 51.5 24 55 10.5 C52 10.4 49.5 11 47 12Z")
+/** On the left; what a glossy car reflects along its roof and on its trunk. */
+private val ROOF_GLOSS = path("M39.6 110 C41 130 41.4 166 40.2 189 C43 189.8 45.6 190.2 48.4 190.6 C46 166 45.6 132 46.6 108.6 C44 109 41.8 109.4 39.6 110Z")
+private val TRUNK_GLOSS = path("M38 236 C47 238.4 58 239.6 70 239.6 V242.4 C58 242.4 47.6 241.4 39.4 239Z")
 /** The hood's creases and, at its sides, the edge of the fender and of the trunk. */
 private val CREASES = path("M56.5 7 C54.6 22 53.6 37 53.4 52.6 M45.5 13 C41.5 25 39 39 38.2 54.5 M31.5 24 C28.8 34 27.8 47 27.8 61 M31.6 233 C31.6 238 32.4 243 34 247")
 private val WINDSHIELD = path("M30.8 64.3 C42 57.6 55 55 70 55 C85 55 98 57.6 109.2 64.3 L104.2 106.1 C93 103.8 82 103 70 103 C58 103 47 103.8 35.8 106.1Z")
@@ -97,7 +102,7 @@ private val REAR_WINDOW = path("M37.2 192.8 C48 195.4 59 196.2 70 196.2 C81 196.
 private val SIDE_WINDOWS = path("M28.6 64 C26.9 76 26.4 88 26.2 100 L26 178 C26 198 26.4 214 28 229 C31 217 34.4 200 35.3 172 C35.7 150 35.4 126 33.6 108 C32.2 93 30.4 78 28.6 64Z")
 private val MIDDLE_PILLAR = path("M24 129.6 L37 133.8 L37 144.6 L24 141Z")
 private val REAR_PILLAR = path("M24 182.6 L37 177.6 L37 188 L24 194Z")
-/** From the windshield to the trunk, beside the roof. */
+/** The strip of the body between the roof and the side windows, from the fender to the trunk: in the paint, with no line around it. */
 private val RAIL = path("M27.8 58 C30 76 32.2 92 33.6 108 C35 126 35.4 146 35.3 164 C35.2 190 33.6 212 29.8 243 C34.4 218 37.6 192 37.7 164 C37.8 144 37 124 35.6 107 C34 91 31.6 75 27.8 58Z")
 /** The doors' gaps in the paint: before the front one, between them, behind the rear one. */
 private val DOOR_GAPS = path("M21.2 75.6 L27.4 74 M20.4 138 L26 139.4 M19.2 186 C22 186.6 24 186.2 26 185")
@@ -159,7 +164,7 @@ private val HEADLIGHTS_OFF = Color(0xFF8A93A1)
  * length the side doors stay clear of the tyres' numbers beside the drawing.
  */
 @Composable
-internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, lights: List<Int>?, doors: List<Int>?, modifier: Modifier) {
+internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean, lights: List<Int>?, doors: List<Int>?, modifier: Modifier) {
     val open = List(6) { i ->
         animateFloatAsState(if (doors?.getOrNull(i) == 1) 1f else 0f, spring(0.75f, Spring.StiffnessLow), label = "door")
     }
@@ -173,8 +178,9 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, lights: List<
             0f to paint.edge, paint.sideAt to paint.side, 0.5f to paint.middle, 1 - paint.sideAt to paint.side,
             1f to paint.edge, startX = 19f, endX = 121f,
         )
+        val outline = if (dark) paint.outline else paint.outlineOnLight
         val line = paint.outline ?: lerp(paint.edge, Color.Black, 0.25f)   // around the parts
-        val rail = lerp(paint.middle, Color.White, if (paint.middle.red > 0.5f) 0.75f else 0.42f)
+        val shoulder = lerp(paint.middle, Color.White, if (paint.middle.red > 0.5f) 0.75f else 0.42f)
         val sideGlass = lerp(paint.glass.second, Color.Black, 0.25f)
         fun glass(from: Float, to: Float) = Brush.verticalGradient(listOf(paint.glass.first, paint.glass.second), from, to)
         withTransform({
@@ -187,14 +193,21 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, lights: List<
                 // On the front door: it turns with it, and so stays by the hinge.
                 rotate(FRONT_DOOR.angle * open[side].value, FRONT_DOOR.hinge) {
                     drawPath(MIRROR, paint.mirrors)
-                    drawPath(MIRROR, line, style = Stroke(1f))
+                    drawPath(MIRROR, outline ?: line, style = Stroke(1f))
                 }
             }
             drawPath(BODY, body)
-            if (paint.outline != null) drawPath(BODY, paint.outline, style = Stroke(1.2f))
-            drawPath(HOOD_SHINE, Brush.verticalGradient(
-                listOf(paint.shine.copy(alpha = paint.shineAlpha), paint.shine.copy(alpha = paint.shineAlpha * 0.12f)), 10f, 56f,
-            ))
+            if (outline != null) drawPath(BODY, outline, style = Stroke(1.2f))
+            for (side in 0..if (paint.gloss) 1 else 0) side(side) {
+                drawPath(HOOD_SHINE, Brush.verticalGradient(
+                    listOf(paint.shine.copy(alpha = paint.shineAlpha), paint.shine.copy(alpha = paint.shineAlpha * 0.12f)), 10f, 56f,
+                ))
+            }
+            if (paint.gloss) for (side in 0..1) side(side) {
+                fun shine(vararg alphas: Float) = alphas.map { paint.shine.copy(alpha = it) }
+                drawPath(ROOF_GLOSS, Brush.verticalGradient(shine(0f, 0.2f, 0.15f, 0.08f, 0f), 108f, 190f))
+                drawPath(TRUNK_GLOSS, Brush.verticalGradient(shine(0.2f, 0.06f), 236f, 242f))
+            }
             for (side in 0..1) side(side) { drawPath(CREASES, line, alpha = 0.6f, style = Stroke(0.8f, cap = StrokeCap.Round)) }
             lid(HOOD, edge = 4f, hinge = 56f, open[4].value, body)
             lid(TRUNK, edge = 249f, hinge = 234f, open[5].value, body)
@@ -204,7 +217,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, lights: List<
             drawPath(REAR_WINDOW, glass(193f, 234f))
             if (sunroof) drawPath(SUNROOF, glass(113f, 138f))
             for (side in 0..1) side(side) {
-                drawPath(SHOULDER, rail, alpha = 0.35f, style = Stroke(0.8f, cap = StrokeCap.Round))
+                drawPath(SHOULDER, shoulder, alpha = 0.35f, style = Stroke(0.8f, cap = StrokeCap.Round))
                 drawPath(DOOR_GAPS, line, style = Stroke(0.8f))
                 drawPath(SIDE_WINDOWS, sideGlass)
                 clipPath(SIDE_WINDOWS) {
@@ -216,17 +229,16 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, lights: List<
                 drawPath(MIDDLE_FRAME, body, alpha = opened)
                 drawPath(REAR_FRAME, body, alpha = open[side + 2].value.coerceIn(0f, 1f))
                 // The rear door first: the front one's end may lie over it.
-                sideDoor(REAR_DOOR, open[side + 2].value, body, sideGlass, rail) { drawPath(REAR_DOOR.cover, body, alpha = opened) }
-                sideDoor(FRONT_DOOR, open[side].value, body, sideGlass, rail) {
+                sideDoor(REAR_DOOR, open[side + 2].value, body, sideGlass) { drawPath(REAR_DOOR.cover, body, alpha = opened) }
+                sideDoor(FRONT_DOOR, open[side].value, body, sideGlass) {
                     clipPath(FRONT_DOOR.cover) {
                         drawPath(BODY, body)
-                        if (paint.outline != null) drawPath(BODY, paint.outline, style = Stroke(1.2f))
+                        if (outline != null) drawPath(BODY, outline, style = Stroke(1.2f))
                         drawPath(CREASES, line, alpha = 0.6f, style = Stroke(0.8f, cap = StrokeCap.Round))
                         drawPath(SIDE_WINDOWS, sideGlass)
                     }
                 }
-                drawPath(RAIL, line, style = Stroke(0.9f))
-                drawPath(RAIL, rail)
+                drawPath(RAIL, body)
             }
             drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 90), alpha = beam)
         }
@@ -245,7 +257,7 @@ private fun DrawScope.cabin(door: Door, alpha: Float) = clipPath(door.opening) {
 }
 
 /** A left door, open [by] 0..1: the cabin behind it, the door turned outwards, then [cover], which its hinged end goes under. */
-private fun DrawScope.sideDoor(door: Door, by: Float, body: Brush, glass: Color, rail: Color, cover: DrawScope.() -> Unit) {
+private fun DrawScope.sideDoor(door: Door, by: Float, body: Brush, glass: Color, cover: DrawScope.() -> Unit) {
     if (by <= 0.001f) return
     val edge = by.coerceIn(0f, 1f)
     cabin(door, edge)

@@ -75,12 +75,12 @@ internal fun CarSettings(values: Bundle, fonts: Fonts, action: (String) -> Unit)
                         )
                     } else if (maxWidth >= 660.dp) {
                         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                            Car(own, action, Modifier.weight(0.45f))
+                            Car(own, values.getBoolean("dark", true), action, Modifier.weight(0.45f))
                             Parts(own, action, Modifier.weight(0.55f))
                         }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Car(own, action, Modifier)
+                            Car(own, values.getBoolean("dark", true), action, Modifier)
                             Parts(own, action, Modifier)
                         }
                     }
@@ -92,12 +92,12 @@ internal fun CarSettings(values: Bundle, fonts: Fonts, action: (String) -> Unit)
 
 /** The car as the card draws it, its colours and its sunroof. */
 @Composable
-private fun Car(own: Bundle, action: (String) -> Unit, modifier: Modifier) = Column(modifier) {
+private fun Car(own: Bundle, dark: Boolean, action: (String) -> Unit, modifier: Modifier) = Column(modifier) {
     val colour = own.getString("colour")
     val sunroof = own.getBoolean("sunroof")
     Surface(shape = RoundedCornerShape(OUTER), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) {
-            Destroyer05Drawing(colour, sunroof, null, null, Modifier.height(270.dp).aspectRatio(DESTROYER_05_ASPECT))
+            Destroyer05Drawing(colour, sunroof, dark, null, null, Modifier.height(270.dp).aspectRatio(DESTROYER_05_ASPECT))
         }
     }
     Label("Car colour")

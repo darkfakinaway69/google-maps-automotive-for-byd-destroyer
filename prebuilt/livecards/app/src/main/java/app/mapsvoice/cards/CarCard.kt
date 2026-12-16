@@ -68,7 +68,7 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
                 when {
                     shown != "ok" -> Message(shown, compact, action)
                     compact -> Small(car, own, hidden, action)
-                    else -> Large(car, own, hidden, action)
+                    else -> Large(car, own, values.getBoolean("dark", true), hidden, action)
                 }
             }
         }
@@ -112,7 +112,7 @@ private fun SmallLevel(icon: ImageVector, name: String, percent: Int?, litres: P
 // The large card.
 
 @Composable
-private fun Large(car: Bundle, own: Bundle?, hidden: Set<String>, action: (String) -> Unit) {
+private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>, action: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 10.dp)) {
         Header(action)
         val parts = (own?.getStringArray("order")?.toList() ?: PARTS).filter { it !in hidden }
@@ -125,7 +125,7 @@ private fun Large(car: Bundle, own: Bundle?, hidden: Set<String>, action: (Strin
                     Level(Icons.Fuel, "Fuel", car.int("fuel"), car.litres(own), car.int("range_fuel"), Modifier.weight(1f))
                 }
                 "range" -> car.combinedRange()?.let { CombinedRange(it) }
-                "tyres" -> Tyres(car, own)
+                "tyres" -> Tyres(car, own, dark)
                 "fuel_use" -> FuelUse(car)
                 "distance" -> Distance(car)
                 "openings" -> Openings(car, doorsDrawn = own != null && "tyres" in parts && car.list("tyres") != null)
@@ -278,7 +278,7 @@ private fun String.cap() = replaceFirstChar { it.uppercase() }
 private const val KPA_PER_PSI = 6.894757f
 
 @Composable
-private fun Tyres(car: Bundle, own: Bundle?) {
+private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
     val tyres = car.list("tyres") ?: return
     // The car reports kPa (confirmed on the Destroyer 05, 2026-12-16: 230-242). Shown in psi with two decimals, so a
     // change of 1 kPa (about 0.15 psi) still shows.
@@ -291,7 +291,7 @@ private fun Tyres(car: Bundle, own: Bundle?) {
         Row(Modifier.fillMaxWidth().then(if (own != null) Modifier.weight(1f).heightIn(min = if (temps == null) 200.dp else 240.dp) else Modifier.height(if (temps == null) 120.dp else 190.dp))) {
             TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), Alignment.Start, Modifier.weight(1f))
             if (own != null) Destroyer05Drawing(
-                own.getString("colour"), own.getBoolean("sunroof"), car.list("lights"), car.list("doors"), Modifier.fillMaxHeight().aspectRatio(DESTROYER_05_ASPECT),
+                own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxHeight().aspectRatio(DESTROYER_05_ASPECT),
             )
             TyrePair("Front right", psi(1), temp(1), "Rear right", psi(3), temp(3), Alignment.End, Modifier.weight(1f))
         }
