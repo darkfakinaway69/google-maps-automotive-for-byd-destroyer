@@ -119,7 +119,9 @@ private val MIRROR = path("M23 81.6 C19.8 82 16.4 83.4 13.4 86 C12.4 87 12 88.8 
 private val SHADOW = floatArrayOf(2f, 4f, 6f, 8f, 10f)
 private val PILLAR_BLACK = Color(0xFF060709)
 private val SUNROOF = path("M55 113 L85 113 Q91 113 91 119 L91 132 Q91 138 85 138 L55 138 Q49 138 49 132 L49 119 Q49 113 55 113Z")
-private val HEADLIGHT = path("M27 28 C30 16.8 37 9.2 47.6 4.7 C43.4 12 36 20.4 27 28Z")
+/** A headlight: a slim, dark lens, and along its lower edge (the front one, from above) the strip of the driving light. */
+private val HEADLIGHT = path("M27.4 26 C30.4 16.6 37 9.2 46.4 5 C39.4 10 32.6 17.6 27.4 26Z")
+private val DRIVING_LIGHT = path("M29.4 24.6 L28.4 24 C31.4 16.4 37.6 9.6 45.8 5.6")
 
 private val HOOD = path("M70 4 C82 4 90 5.4 95.5 8.8 C104 14.4 108.4 28 109 58.4 C98 54 86 52 70 52 C54 52 42 54 31 58.4 C31.6 28 36 14.4 44.5 8.8 C50 5.4 58 4 70 4Z")
 private val TRUNK = path("M34 232 C45 236 57 237.4 70 237.4 C83 237.4 95 236 106 232 L108 239 C104 245 94 249 70 249 C46 249 36 245 32 239Z")
@@ -167,7 +169,7 @@ private val HEADLIGHTS_OFF = Color(0xFF8A93A1)
 
 /**
  * [lights]: what the car reports, 1 = on: parking lights, low beam, high beam; null (nothing reported) draws them off.
- * The parking lights light the lamps only, the beams also the road.
+ * The parking lights light the strip of the driving light only, the beams also the road.
  * [doors]: 1 = open: left front, right front, left rear, right rear, hood, trunk. They swing open and shut,
  * within the drawing (SWING).
  */
@@ -233,7 +235,9 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
                     drawPath(MIDDLE_PILLAR, PILLAR_BLACK)
                     drawPath(REAR_PILLAR, PILLAR_BLACK)
                 }
-                drawPath(HEADLIGHT, lerp(lerp(paint.side, HEADLIGHTS_OFF, 0.45f), paint.headlights, lamps))
+                drawPath(HEADLIGHT, lerp(paint.side, HEADLIGHTS_OFF, 0.45f))
+                drawPath(DRIVING_LIGHT, paint.headlights, alpha = 0.3f * lamps, style = Stroke(3.2f, cap = StrokeCap.Round))   // its glow
+                drawPath(DRIVING_LIGHT, paint.headlights, alpha = lamps, style = Stroke(1.2f, cap = StrokeCap.Round))
                 val opened = maxOf(open[side].value, open[side + 2].value).coerceIn(0f, 1f)
                 drawPath(MIDDLE_FRAME, body, alpha = opened)
                 drawPath(REAR_FRAME, body, alpha = open[side + 2].value.coerceIn(0f, 1f))
@@ -293,6 +297,6 @@ private fun DrawScope.lid(shape: Path, edge: Float, hinge: Float, by: Float, bod
     scale(1f, 1f - 0.62f * by, Offset(WIDTH / 2, hinge)) {
         drawPath(shape, body)
         // Fades out towards the hinge.
-        drawPath(shape, fromEdge(listOf(OPEN_EDGE, OPEN_EDGE, OPEN_EDGE.copy(alpha = 0f))), alpha = shown, style = Stroke(1.8f))
+        drawPath(shape, fromEdge(listOf(OPEN_EDGE, OPEN_EDGE, OPEN_EDGE.copy(alpha = 0f), OPEN_EDGE.copy(alpha = 0f))), alpha = shown, style = Stroke(3f))
     }
 }
