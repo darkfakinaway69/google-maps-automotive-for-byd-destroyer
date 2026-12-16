@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.6
+
+- Car info on a BYD Destroyer 05: with the doors closed, the car's pillars are black, as on the real car. A side's
+  pillars take the paint colour again while a door on that side is open.
+- Fixed: tyre temperatures showed on the wrong tyres. The fix is in BYD Destroyer Services 1.1.1: update it too.
+
 ## 1.1.5
 
 - Car info on a BYD Destroyer 05: an open door, hood or trunk now opens on the car's drawing, instead of being listed in

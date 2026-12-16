@@ -89,8 +89,12 @@ private val BODY = path("M70 0 C86 0 97 2 103 9 C112 17 119 28 120.5 46 C121 60 
 private val HOOD_SHINE = path("M44 13 C35 25 31 42 30.5 58 C35 55.5 40 54 45 53 C45 38 47 24 53 10 C49 10.5 46.5 11.5 44 13Z")
 private val WINDOWS = path("M70 58 C90 58 104 61 111 69 C113 90 114 110 114 140 C114 172 113 200 108 224 C98 232 86 234 70 234 C54 234 42 232 32 224 C27 200 26 172 26 140 C26 110 27 90 29 69 C36 61 50 58 70 58Z")
 private val WINDSHIELD_SHINE = path("M41 74 C48 68 57 65 66 64 L56 96 C51 96.3 48 96.6 45.5 97Z")
-private val ROOF = path("M70 100 C84 100 94 101 99.5 103 C103 121 103 176 99.5 193 C94 195 84 196 70 196 C56 196 46 195 40.5 193 C37 176 37 121 40.5 103 C46 101 56 100 70 100Z M24 141.5 H42 V151 H24Z M98 141.5 H116 V151 H98Z")
-private val PILLARS = path("M30 66 L42 105 M110 66 L98 105 M33 227 L42 190 M107 227 L98 190")
+private val ROOF = path("M70 100 C84 100 94 101 99.5 103 C103 121 103 176 99.5 193 C94 195 84 196 70 196 C56 196 46 195 40.5 193 C37 176 37 121 40.5 103 C46 101 56 100 70 100Z")
+/** The pillars, per side (left, right): the A and C pillars (lines) and the B pillar between the doors (a block). */
+private val PILLARS = listOf(path("M30 66 L42 105 M33 227 L42 190"), path("M110 66 L98 105 M107 227 L98 190"))
+private val B_PILLARS = listOf(path("M24 141.5 H42 V151 H24Z"), path("M98 141.5 H116 V151 H98Z"))
+/** With the doors closed the pillars are black, as on the real car; a side's open door shows them in the paint. */
+private val PILLAR_BLACK = Color(0xFF060709)
 private val SUNROOF = path("M55 113 L85 113 Q91 113 91 119 L91 132 Q91 138 85 138 L55 138 Q49 138 49 132 L49 119 Q49 113 55 113Z")
 private val HEADLIGHTS = path("M112.5 27 C110 16 102 8.5 91 4.5 C92.5 11 100 14.5 104.5 22 C107.5 27.5 112 32 112.5 27Z M27.5 27 C30 16 38 8.5 49 4.5 C47.5 11 40 14.5 35.5 22 C32.5 27.5 28 32 27.5 27Z")
 private val REAR_LIGHT = path("M70 246 C63 246 56.5 245.5 50 244.6 C41 243.35 34 240.3 29 236.6 C33 242.6 41 246.55 50 247.8 C56.5 248.7 63 249.2 70 249.2 C77 249.2 83.5 248.7 90 247.8 C99 246.55 107 242.6 111 236.6 C106 240.3 99 243.35 90 244.6 C83.5 245.5 77 246 70 246Z")
@@ -152,7 +156,12 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
             drawPath(WINDOWS, glass(58f, 234f))
             drawPath(WINDSHIELD_SHINE, Color.White, alpha = 0.04f)
             drawPath(ROOF, body)
-            drawPath(PILLARS, paint.side, style = Stroke(5f, cap = StrokeCap.Round))
+            for (side in 0..1) {
+                val shown = maxOf(open[side].value, open[side + 2].value).coerceIn(0f, 1f)
+                val pillar = lerp(PILLAR_BLACK, paint.side, shown)
+                drawPath(PILLARS[side], pillar, style = Stroke(5f, cap = StrokeCap.Round))
+                drawPath(B_PILLARS[side], pillar)
+            }
             if (sunroof) drawPath(SUNROOF, glass(113f, 138f))
             for ((i, door) in listOf(FRONT_DOOR, FRONT_DOOR, REAR_DOOR, REAR_DOOR).withIndex()) {
                 val by = open[i].value
