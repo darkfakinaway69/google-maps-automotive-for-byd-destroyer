@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.7
+
+- Car info on a BYD Destroyer 05: only the middle and rear pillars are black with the doors closed; the front pillars
+  are in the car's colour again, as on the real car.
+
 ## 1.1.6
 
 - Car info on a BYD Destroyer 05: with the doors closed, the car's pillars are black, as on the real car. A side's
