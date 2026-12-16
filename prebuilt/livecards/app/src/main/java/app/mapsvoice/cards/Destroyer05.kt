@@ -7,7 +7,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -74,23 +76,29 @@ internal fun destroyer05Sample(colour: String): Brush = paint(colour).run {
     Brush.linearGradient(0.3f to middle, 0.5f to lerp(middle, shine, 0.25f), 0.72f to side)
 }
 
-// The drawing is WIDTH x HEIGHT, the car itself starting at TOP: above it, the headlights' light.
+// The drawing is WIDTH x HEIGHT, the car itself starting at TOP: above it, the headlights' light. SWING is kept free on
+// both sides for the open doors, so that nothing beside the drawing is ever under one.
 private const val WIDTH = 140f
 private const val HEIGHT = 310f
 private const val TOP = 54f
-internal const val DESTROYER_05_ASPECT = WIDTH / HEIGHT
+private const val SWING = 9f
+internal const val DESTROYER_05_ASPECT = (WIDTH + 2 * SWING) / HEIGHT
 
 /** Where the axles are in the drawing, from its top (0) to its bottom (1). */
-internal const val FRONT_AXLE = (48f + TOP) / HEIGHT
-internal const val REAR_AXLE = (191f + TOP) / HEIGHT
+private const val FRONT_WHEEL = 51f
+private const val REAR_WHEEL = 196f
+internal const val FRONT_AXLE = (FRONT_WHEEL + TOP) / HEIGHT
+internal const val REAR_AXLE = (REAR_WHEEL + TOP) / HEIGHT
+
+/** Blue, as in the car's own instrument cluster: it stands out on every paint and card. */
+private val WHEEL = Color(0xFF3F7FF2)
 
 private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
 
 // Measured on the car's own top view (its instrument cluster). What is on both sides is the left one; the right is mirrored.
 private val BODY = path("M70 0 C82 0 91 1.4 97.5 5.2 C107 10.8 114 22 116.6 36 C118.2 46 118.2 62 118.6 78 C119 100 119.4 116 119.6 136 C119.8 156 120 172 121 186 C121.8 202 120.6 220 117 234 C114.6 243 110.5 247.6 103 249.6 C93 252.2 82 253.4 70 253.4 C58 253.4 47 252.2 37 249.6 C29.5 247.6 25.4 243 23 234 C19.4 220 18.2 202 19 186 C20 172 20.2 156 20.4 136 C20.6 116 21 100 21.4 78 C21.8 62 21.8 46 23.4 36 C26 22 33 10.8 42.5 5.2 C49 1.4 58 0 70 0Z")
 private val HOOD_SHINE = path("M47 12 C41 24 38 40 37.5 55 C42 53.4 46 52.4 50 51.8 C50 38 51.5 24 55 10.5 C52 10.4 49.5 11 47 12Z")
-/** On the left; what a glossy car reflects along its roof and on its trunk. */
-private val ROOF_GLOSS = path("M39.6 110 C41 130 41.4 166 40.2 189 C43 189.8 45.6 190.2 48.4 190.6 C46 166 45.6 132 46.6 108.6 C44 109 41.8 109.4 39.6 110Z")
+/** On the left; what a glossy car reflects on its trunk. */
 private val TRUNK_GLOSS = path("M38 236 C47 238.4 58 239.6 70 239.6 V242.4 C58 242.4 47.6 241.4 39.4 239Z")
 /** The hood's creases and, at its sides, the edge of the fender and of the trunk. */
 private val CREASES = path("M56.5 7 C54.6 22 53.6 37 53.4 52.6 M45.5 13 C41.5 25 39 39 38.2 54.5 M31.5 24 C28.8 34 27.8 47 27.8 61 M31.6 233 C31.6 238 32.4 243 34 247")
@@ -111,7 +119,7 @@ private val MIRROR = path("M23 81.6 C19.8 82 16.4 83.4 13.4 86 C12.4 87 12 88.8 
 private val SHADOW = floatArrayOf(2f, 4f, 6f, 8f, 10f)
 private val PILLAR_BLACK = Color(0xFF060709)
 private val SUNROOF = path("M55 113 L85 113 Q91 113 91 119 L91 132 Q91 138 85 138 L55 138 Q49 138 49 132 L49 119 Q49 113 55 113Z")
-private val HEADLIGHT = path("M27.4 26 C30.4 16.6 37 9.2 46.4 5 C39.4 10 32.6 17.6 27.4 26Z")
+private val HEADLIGHT = path("M27 28 C30 16.8 37 9.2 47.6 4.7 C43.4 12 36 20.4 27 28Z")
 
 private val HOOD = path("M70 4 C82 4 90 5.4 95.5 8.8 C104 14.4 108.4 28 109 58.4 C98 54 86 52 70 52 C54 52 42 54 31 58.4 C31.6 28 36 14.4 44.5 8.8 C50 5.4 58 4 70 4Z")
 private val TRUNK = path("M34 232 C45 236 57 237.4 70 237.4 C83 237.4 95 236 106 232 L108 239 C104 245 94 249 70 249 C46 249 36 245 32 239Z")
@@ -160,8 +168,8 @@ private val HEADLIGHTS_OFF = Color(0xFF8A93A1)
 /**
  * [lights]: what the car reports, 1 = on: parking lights, low beam, high beam; null (nothing reported) draws them off.
  * The parking lights light the lamps only, the beams also the road.
- * [doors]: 1 = open: left front, right front, left rear, right rear, hood, trunk. They swing open and shut. At this angle and
- * length the side doors stay clear of the tyres' numbers beside the drawing.
+ * [doors]: 1 = open: left front, right front, left rear, right rear, hood, trunk. They swing open and shut,
+ * within the drawing (SWING).
  */
 @Composable
 internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean, lights: List<Int>?, doors: List<Int>?, modifier: Modifier) {
@@ -185,11 +193,14 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
         fun glass(from: Float, to: Float) = Brush.verticalGradient(listOf(paint.glass.first, paint.glass.second), from, to)
         withTransform({
             scale(scale, scale, Offset.Zero)
-            translate(0f, TOP)
+            translate(SWING, TOP)
         }) {
             // A soft shadow on the ground: without it a white car is lost on the light card.
             translate(0f, 1.5f) { for (width in SHADOW) drawPath(BODY, Color.Black, alpha = 0.035f, style = Stroke(width)) }
             for (side in 0..1) side(side) {
+                // Mostly under the body: only their outer edges show.
+                drawRoundRect(WHEEL, Offset(18f, FRONT_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
+                drawRoundRect(WHEEL, Offset(15.2f, REAR_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
                 // On the front door: it turns with it, and so stays by the hinge.
                 rotate(FRONT_DOOR.angle * open[side].value, FRONT_DOOR.hinge) {
                     drawPath(MIRROR, paint.mirrors)
@@ -204,9 +215,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
                 ))
             }
             if (paint.gloss) for (side in 0..1) side(side) {
-                fun shine(vararg alphas: Float) = alphas.map { paint.shine.copy(alpha = it) }
-                drawPath(ROOF_GLOSS, Brush.verticalGradient(shine(0f, 0.2f, 0.15f, 0.08f, 0f), 108f, 190f))
-                drawPath(TRUNK_GLOSS, Brush.verticalGradient(shine(0.2f, 0.06f), 236f, 242f))
+                drawPath(TRUNK_GLOSS, Brush.verticalGradient(listOf(paint.shine.copy(alpha = 0.2f), paint.shine.copy(alpha = 0.06f)), 236f, 242f))
             }
             for (side in 0..1) side(side) { drawPath(CREASES, line, alpha = 0.6f, style = Stroke(0.8f, cap = StrokeCap.Round)) }
             lid(HOOD, edge = 4f, hinge = 56f, open[4].value, body)

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,8 +33,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
@@ -288,15 +289,44 @@ private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
     Tile {
         Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature")
-        Row(Modifier.fillMaxWidth().then(if (own != null) Modifier.weight(1f).heightIn(min = if (temps == null) 200.dp else 240.dp) else Modifier.height(if (temps == null) 120.dp else 190.dp))) {
-            TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), Alignment.Start, Modifier.weight(1f))
-            if (own != null) Destroyer05Drawing(
-                own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxHeight().aspectRatio(DESTROYER_05_ASPECT),
-            )
-            TyrePair("Front right", psi(1), temp(1), "Rear right", psi(3), temp(3), Alignment.End, Modifier.weight(1f))
+        val left = @Composable { m: Modifier -> TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), Alignment.Start, m) }
+        val right = @Composable { m: Modifier -> TyrePair("Front right", psi(1), temp(1), "Rear right", psi(3), temp(3), Alignment.End, m) }
+        if (own == null) Row(Modifier.fillMaxWidth().height(if (temps == null) 120.dp else 190.dp)) {
+            left(Modifier.weight(1f))
+            right(Modifier.weight(1f))
+        } else AroundCar(
+            Modifier.fillMaxWidth().weight(1f).heightIn(min = if (temps == null) 200.dp else 240.dp),
+            left = { left(Modifier) }, right = { right(Modifier) },
+        ) {
+            Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxSize())
         }
     }
 }
+
+/**
+ * The tyres' texts at the sides and the car's drawing in the middle, as large as it can be without reaching them: its width
+ * includes its open doors, so they never touch a text, whatever the card's height, the font or the numbers.
+ */
+@Composable
+private fun AroundCar(modifier: Modifier, left: @Composable () -> Unit, right: @Composable () -> Unit, car: @Composable () -> Unit) =
+    Layout(contents = listOf(left, right, car), modifier) { (lefts, rights, cars), constraints ->
+        val width = constraints.maxWidth
+        val height = if (constraints.hasBoundedHeight) constraints.maxHeight else constraints.minHeight
+        val text = maxOf(lefts.first().maxIntrinsicWidth(height), rights.first().maxIntrinsicWidth(height)).coerceAtMost(width / 2)
+        val carWidth = minOf((height * DESTROYER_05_ASPECT).roundToInt(), width - 2 * (text + 4.dp.roundToPx())).coerceAtLeast(0)
+        // The texts beside the wheels, also when the drawing is less tall than its place.
+        val carHeight = (carWidth / DESTROYER_05_ASPECT).roundToInt().coerceAtMost(height)
+        val sides = Constraints.fixed(text, carHeight)
+        val l = lefts.first().measure(sides)
+        val r = rights.first().measure(sides)
+        val c = cars.first().measure(Constraints.fixed(carWidth, carHeight))
+        layout(width, height) {
+            val y = (height - carHeight) / 2
+            l.place(0, y)
+            c.place((width - carWidth) / 2, y)
+            r.place(width - text, y)
+        }
+    }
 
 /** One side's tyres, each beside its wheel in the Destroyer 05's drawing. */
 @Composable
