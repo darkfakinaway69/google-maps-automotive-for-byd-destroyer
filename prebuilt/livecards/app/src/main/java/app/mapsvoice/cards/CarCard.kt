@@ -211,8 +211,8 @@ private fun FuelUse(car: Bundle) {
         if (measured != null) {
             Title(car.int("fuel_use_km")?.let { "Fuel use, measured over $it km" } ?: "Fuel use, measured")
             // The margin in km/L follows from the one in L/100 km: as many percent of the value.
-            val margin = car.double("fuel_use_margin")?.let { "± ${one(100 * it / (measured * measured))} " }.orEmpty()
-            if (measured < NO_FUEL) Line("No fuel used") else Big(one(100 / measured), "${margin}km/L")
+            val margin = car.double("fuel_use_margin")?.let { " (± ${one(100 * it / (measured * measured))} km/L)" }.orEmpty()
+            if (measured < NO_FUEL) Line("No fuel used") else Big(one(100 / measured), "km/L$margin")
             if (average != null) Note("Car's own average: ${kmPerLitre(average)}")
             if (last50 != null) Note("Car's last 50 km: ${kmPerLitre(last50)}")
         } else {
