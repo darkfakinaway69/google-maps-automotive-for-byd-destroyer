@@ -1,7 +1,9 @@
 package app.mapsvoice.cards
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -88,8 +90,17 @@ private val SUNROOF = path("M55 113 L85 113 Q91 113 91 119 L91 132 Q91 138 85 13
 private val HEADLIGHTS = path("M112.5 27 C110 16 102 8.5 91 4.5 C92.5 11 100 14.5 104.5 22 C107.5 27.5 112 32 112.5 27Z M27.5 27 C30 16 38 8.5 49 4.5 C47.5 11 40 14.5 35.5 22 C32.5 27.5 28 32 27.5 27Z")
 private val REAR_LIGHT = path("M70 246 C63 246 56.5 245.5 50 244.6 C41 243.35 34 240.3 29 236.6 C33 242.6 41 246.55 50 247.8 C56.5 248.7 63 249.2 70 249.2 C77 249.2 83.5 248.7 90 247.8 C99 246.55 107 242.6 111 236.6 C106 240.3 99 243.35 90 244.6 C83.5 245.5 77 246 70 246Z")
 
+/** The headlights when they are off. */
+private val HEADLIGHTS_OFF = Color(0xFF8A93A1)
+
+/**
+ * [lights]: what the car reports, 1 = on: parking lights, low beam, high beam; null (nothing reported) draws them off.
+ * The parking lights light the lamps only, the beams also the road.
+ */
 @Composable
-internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean, modifier: Modifier) {
+internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean, lights: List<Int>?, modifier: Modifier) {
+    val beam by animateFloatAsState(if (lights != null && lights.drop(1).any { it == 1 }) 1f else 0f, label = "beam")
+    val lamps by animateFloatAsState(if (lights != null && lights.any { it == 1 }) 1f else 0f, label = "lamps")
     val paint = paint(colour)
     val tyre = if (dark) Color(0xFF0C0D10) else Color(0xFF33343C)
     val light = ImageBitmap.imageResource(R.drawable.headlights)   // drawn by prebuilt/livecards/headlights.py
@@ -119,8 +130,8 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
             drawPath(ROOF, body)
             drawPath(PILLARS, paint.side, style = Stroke(5f, cap = StrokeCap.Round))
             if (sunroof) drawPath(SUNROOF, glass(113f, 138f))
-            drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 90))
-            drawPath(HEADLIGHTS, paint.headlights)
+            drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 90), alpha = beam)
+            drawPath(HEADLIGHTS, lerp(HEADLIGHTS_OFF, paint.headlights, lamps))
             drawPath(REAR_LIGHT, Color(0xFFE0443E))
         }
     }

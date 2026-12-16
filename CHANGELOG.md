@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1
+
+- Car info: the headlights in the car's drawing follow the car instead of always being on. Needs BYD Destroyer Services
+  1.1.0.dev-3 or newer.
+- Car info updates every 2 seconds (was 5).
+- Car info no longer says "Not confirmed on the car yet". When the car reports only some windows, the card says so.
+
 ## 1.1.0
 
 - New patch **Live card: Car info**: battery, fuel, combined range, fuel use, distance, doors, windows and tyre

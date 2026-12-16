@@ -243,7 +243,7 @@ private fun Openings(car: Bundle) {
     val windows = car.list("windows")
     if (doors == null && windows == null) return
     val openDoors = DOORS.filterIndexed { i, _ -> doors?.getOrNull(i) == 1 }
-    Tile {   // no alarm colour for an open door: the readings aren't confirmed yet
+    Tile {
         Title("Doors and windows")
         if (doors != null) {
             val unknown = doors.any { it < 0 }
@@ -262,12 +262,13 @@ private fun Openings(car: Bundle) {
             Line(
                 when {
                     open.isNotEmpty() -> "Windows open: " + open.joinToString(", ")
-                    windows.any { it < 0 } -> "No window reported open"
+                    // A Destroyer 05 only reports the left front one: don't let the others pass for closed.
+                    windows.any { it < 0 } -> "Closed: " + DOORS.take(4).filterIndexed { i, _ -> windows.getOrNull(i) == 0 }
+                        .joinToString(", ") { "$it window" } + " (others not reported)"
                     else -> "All windows closed"
                 },
             )
         }
-        Note("Not confirmed on the car yet")
     }
 }
 
@@ -283,11 +284,10 @@ private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
         Row(Modifier.fillMaxWidth().then(if (own != null) Modifier.weight(1f).heightIn(min = 200.dp) else Modifier.height(120.dp))) {
             TyrePair("Front left", psi(0), "Rear left", psi(2), Alignment.Start, Modifier.weight(1f))
             if (own != null) Destroyer05Drawing(
-                own.getString("colour"), own.getBoolean("sunroof"), dark, Modifier.fillMaxHeight().aspectRatio(DESTROYER_05_ASPECT),
+                own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), Modifier.fillMaxHeight().aspectRatio(DESTROYER_05_ASPECT),
             )
             TyrePair("Front right", psi(1), "Rear right", psi(3), Alignment.End, Modifier.weight(1f))
         }
-        Note("Not confirmed on the car yet")
     }
 }
 
