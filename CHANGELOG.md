@@ -2,15 +2,35 @@
 
 ## 1.1.8
 
-- Car info on a BYD Destroyer 05: the car's drawing is new, after the car's own top view in its instrument cluster. Open
-  doors go into the car at their hinges and show the seats, the wheels are visible (blue), Cosmos Black is deeper, and the
-  hood and trunk stand out more when open.
-- The headlights are the car's slim lamps with the strip of the driving light, and their light on the road is softer and
-  whiter. The drawing has a background of its own, a shade darker, so that the car and its light stand out.
-- Open doors never reach the tyre pressures and temperatures beside the car, whatever the text size.
-- Fuel use is in km/L, and every number has its unit.
-- The drawing can show the turn signals, with a moving arrow. They don't show yet: BYD Destroyer Services doesn't send them.
-- Android 10 support: the patch log no longer warns about two members that Android 10 has.
+The long-term stable version. This is everything new since 1.0.0.
+
+**For Car info, also update BYD Destroyer Services to 1.1.2.**
+
+### New
+
+- **Car info card:** battery, fuel, range, fuel use, distance, doors, windows and tyres, right on the map. Swipe the Live card sideways to switch between music and Car info. Turn it on in Morphe BYD Settings → Live cards → Cards shown.
+- **Your car, drawn from above (BYD Destroyer 05):** doors, hood and trunk open on the drawing when they open on the car. Choose your colour (Cosmos Black, Arctic White, Harbour Grey or Quartz Blue) and sunroof.
+- **Headlights** on the drawing follow the car's lights.
+- **Tyre pressure** in psi with two decimals, and **tyre temperature** in °C.
+- **Fuel** in litres or percent on a BYD Destroyer 05, and fuel use in km/L.
+- Choose the order of the Live cards and, on a BYD Destroyer 05, what Car info shows and in which order.
+
+### Improved
+
+- New, more realistic car drawing, with visible wheels, seats behind the open doors, a deeper black and softer headlights.
+- Car info updates every 2 seconds.
+- The car stands out better in both light and dark mode.
+- Every fuel use number shows its unit.
+
+### Fixed
+
+- Missing text on the map on Android 10: street names, travel times and road signs show again.
+- Tyre temperatures showing on the wrong tyres (needs BYD Destroyer Services 1.1.1 or newer).
+- Open doors on the drawing covering the tyre numbers.
+- "psi" being cut off or moving to a second line.
+- The Live card's pull bar covering search results and panels.
+- A false Android 10 warning while patching.
+- Minor UI issues and other small improvements.
 
 ## 1.1.7
 
