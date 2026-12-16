@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
@@ -49,8 +50,8 @@ private val PAINTS = mapOf(
         shine = Color(0xFFDCE6F5), shineAlpha = 0.16f, headlights = Color(0xFFFFF3C4),
     ),
     "arctic_white" to Paint(
-        edge = Color(0xFFD3D8DF), side = Color(0xFFF3F5F8), middle = Color(0xFFFFFFFF), sideAt = 0.14f,
-        mirrors = Color(0xFFE4E7EC), outline = Color(0xFFAEB5C0), glass = Color(0xFF3B4A63) to Color(0xFF1C2638),
+        edge = Color(0xFFC4CBD6), side = Color(0xFFEFF2F6), middle = Color(0xFFFFFFFF), sideAt = 0.14f,
+        mirrors = Color(0xFFE4E7EC), outline = Color(0xFF8D96A5), glass = Color(0xFF3B4A63) to Color(0xFF1C2638),
         shine = Color(0xFFC9D2DE), shineAlpha = 0.12f, headlights = Color(0xFFFFC02E),
     ),
     "harbour_grey" to Paint(
@@ -102,12 +103,17 @@ private val RAIL = path("M27.8 58 C30 76 32.2 92 33.6 108 C35 126 35.4 146 35.3 
 private val DOOR_GAPS = path("M21.2 75.6 L27.4 74 M20.4 138 L26 139.4 M19.2 186 C22 186.6 24 186.2 26 185")
 private val SHOULDER = path("M24.2 80 C23.6 110 23.4 150 23 180 C22.8 200 24 218 27 232")
 private val MIRROR = path("M23 81.6 C19.8 82 16.4 83.4 13.4 86 C12.4 87 12 88.8 12.8 89.2 C13.6 89.6 15.6 88.8 17.6 87.8 C19.6 86.8 21.4 85.8 23 85Z")
+private val SHADOW = floatArrayOf(2f, 4f, 6f, 8f, 10f)
 private val PILLAR_BLACK = Color(0xFF060709)
 private val SUNROOF = path("M55 113 L85 113 Q91 113 91 119 L91 132 Q91 138 85 138 L55 138 Q49 138 49 132 L49 119 Q49 113 55 113Z")
 private val HEADLIGHT = path("M27.4 26 C30.4 16.6 37 9.2 46.4 5 C39.4 10 32.6 17.6 27.4 26Z")
 
 private val HOOD = path("M70 4 C82 4 90 5.4 95.5 8.8 C104 14.4 108.4 28 109 58.4 C98 54 86 52 70 52 C54 52 42 54 31 58.4 C31.6 28 36 14.4 44.5 8.8 C50 5.4 58 4 70 4Z")
 private val TRUNK = path("M34 232 C45 236 57 237.4 70 237.4 C83 237.4 95 236 106 232 L108 239 C104 245 94 249 70 249 C46 249 36 245 32 239Z")
+
+/** The car's paint around the openings, between the doors and behind the rear one; seen only with a door of that side open. */
+private val MIDDLE_FRAME = path("M21.2 132 L37 132 L37 143.4 L27 140.6 L21.2 138.6Z")
+private val REAR_FRAME = path("M21 176 L37 178 L37 184.2 L26 182 L21 182Z")
 
 /**
  * A left door, drawn shut; open, it turns by [angle] about [hinge]. [panel]: all of it, its outside (in the paint) to the left;
@@ -122,7 +128,7 @@ private val FRONT_DOOR = Door(
     panel = path("M21.2 74 C20.8 90 20.6 106 20.4 121 C20.4 123.6 21 125 22.4 126.6 L28 133.4 C29.2 134.8 30.6 134.6 31 133 C32 129.6 32.2 126 32 122 C31.6 106 30.4 92 27.8 78 L26 73Z"),
     glass = path("M27 79 C25.8 94 25.4 108 25.2 123 L31.4 130 C32.2 127 32.1 124 32 122 C31.6 106 30.4 92 27.8 78Z"),
     end = path("M20.4 120 C20.4 123.6 21 125 22.4 126.6 L28 133.4 C29.2 134.8 30.6 134.6 31 133 C31.6 131 31.9 128.6 32 126.4 L30.8 127.4 C28.6 126.8 25.4 123.4 23.6 120.8Z"),
-    opening = path("M22.6 76 L29.8 74 C33 92 35.4 108 36 134.2 L22 135.6Z"),
+    opening = path("M26.4 76.6 L29.8 76 C33 92 35.4 108 36 133.2 L24.6 133.2 Q23 133.2 23 131.6 L23 84Z"),
     cover = path("M19 58 L29.6 58 C30 64 30.6 70 31.4 76 L27.6 74.4 L19 76.4Z"),
 )
 private val REAR_DOOR = Door(
@@ -130,16 +136,17 @@ private val REAR_DOOR = Door(
     panel = path("M20.6 137.4 C20.3 150 20.1 162 19.8 173 C19.8 177 20 180 20.6 181.4 C21.4 182.8 23 182.4 24.4 181 C26 179.2 28 178.4 30 177.4 C32 176.4 32.6 175 32.6 172.6 L32.6 141 C32.6 138.8 31.6 137.6 29.6 137.4Z"),
     glass = path("M25.2 144.6 L32.6 146.4 L32.6 172.6 C32.4 175 31.8 176 30 177 C28.6 177.6 26.6 178.2 25 178.8Z"),
     end = path("M25.2 137.4 L29.6 137.4 C31.6 137.6 32.6 138.8 32.6 141 L32.6 147.2 L25.2 145Z"),
-    opening = path("M22 137 L36 137 C36.2 150 36 164 35.4 177 C33 181 28 183.4 21.2 184.6Z"),
-    cover = path("M21 135.4 L36 133 L36 146 L28.6 143.6 L21 138.4Z"),
+    opening = path("M23 139.4 L27 140.6 L37 143.4 L37 181 L26.4 179.2 Q22.8 178.4 22.8 174.8Z"),
+    cover = MIDDLE_FRAME,
 )
-/** The seats, seen through an open door. */
-private val SEATS = path("M27 103 H36 V127 H27 Q24.6 127 24.6 124 V106 Q24.6 103 27 103Z M27 150 H36 V172 H27 Q24.6 172 24.6 169 V153 Q24.6 150 27 150Z")
-
+/** The seats, seen through an open door, and over them their backrests. */
+private val SEATS = path("M29 98.4 H38 V122 H25.3 V102.1 Q25.3 98.4 29 98.4Z M26.6 148 H38 V171 H25.3 V149.3 Q25.3 148 26.6 148Z")
+private val BACKRESTS = path("M28 116.4 H38 V126 H28 Q24.8 126 24.8 122.8 V119.6 Q24.8 116.4 28 116.4Z M28 165.4 H38 V175 H28 Q24.8 175 24.8 171.8 V168.6 Q24.8 165.4 28 165.4Z")
 /** What is seen where a door was, and the edge that makes an open one stand out on every paint. */
 private val INSIDE = Color(0xFF24262D)
-private val CABIN = Color(0xFF0D0E12)
-private val SEAT = Color(0xFF3A3D46)
+private val CABIN = Color(0xFF2A2E37) to Color(0xFF0F1216)
+private val SEAT = Color(0xFF656B77) to Color(0xFF3C414C)
+private val BACKREST = Color(0xFF808694) to Color(0xFF4E545F)
 private val OPEN_EDGE = Color(0xFFFF8F3A)
 
 /** The headlights when they are off. */
@@ -174,6 +181,8 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, lights: List<
             scale(scale, scale, Offset.Zero)
             translate(0f, TOP)
         }) {
+            // A soft shadow on the ground: without it a white car is lost on the light card.
+            translate(0f, 1.5f) { for (width in SHADOW) drawPath(BODY, Color.Black, alpha = 0.035f, style = Stroke(width)) }
             for (side in 0..1) side(side) {
                 // On the front door: it turns with it, and so stays by the hinge.
                 rotate(FRONT_DOOR.angle * open[side].value, FRONT_DOOR.hinge) {
@@ -203,8 +212,11 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, lights: List<
                     drawPath(REAR_PILLAR, PILLAR_BLACK)
                 }
                 drawPath(HEADLIGHT, lerp(lerp(paint.side, HEADLIGHTS_OFF, 0.45f), paint.headlights, lamps))
+                val opened = maxOf(open[side].value, open[side + 2].value).coerceIn(0f, 1f)
+                drawPath(MIDDLE_FRAME, body, alpha = opened)
+                drawPath(REAR_FRAME, body, alpha = open[side + 2].value.coerceIn(0f, 1f))
                 // The rear door first: the front one's end may lie over it.
-                sideDoor(REAR_DOOR, open[side + 2].value, body, sideGlass, rail) { drawPath(REAR_DOOR.cover, PILLAR_BLACK) }
+                sideDoor(REAR_DOOR, open[side + 2].value, body, sideGlass, rail) { drawPath(REAR_DOOR.cover, body, alpha = opened) }
                 sideDoor(FRONT_DOOR, open[side].value, body, sideGlass, rail) {
                     clipPath(FRONT_DOOR.cover) {
                         drawPath(BODY, body)
@@ -225,12 +237,18 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, lights: List<
 private fun DrawScope.side(side: Int, draw: DrawScope.() -> Unit) =
     scale(if (side == 0) 1f else -1f, 1f, Offset(WIDTH / 2, 0f), draw)
 
+/** The seats, darker towards the roof, which shades them. */
+private fun DrawScope.cabin(door: Door, alpha: Float) = clipPath(door.opening) {
+    for ((shape, colours) in listOf(door.opening to CABIN, SEATS to SEAT, BACKRESTS to BACKREST)) {
+        drawPath(shape, Brush.horizontalGradient(0f to colours.first, 1f to colours.second, startX = 24f, endX = 36f), alpha = alpha)
+    }
+}
+
 /** A left door, open [by] 0..1: the cabin behind it, the door turned outwards, then [cover], which its hinged end goes under. */
 private fun DrawScope.sideDoor(door: Door, by: Float, body: Brush, glass: Color, rail: Color, cover: DrawScope.() -> Unit) {
     if (by <= 0.001f) return
     val edge = by.coerceIn(0f, 1f)
-    drawPath(door.opening, CABIN, alpha = edge)
-    clipPath(door.opening) { drawPath(SEATS, SEAT, alpha = edge) }
+    cabin(door, edge)
     val top = door.hinge.y
     rotate(door.angle * by, door.hinge) {
         drawPath(door.panel, body)
