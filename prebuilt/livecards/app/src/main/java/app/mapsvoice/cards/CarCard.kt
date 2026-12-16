@@ -210,22 +210,23 @@ private fun FuelUse(car: Bundle) {
     Tile {
         if (measured != null) {
             Title(car.int("fuel_use_km")?.let { "Fuel use, measured over $it km" } ?: "Fuel use, measured")
-            Big(one(measured), car.double("fuel_use_margin")?.let { "± ${one(it)} $FUEL_USE" } ?: FUEL_USE)
-            if (average != null) Note("Car's own average: ${one(average)} $FUEL_USE")
-            if (last50 != null) Note("Car's last 50 km: ${one(last50)} $FUEL_USE")
+            // The margin in km/L follows from the one in L/100 km: as many percent of the value.
+            val margin = car.double("fuel_use_margin")?.let { "± ${one(100 * it / (measured * measured))} " }.orEmpty()
+            if (measured < NO_FUEL) Line("No fuel used") else Big(one(100 / measured), "${margin}km/L")
+            if (average != null) Note("Car's own average: ${kmPerLitre(average)}")
+            if (last50 != null) Note("Car's last 50 km: ${kmPerLitre(last50)}")
         } else {
             Title(if (average == null && last50 == null) "Fuel use" else "Fuel use, by the car")
-            if (average != null) {
-                Big(one(average), "$FUEL_USE average")
-                if (last50 != null) Note("Last 50 km: ${one(last50)} $FUEL_USE")
-            } else if (last50 != null) Big(one(last50), "$FUEL_USE, last 50 km")
+            if (average != null) Line("Average: ${kmPerLitre(average)}")
+            if (last50 != null) Line("Last 50 km: ${kmPerLitre(last50)}")
         }
         if (note != null) Note(note)
     }
 }
 
-/** Litres of fuel for every 100 km driven. */
-private const val FUEL_USE = "L/100 km"
+/** BYD Destroyer Services gives litres per 100 km; shown in km per litre (owner's wish). Below NO_FUEL it was driven on electricity. */
+private fun kmPerLitre(litresPer100: Double) = if (litresPer100 < NO_FUEL) "no fuel used" else "${one(100 / litresPer100)} km/L"
+private const val NO_FUEL = 0.1
 
 @Composable
 private fun Distance(car: Bundle) {
