@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2
+
+- Android 10 support: street names, route-time pills and road shields on the map show their text again. On Android 10
+  and 11 the map's text is now drawn with Paint instead of Android 12's text shaper.
+
 ## 1.1.1
 
 - Car info: the headlights in the car's drawing follow the car instead of always being on. Needs BYD Destroyer Services
