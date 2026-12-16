@@ -198,8 +198,6 @@ private fun FuelUse(car: Bundle) {
     val average = car.double("fuel_use_car")
     val last50 = car.double("fuel_use_car_50")
     val measured = car.double("fuel_use").takeIf { car.getString("fuel_use_state") == "ok" }
-    val byCar = listOfNotNull(average?.let { "${one(it)} average" }, last50?.let { "${one(it)} last 50 km" })
-        .joinToString(" · ")
     val note = when (car.getString("fuel_use_state")) {
         "ok" -> null
         "too_early" -> "Measuring the real fuel use: too early to tell"
@@ -207,22 +205,27 @@ private fun FuelUse(car: Bundle) {
         "no_data" -> "Measuring the real fuel use: no readings yet"
         else -> null   // off: only the car's own numbers
     }
-    if (measured == null && byCar.isEmpty() && note == null) return
+    if (measured == null && average == null && last50 == null && note == null) return
+    // Every number with its unit (owner's wish), each on its own line: together they are too long for one.
     Tile {
-        Title("Fuel use")
         if (measured != null) {
-            Big(one(measured), "L/100 km")
-            val margin = car.double("fuel_use_margin")?.let { "± ${one(it)}" }
-            val over = car.int("fuel_use_km")?.let { "over $it km" }
-            Note(listOfNotNull("Measured", margin, over).joinToString(" "))
-            if (byCar.isNotEmpty()) Note("The car says $byCar")
+            Title(car.int("fuel_use_km")?.let { "Fuel use, measured over $it km" } ?: "Fuel use, measured")
+            Big(one(measured), car.double("fuel_use_margin")?.let { "± ${one(it)} $FUEL_USE" } ?: FUEL_USE)
+            if (average != null) Note("Car's own average: ${one(average)} $FUEL_USE")
+            if (last50 != null) Note("Car's last 50 km: ${one(last50)} $FUEL_USE")
         } else {
-            (average ?: last50)?.let { Big(one(it), "L/100 km") }
-            if (byCar.isNotEmpty()) Note("By the car: $byCar")
+            Title(if (average == null && last50 == null) "Fuel use" else "Fuel use, by the car")
+            if (average != null) {
+                Big(one(average), "$FUEL_USE average")
+                if (last50 != null) Note("Last 50 km: ${one(last50)} $FUEL_USE")
+            } else if (last50 != null) Big(one(last50), "$FUEL_USE, last 50 km")
         }
         if (note != null) Note(note)
     }
 }
+
+/** Litres of fuel for every 100 km driven. */
+private const val FUEL_USE = "L/100 km"
 
 @Composable
 private fun Distance(car: Bundle) {
