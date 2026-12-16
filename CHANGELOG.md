@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.8
+
+- Car info on a BYD Destroyer 05: the car's drawing is new, after the car's own top view in its instrument cluster. Open
+  doors go into the car at their hinges and show the seats, the wheels are visible (blue), Cosmos Black is deeper, and the
+  hood and trunk stand out more when open.
+- The headlights are the car's slim lamps with the strip of the driving light, and their light on the road is softer and
+  whiter. The drawing has a background of its own, a shade darker, so that the car and its light stand out.
+- Open doors never reach the tyre pressures and temperatures beside the car, whatever the text size.
+- Fuel use is in km/L, and every number has its unit.
+- The drawing can show the turn signals, with a moving arrow. They don't show yet: BYD Destroyer Services doesn't send them.
+- Android 10 support: the patch log no longer warns about two members that Android 10 has.
+
 ## 1.1.7
 
 - Car info on a BYD Destroyer 05: only the middle and rear pillars are black with the doors closed; the front pillars
