@@ -291,17 +291,21 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
 /** Is the high beam on? Third in the [Destroyer05Drawing]'s lights. */
 internal fun List<Int>?.highBeam() = this?.getOrNull(2) == 1
 
-private val BEAM_LAMP = path("M14 5 H15 C19.4 5 22 8 22 12 C22 16 19.4 19 15 19 H14 C12.6 17 12 14.6 12 12 C12 9.4 12.6 7 14 5Z")
-private val BEAM_RAYS = path("M2.5 6 H9.6 M2.5 9 H8.8 M2.5 12 H8.6 M2.5 15 H8.8 M2.5 18 H9.6")
+/** Is the low beam on? Second in them. */
+internal fun List<Int>?.lowBeam() = this?.getOrNull(1) == 1
 
-/** The blue high beam sign of every dashboard, for beside the card's title. */
+private val BEAM_LAMP = path("M13.6 4.6 H14.6 C19.2 4.6 22.2 7.8 22.2 12 C22.2 16.2 19.2 19.4 14.6 19.4 H13.6 C12 17.2 11.4 14.8 11.4 12 C11.4 9.2 12 6.8 13.6 4.6Z")
+private val HIGH_RAYS = path("M1.8 5.8 H9.4 M1.8 8.9 H8.4 M1.8 12 H8.2 M1.8 15.1 H8.4 M1.8 18.2 H9.4")
+private val LOW_RAYS = path("M9.4 5.6 L1.8 9.2 M8.4 9.8 L1.8 12.9 M8.2 14 L1.8 17 M9.2 17.6 L1.8 21.1")
+
+/** The dashboard's sign for the headlights, for beside the card's title: [high] blue with straight rays, else green with rays pointing down. */
 @Composable
-internal fun HighBeamSign(dark: Boolean, modifier: Modifier) = Canvas(modifier) {
-    val blue = if (dark) Color(0xFF7FA8FF) else Color(0xFF1F5BFF)
+internal fun BeamSign(high: Boolean, dark: Boolean, modifier: Modifier) = Canvas(modifier) {
+    val colour = if (high) (if (dark) Color(0xFF7FA8FF) else Color(0xFF1F5BFF)) else if (dark) Color(0xFF45D483) else Color(0xFF12803F)
     val scale = size.height / 24f
     withTransform({ scale(scale, scale, Offset.Zero) }) {
-        drawPath(BEAM_LAMP, blue)
-        drawPath(BEAM_RAYS, blue, style = Stroke(1.9f, cap = StrokeCap.Round))
+        drawPath(BEAM_LAMP, colour)
+        drawPath(if (high) HIGH_RAYS else LOW_RAYS, colour, style = Stroke(1.9f, cap = StrokeCap.Round))
     }
 }
 

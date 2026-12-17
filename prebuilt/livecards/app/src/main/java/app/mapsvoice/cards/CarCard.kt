@@ -295,7 +295,9 @@ private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
     Tile(ground = if (own == null) null else destroyer05Ground(dark)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature", Modifier.weight(1f))
-            if (own != null && car.list("lights").highBeam()) HighBeamSign(dark, Modifier.size(20.dp))
+            // With the high beam on the low one usually is too: one sign, the one that matters.
+            val lights = car.list("lights")
+            if (own != null && (lights.highBeam() || lights.lowBeam())) BeamSign(lights.highBeam(), dark, Modifier.size(24.dp))
         }
         val left = @Composable { m: Modifier -> TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), Alignment.Start, m) }
         val right = @Composable { m: Modifier -> TyrePair("Front right", psi(1), temp(1), "Rear right", psi(3), temp(3), Alignment.End, m) }

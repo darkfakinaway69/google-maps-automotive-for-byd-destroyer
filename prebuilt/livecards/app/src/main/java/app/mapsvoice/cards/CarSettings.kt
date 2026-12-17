@@ -63,7 +63,7 @@ internal fun CarSettings(values: Bundle, fonts: Fonts, action: (String) -> Unit)
                     Spacer(Modifier.width(16.dp))
                     Column {
                         Text("Car info", style = MaterialTheme.typography.titleLarge)
-                        if (own != null) Text("BYD Destroyer 05", style = MaterialTheme.typography.bodyMedium,
+                        if (own != null) Text("BYD Destroyer 05 Dynamic", style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

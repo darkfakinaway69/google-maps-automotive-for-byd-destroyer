@@ -14,7 +14,7 @@ import java.util.List;
  * have this car's name in them, so a car added later starts with its own.
  */
 final class Destroyer05 {
-    /** The car's name in BYD Destroyer Services (car_model). */
+    /** The car's name in BYD Destroyer Services (car_model); a trim may follow it. */
     private static final String MODEL = "BYD Destroyer 05";
 
     /** The parts of the page that can be turned off (on until then): id, name, description. Ids as in the module. */
@@ -40,7 +40,7 @@ final class Destroyer05 {
     }
 
     static boolean is(String model) {
-        return MODEL.equals(model);
+        return model != null && (model.equals(MODEL) || model.startsWith(MODEL + " "));
     }
 
     static boolean isKey(String key) {
