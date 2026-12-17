@@ -92,8 +92,8 @@ internal fun destroyer05Ground(dark: Boolean): Brush = Brush.verticalGradient(
 // The drawing is WIDTH x HEIGHT, the car itself starting at TOP: above it, the headlights' light. SWING is kept free on
 // both sides for the open doors, so that nothing beside the drawing is ever under one.
 private const val WIDTH = 140f
-private const val HEIGHT = 310f
-private const val TOP = 54f
+private const val HEIGHT = 290f
+private const val TOP = 34f
 private const val SWING = 9f
 internal const val DESTROYER_05_ASPECT = (WIDTH + 2 * SWING) / HEIGHT
 
@@ -192,8 +192,8 @@ private val LENS = Color(0xFF2B313C)
 
 /**
  * [lights]: what the car reports, 1 = on: parking lights, low beam, high beam, left and right turn signal; null (nothing
- * reported) draws them off. BYD Destroyer Services doesn't send the turn signals yet.
- * The parking lights light the strip of the driving light only, the beams also the road.
+ * reported) draws them off. BYD Destroyer Services sends the turn signals since 1.3.0 (API 7).
+ * The parking lights light the strip of the driving light only, the beams also the road, the high beam more strongly.
  * [doors]: 1 = open: left front, right front, left rear, right rear, hood, trunk. They swing open and shut,
  * within the drawing (SWING).
  */
@@ -204,6 +204,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
     }
     val beam by animateFloatAsState(if (lights != null && (lights.getOrNull(1) == 1 || lights.getOrNull(2) == 1)) 1f else 0f, label = "beam")
     val lamps by animateFloatAsState(if (lights != null && lights.take(3).any { it == 1 }) 1f else 0f, label = "lamps")
+    val high by animateFloatAsState(if (lights.highBeam()) 1f else 0f, label = "high beam")
     val signals = List(2) { side -> flashing(lights?.getOrNull(3 + side) == 1) }
     val paint = paint(colour)
     val light = ImageBitmap.imageResource(R.drawable.headlights)   // drawn by prebuilt/livecards/headlights.py
@@ -281,8 +282,26 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
                 drawPath(RAIL, body)
             }
             for (side in 0..1) side(side) { arrow(signals[side].value, dark) }
-            drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 90), alpha = beam)
+            drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = beam)
+            if (high > 0f) drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = high)
         }
+    }
+}
+
+/** Is the high beam on? Third in the [Destroyer05Drawing]'s lights. */
+internal fun List<Int>?.highBeam() = this?.getOrNull(2) == 1
+
+private val BEAM_LAMP = path("M14 5 H15 C19.4 5 22 8 22 12 C22 16 19.4 19 15 19 H14 C12.6 17 12 14.6 12 12 C12 9.4 12.6 7 14 5Z")
+private val BEAM_RAYS = path("M2.5 6 H9.6 M2.5 9 H8.8 M2.5 12 H8.6 M2.5 15 H8.8 M2.5 18 H9.6")
+
+/** The blue high beam sign of every dashboard, for beside the card's title. */
+@Composable
+internal fun HighBeamSign(dark: Boolean, modifier: Modifier) = Canvas(modifier) {
+    val blue = if (dark) Color(0xFF7FA8FF) else Color(0xFF1F5BFF)
+    val scale = size.height / 24f
+    withTransform({ scale(scale, scale, Offset.Zero) }) {
+        drawPath(BEAM_LAMP, blue)
+        drawPath(BEAM_RAYS, blue, style = Stroke(1.9f, cap = StrokeCap.Round))
     }
 }
 

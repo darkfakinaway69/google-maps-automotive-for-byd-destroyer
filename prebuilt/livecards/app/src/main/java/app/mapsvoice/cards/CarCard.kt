@@ -131,7 +131,7 @@ private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>,
                 "tyres" -> Tyres(car, own, dark)
                 "fuel_use" -> FuelUse(car)
                 "distance" -> Distance(car)
-                "openings" -> Openings(car, doorsDrawn = own != null && "tyres" in parts && car.list("tyres") != null)
+                "openings" -> Openings(car)
             }
         }
     }
@@ -244,21 +244,20 @@ private fun Distance(car: Bundle) {
 
 private val DOORS = listOf("left front", "right front", "left rear", "right rear", "hood", "trunk")
 
-/** [doorsDrawn]: the car's drawing already shows the open doors (owner's wish), so only the windows are left to say. */
+/** The doors are listed even when the car's drawing shows them open (owner, 2026-12-17). */
 @Composable
-private fun Openings(car: Bundle, doorsDrawn: Boolean) {
-    val doors = if (doorsDrawn) null else car.list("doors")
+private fun Openings(car: Bundle) {
+    val doors = car.list("doors")
     val windows = car.list("windows")
     if (doors == null && windows == null) return
-    val openDoors = DOORS.filterIndexed { i, _ -> doors?.getOrNull(i) == 1 }
     Tile {
-        Title(if (doorsDrawn) "Windows" else "Doors and windows")
+        Title(if (doors == null) "Windows" else if (windows == null) "Doors" else "Doors and windows")
         if (doors != null) {
-            val unknown = doors.any { it < 0 }
+            val open = DOORS.filterIndexed { i, _ -> doors.getOrNull(i) == 1 }
             Line(
                 when {
-                    openDoors.isNotEmpty() -> "Open: " + openDoors.joinToString(", ").cap()
-                    unknown -> "None reported open"
+                    open.isNotEmpty() -> "Doors open: " + open.joinToString(", ").cap()
+                    doors.any { it < 0 } -> "None reported open"
                     else -> "All doors closed"
                 },
             )
@@ -294,14 +293,17 @@ private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
     val temps = car.getIntArray("tyre_temps")
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
     Tile(ground = if (own == null) null else destroyer05Ground(dark)) {
-        Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature", Modifier.weight(1f))
+            if (own != null && car.list("lights").highBeam()) HighBeamSign(dark, Modifier.size(20.dp))
+        }
         val left = @Composable { m: Modifier -> TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), Alignment.Start, m) }
         val right = @Composable { m: Modifier -> TyrePair("Front right", psi(1), temp(1), "Rear right", psi(3), temp(3), Alignment.End, m) }
         if (own == null) Row(Modifier.fillMaxWidth().height(if (temps == null) 120.dp else 190.dp)) {
             left(Modifier.weight(1f))
             right(Modifier.weight(1f))
         } else AroundCar(
-            Modifier.fillMaxWidth().weight(1f).heightIn(min = if (temps == null) 200.dp else 240.dp),
+            Modifier.fillMaxWidth().weight(1f).heightIn(min = if (temps == null) 170.dp else 200.dp)   // low, so that another section fits below (owner),
             left = { left(Modifier) }, right = { right(Modifier) },
         ) {
             Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxSize())
