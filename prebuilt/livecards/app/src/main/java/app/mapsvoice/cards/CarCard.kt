@@ -305,7 +305,7 @@ private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
             left(Modifier.weight(1f))
             right(Modifier.weight(1f))
         } else AroundCar(
-            Modifier.fillMaxWidth().weight(1f).heightIn(min = if (temps == null) 170.dp else 200.dp)   // low, so that another section fits below (owner),
+            Modifier.fillMaxWidth().weight(1f).heightIn(min = if (temps == null) 170.dp else 200.dp),   // low, so that another section fits below (owner)
             left = { left(Modifier) }, right = { right(Modifier) },
         ) {
             Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxSize())
