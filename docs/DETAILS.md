@@ -197,8 +197,9 @@ aside) is Now playing's, so selecting this patch applies that one too. Without a
   a litre.
 - Tyre pressure is in psi with two decimals; the car sends whole kPa. Tyre temperature (°C) shows under it when the car
   reports it. This needs BYD Destroyer Services 1.1.0 or newer (`tyre_temps`, API 6); 1.1.1 or newer puts them on the right tyres.
-- Doors, tyre pressure and the left front window are confirmed on a BYD Destroyer 05, which doesn't report its other
-  windows. A tile is left out when the car reports nothing for it.
+- Doors, tyre pressure and the driver window are confirmed on a BYD Destroyer 05, which doesn't report its other windows.
+  Doors and windows are named by seat, for a left-hand drive car. Only what the car reports is named, and "All windows
+  closed" needs all four. A tile is left out when the car reports nothing for it.
 - On a BYD Destroyer 05 the open doors, hood and trunk are shown on the drawing (they swing open, with an orange edge),
   and in text too. The drawing's shape follows the car's own top view in its instrument cluster. With the doors closed the
   middle and rear pillars are black (the front ones are in the paint); they take the paint colour around a side's open

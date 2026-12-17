@@ -242,44 +242,18 @@ private fun Distance(car: Bundle) {
     }
 }
 
-private val DOORS = listOf("left front", "right front", "left rear", "right rear", "hood", "trunk")
-
 /** The doors are listed even when the car's drawing shows them open (owner, 2026-12-17). */
 @Composable
 private fun Openings(car: Bundle) {
-    val doors = car.list("doors")
-    val windows = car.list("windows")
+    val doors = car.list("doors")?.let(::doorsText)
+    val windows = car.list("windows")?.let(::windowsText)
     if (doors == null && windows == null) return
     Tile {
         Title(if (doors == null) "Windows" else if (windows == null) "Doors" else "Doors and windows")
-        if (doors != null) {
-            val open = DOORS.filterIndexed { i, _ -> doors.getOrNull(i) == 1 }
-            Line(
-                when {
-                    open.isNotEmpty() -> "Doors open: " + open.joinToString(", ").cap()
-                    doors.any { it < 0 } -> "None reported open"
-                    else -> "All doors closed"
-                },
-            )
-        }
-        if (windows != null) {
-            val open = DOORS.take(4).mapIndexedNotNull { i, name ->
-                windows.getOrNull(i)?.takeIf { it > 0 }?.let { "$name $it%" }
-            }
-            Line(
-                when {
-                    open.isNotEmpty() -> "Windows open: " + open.joinToString(", ").cap()
-                    // A Destroyer 05 only reports the left front one: name it, so the others don't pass for closed.
-                    windows.any { it < 0 } -> "Closed: " + DOORS.take(4).filterIndexed { i, _ -> windows.getOrNull(i) == 0 }
-                        .joinToString(", ") { "$it window" }.cap()
-                    else -> "All windows closed"
-                },
-            )
-        }
+        if (doors != null) Line(doors)
+        if (windows != null) Line(windows)
     }
 }
-
-private fun String.cap() = replaceFirstChar { it.uppercase() }
 
 private const val KPA_PER_PSI = 6.894757f
 
