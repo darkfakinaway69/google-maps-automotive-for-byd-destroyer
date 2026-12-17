@@ -2,7 +2,7 @@
 
 ## 1.1.8
 
-The long-term stable version. This is everything new since 1.0.0.
+Everything new since 1.0.0.
 
 **For Car info, also update BYD Destroyer Services to 1.1.2.**
 
