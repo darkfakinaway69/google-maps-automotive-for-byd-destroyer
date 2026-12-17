@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.9-dev.2
+
+**For Car info, also update BYD Destroyer Services to 1.3.0.dev-2.**
+
+### Fixed
+
+- Maps closing when the Car info card opens on a BYD Destroyer 05.
+
 ## 1.1.9-dev.1
 
 **For Car info, also update BYD Destroyer Services to 1.3.0.dev-1.**

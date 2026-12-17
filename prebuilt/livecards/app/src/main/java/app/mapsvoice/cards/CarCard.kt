@@ -344,12 +344,15 @@ private fun TyrePair(
     front: String, frontPsi: String?, frontTemp: String?, rear: String, rearPsi: String?, rearTemp: String?,
     side: Alignment.Horizontal, modifier: Modifier,
 ) {
-    // Two boxes with the axles in their middles.
-    val split = 2 * REAR_AXLE - 1
+    // Two boxes with the axles in their middles, as tall as fits. A weight of 0 crashes Compose (1.1.9-dev.1), so no empty spacers.
+    val top = (1 - 2 * (REAR_AXLE - FRONT_AXLE)).coerceAtLeast(0f)
+    val split = 2 * FRONT_AXLE - top
+    val rest = 1 - (2 * REAR_AXLE - split)
     Column(modifier.fillMaxHeight()) {
-        Spacer(Modifier.weight(2 * FRONT_AXLE - split))
-        Tyre(front, frontPsi, frontTemp, side, Modifier.weight(2 * (split - FRONT_AXLE)))
-        Tyre(rear, rearPsi, rearTemp, side, Modifier.weight(1 - split))
+        if (top > 0.001f) Spacer(Modifier.weight(top))
+        Tyre(front, frontPsi, frontTemp, side, Modifier.weight(split - top))
+        Tyre(rear, rearPsi, rearTemp, side, Modifier.weight(2 * (REAR_AXLE - split)))
+        if (rest > 0.001f) Spacer(Modifier.weight(rest))
     }
 }
 
