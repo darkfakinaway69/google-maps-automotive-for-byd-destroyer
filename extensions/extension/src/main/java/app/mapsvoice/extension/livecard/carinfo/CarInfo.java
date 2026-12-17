@@ -40,7 +40,7 @@ public final class CarInfo {
 
     /**
      * Reads the car, for the card: "status" (ok, missing, old, off, not_allowed, unavailable, error) and, with ok,
-     * "car" (the app's reply as it is) and "model" (the car's name there). Not on the main thread: it waits for the other app.
+     * "car" (the app's reply as it is) and "info" (what {@link #info} gives). Not on the main thread: it waits for the other app.
      */
     static Bundle read(Context context) {
         Bundle result = new Bundle();
@@ -53,7 +53,7 @@ public final class CarInfo {
                 status = car == null ? "error" : car.getBoolean("ok") ? "ok" : reason(context, car.getString("error"));
                 if ("ok".equals(status)) {
                     result.putBundle("car", car);
-                    result.putString("model", model(context));
+                    result.putBundle("info", info(context));
                 }
             }
         } catch (Throwable error) {
@@ -64,11 +64,10 @@ public final class CarInfo {
         return result;
     }
 
-    /** The car's name in BYD Destroyer Services, or null. Needs no access there. Not on the main thread. */
-    static String model(Context context) {
+    /** Which car it is, by BYD Destroyer Services ("car_model", "car_trim", "has_sunroof"…), or null. Needs no access there. Not on the main thread. */
+    static Bundle info(Context context) {
         try {
-            Bundle info = call(context, "info");
-            return info == null ? null : info.getString("car_model");
+            return call(context, "info");
         } catch (Throwable missing) {   // the app isn't installed
             return null;
         }
