@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.9-dev.1
+
+**For Car info, also update BYD Destroyer Services to 1.3.0.dev-1.**
+
+### New
+
+- **Turn signals and hazards** on the drawing: an arrow that moves and blinks with the car's lights.
+- **Low and high beam symbols** beside the title. High beam also lights up longer on the drawing.
+- **Doors** are listed together with the windows.
+- **BYD Destroyer 05 Premium:** the sunroof shows by itself. You can still change it in the settings.
+
+### Improved
+
+- The tyre section is smaller, so more of Car info fits on the card.
+
+The lights, turn signals and hazards haven't been confirmed on a car yet.
+
 ## 1.1.8
 
 Everything new since 1.0.0.
