@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.10
+
+### Improved
+
+- **Doors and windows** in Car info are named by seat, for left-hand drive cars, and open and closed are worded the same way: "Driver window closed", "Driver window 14% open".
+
 ## 1.1.9
 
 **For Car info, also update BYD Destroyer Services to 1.3.0.**
