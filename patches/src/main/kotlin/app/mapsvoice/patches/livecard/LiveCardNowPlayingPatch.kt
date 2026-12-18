@@ -5,6 +5,7 @@ import app.mapsvoice.patches.settings.addToBydSettings
 import app.mapsvoice.patches.music.COMPATIBILITY_YOUTUBE_MUSIC
 import app.mapsvoice.patches.music.MediaBrowserAllowlistFingerprint
 import app.mapsvoice.patches.music.COMPATIBILITY_SPOTIFY_BYD
+import app.mapsvoice.patches.spotify.COMPATIBILITY_SPOTIFY_PHONE
 import app.mapsvoice.patches.music.spotifyOnGetRoot
 import app.mapsvoice.patches.music.allowSpotifyCaller
 import app.mapsvoice.patches.music.spotifySees
@@ -139,8 +140,8 @@ val liveCardNowPlayingSupportPatch = patch(
     description = "Lets Google Maps Automotive show the song of YouTube Music or Spotify on its " +
         "\"Live card: Now playing\". Nothing else changes in the music app.",
 ) {
-    // Spotify: only BYD Multi Patcher's Spotify (com.spotify.musia, 8.9.76 and 9.1.82) for now.
-    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY_BYD)
+    // Spotify: BYD Multi Patcher's (com.spotify.musia, 8.9.76 and 9.1.82), and Spotify 9.2.14 (com.spotify.music).
+    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY_BYD, COMPATIBILITY_SPOTIFY_PHONE)
     extendWith("extensions/extension.mpe")
 
     execute {

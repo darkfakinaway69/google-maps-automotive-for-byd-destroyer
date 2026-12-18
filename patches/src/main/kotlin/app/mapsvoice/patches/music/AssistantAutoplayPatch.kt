@@ -1,5 +1,6 @@
 package app.mapsvoice.patches.music
 
+import app.mapsvoice.patches.spotify.COMPATIBILITY_SPOTIFY_PHONE
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -90,8 +91,8 @@ val assistantAutoplayPatch = patch(
         "Music or Spotify screen). In YouTube Music it also plays the top result for its (or, optionally, any " +
         "app's) play-from-search requests instead of only showing the search results.",
 ) {
-    // Spotify: BYD Multi Patcher's (com.spotify.musia, 8.9.76 and 9.1.82) only, for now.
-    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY_BYD)
+    // Spotify: BYD Multi Patcher's (com.spotify.musia, 8.9.76 and 9.1.82), and Spotify 9.2.14 (com.spotify.music).
+    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY_BYD, COMPATIBILITY_SPOTIFY_PHONE)
     extendWith("extensions/extension.mpe")
     everyRequestOption()
 

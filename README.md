@@ -29,6 +29,18 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 | Android 10 support | Runs Maps on Android 10 and 11 head units (DiLink 3). |
 | Patch log | **For the developer only: don't select it** unless asked. Adds a "Maps log" icon to record a log. |
 
+**Spotify 9.2.14** (`com.spotify.music`), based on [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) by AR-D-R
+
+| Patch | What it does |
+|---|---|
+| Sign-in on head units | **Experimental.** Turns off sign-in steps that can't work on a head unit without Google Play services or in a patched Spotify: reCAPTCHA, Credential Manager, passkeys and saved sign-ins. |
+| Song on the instrument cluster | Shows the song, play / pause and its progress on the BYD instrument cluster. From BYD Multi Patcher. |
+| Interface scale | Makes Spotify's text, buttons and covers larger: 100–150 %, 115 % by default. |
+| Player on the left | Puts the player and its side panel on the left, for left-hand-drive cars. From BYD Multi Patcher. |
+
+If the head unit already has a Spotify, also select Morphe's own **Clone app** patch (Morphe's patch source) with a
+package name such as `com.spotify.musia`, so both can be installed.
+
 **YouTube Music and Spotify**
 
 | Patch | What it does |
@@ -63,12 +75,14 @@ How each patch works, its settings and its limits: [docs/DETAILS.md](docs/DETAIL
 | Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300002.E** | 12L or newer; 10 and 11 with Android 10 support |
 | YouTube Music | `com.google.android.apps.youtube.music` | **9.35.54** | 8.0 or newer |
 | Spotify | `com.spotify.musia` | **9.1.82.2161** or **8.9.76.538**, from [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) (patch its `.apkm`) | 8.0 / 5.0 or newer |
+| Spotify (Spotify 9.2.14 patches) | `com.spotify.music` | **9.2.14.22** (APKM) | 7.0 or newer |
 
 Other versions may work; use these if something doesn't.
 
 ## Note
 
 1. Spotify patches are untested. I am having issues with Spotify in my head unit.
+2. Spotify 9.2.14 patches: if sign-in still fails, Morphe's own **Spoof signature** patch may be worth a try.
 
 ## Related
 

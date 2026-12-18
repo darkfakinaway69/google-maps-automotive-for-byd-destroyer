@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0-dev.4
+
+### New
+
+- **Spotify 9.2.14** (`com.spotify.music`), patches based on BYD Multi Patcher:
+  - **Sign-in on head units** (experimental): turns off reCAPTCHA and Google sign-in services at sign-in.
+  - **Song on the instrument cluster**.
+  - **Interface scale**: 100–150 %, 115 % by default.
+  - **Player on the left**.
+- **Live card: Now playing support** and **Assistant autoplay** also work with Spotify 9.2.14.
+
 ## 1.1.13
 
 ### Improved
