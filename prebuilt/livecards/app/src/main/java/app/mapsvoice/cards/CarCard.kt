@@ -260,9 +260,11 @@ private const val KPA_PER_PSI = 6.894757f
 @Composable
 private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
     val tyres = car.list("tyres") ?: return
-    // The car reports kPa (confirmed on the Destroyer 05, 2026-12-16: 230-242). Shown in psi with two decimals, so a
-    // change of 1 kPa (about 0.15 psi) still shows.
-    fun psi(i: Int) = tyres.getOrNull(i)?.takeIf { it >= 0 }?.let { String.format(Locale.US, "%.2f", it / KPA_PER_PSI) }
+    // The car reports kPa (Destroyer 05, 2026-12-16: 230-242). In the unit chosen in BYD Destroyer Services (API 8, owner
+    // 2026-12-18): psi with two decimals, so a change of 1 kPa (about 0.15 psi) still shows, or kPa.
+    val kpa = car.getString("pressure_unit") == "kpa"
+    val label = if (kpa) "kPa" else "psi"
+    fun psi(i: Int) = tyres.getOrNull(i)?.takeIf { it >= 0 }?.let { if (kpa) "$it" else String.format(Locale.US, "%.2f", it / KPA_PER_PSI) }
     // °C, only there when the car reports it (BYD Destroyer Services API 6). Below zero is a real value, so not list().
     val temps = car.getIntArray("tyre_temps")
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
@@ -273,8 +275,8 @@ private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
             val lights = car.list("lights")
             if (own != null && (lights.highBeam() || lights.lowBeam())) BeamSign(lights.highBeam(), dark, Modifier.size(24.dp))
         }
-        val left = @Composable { m: Modifier -> TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), Alignment.Start, m) }
-        val right = @Composable { m: Modifier -> TyrePair("Front right", psi(1), temp(1), "Rear right", psi(3), temp(3), Alignment.End, m) }
+        val left = @Composable { m: Modifier -> TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), label, Alignment.Start, m) }
+        val right = @Composable { m: Modifier -> TyrePair("Front right", psi(1), temp(1), "Rear right", psi(3), temp(3), label, Alignment.End, m) }
         if (own == null) Row(Modifier.fillMaxWidth().height(if (temps == null) 120.dp else 190.dp)) {
             left(Modifier.weight(1f))
             right(Modifier.weight(1f))
@@ -315,7 +317,7 @@ private fun AroundCar(modifier: Modifier, left: @Composable () -> Unit, right: @
 /** One side's tyres, each beside its wheel in the Destroyer 05's drawing. */
 @Composable
 private fun TyrePair(
-    front: String, frontPsi: String?, frontTemp: String?, rear: String, rearPsi: String?, rearTemp: String?,
+    front: String, frontPsi: String?, frontTemp: String?, rear: String, rearPsi: String?, rearTemp: String?, unit: String,
     side: Alignment.Horizontal, modifier: Modifier,
 ) {
     // Two boxes with the axles in their middles, as tall as fits. A weight of 0 crashes Compose (1.1.9-dev.1), so no empty spacers.
@@ -324,17 +326,17 @@ private fun TyrePair(
     val rest = 1 - (2 * REAR_AXLE - split)
     Column(modifier.fillMaxHeight()) {
         if (top > 0.001f) Spacer(Modifier.weight(top))
-        Tyre(front, frontPsi, frontTemp, side, Modifier.weight(split - top))
-        Tyre(rear, rearPsi, rearTemp, side, Modifier.weight(2 * (REAR_AXLE - split)))
+        Tyre(front, frontPsi, frontTemp, unit, side, Modifier.weight(split - top))
+        Tyre(rear, rearPsi, rearTemp, unit, side, Modifier.weight(2 * (REAR_AXLE - split)))
         if (rest > 0.001f) Spacer(Modifier.weight(rest))
     }
 }
 
 @Composable
-private fun Tyre(name: String, psi: String?, temp: String?, side: Alignment.Horizontal, modifier: Modifier) =
+private fun Tyre(name: String, psi: String?, temp: String?, unit: String, side: Alignment.Horizontal, modifier: Modifier) =
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = side) {
         Note(name)
-        Big(psi ?: "–", "psi", MaterialTheme.typography.titleLarge, 4.dp)      // fits beside the drawing on one line
+        Big(psi ?: "–", unit, MaterialTheme.typography.titleLarge, 4.dp)      // fits beside the drawing on one line
         if (temp != null) Line(temp)
     }
 

@@ -53,7 +53,7 @@ public final class CarInfo {
                 status = car == null ? "error" : car.getBoolean("ok") ? "ok" : reason(context, car.getString("error"));
                 if ("ok".equals(status)) {
                     result.putBundle("car", car);
-                    result.putBundle("info", info(context));
+                    result.putBundle("info", infoSometimes(context));
                 }
             }
         } catch (Throwable error) {
@@ -62,6 +62,19 @@ public final class CarInfo {
         }
         result.putString("status", status);
         return result;
+    }
+
+    private static Bundle known;
+    private static long knownAt;
+
+    /** {@link #info}, asked again only every half minute while the card reads every 2 s: the car picked there seldom changes. */
+    private static synchronized Bundle infoSometimes(Context context) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (known == null || now - knownAt > 30_000) {
+            known = info(context);
+            knownAt = now;
+        }
+        return known;
     }
 
     /** Which car it is, by BYD Destroyer Services ("car_model", "car_trim", "has_sunroof"…), or null. Needs no access there. Not on the main thread. */

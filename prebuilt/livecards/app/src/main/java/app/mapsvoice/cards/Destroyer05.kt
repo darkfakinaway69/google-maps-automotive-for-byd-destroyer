@@ -205,7 +205,10 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
     val beam by animateFloatAsState(if (lights != null && (lights.getOrNull(1) == 1 || lights.getOrNull(2) == 1)) 1f else 0f, label = "beam")
     val lamps by animateFloatAsState(if (lights != null && lights.take(3).any { it == 1 }) 1f else 0f, label = "lamps")
     val high by animateFloatAsState(if (lights.highBeam()) 1f else 0f, label = "high beam")
-    val signals = List(2) { side -> flashing(lights?.getOrNull(3 + side) == 1) }
+    // One clock for both sides, so hazards blink together (owner, 2026-12-18: they didn't).
+    val on = List(2) { side -> lights?.getOrNull(3 + side) == 1 }
+    val clock = flashing(on.any { it })
+    fun signalAt(side: Int) = if (on[side]) clock.value else -1f
     val paint = paint(colour)
     val light = ImageBitmap.imageResource(R.drawable.headlights)   // drawn by prebuilt/livecards/headlights.py
     Canvas(modifier) {
@@ -233,7 +236,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
                 rotate(FRONT_DOOR.angle * open[side].value, FRONT_DOOR.hinge) {
                     drawPath(MIRROR, paint.mirrors)
                     drawPath(MIRROR, outline ?: line, style = Stroke(1f))
-                    signal(MIRROR_SIGNAL, signals[side].value)
+                    signal(MIRROR_SIGNAL, signalAt(side))
                 }
             }
             drawPath(BODY, body)
@@ -265,7 +268,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
                 drawPath(HEADLIGHT, lerp(lerp(paint.side, HEADLIGHTS_OFF, 0.45f), LENS, lamps))
                 drawPath(DRIVING_LIGHT, paint.headlights, alpha = 0.3f * lamps, style = Stroke(3.2f, cap = StrokeCap.Round))   // its glow
                 drawPath(DRIVING_LIGHT, paint.headlights, alpha = lamps, style = Stroke(1.2f, cap = StrokeCap.Round))
-                signal(SIGNAL, signals[side].value)
+                signal(SIGNAL, signalAt(side))
                 val opened = maxOf(open[side].value, open[side + 2].value).coerceIn(0f, 1f)
                 drawPath(MIDDLE_FRAME, body, alpha = opened)
                 drawPath(REAR_FRAME, body, alpha = open[side + 2].value.coerceIn(0f, 1f))
@@ -281,7 +284,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
                 }
                 drawPath(RAIL, body)
             }
-            for (side in 0..1) side(side) { arrow(signals[side].value, dark) }
+            for (side in 0..1) side(side) { arrow(signalAt(side), dark) }
             drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = beam)
             if (high > 0f) drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = high)
         }
