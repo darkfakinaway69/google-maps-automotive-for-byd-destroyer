@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0-dev.3
+
+### Fixed
+
+- **Spotify Automotive – Head unit launcher:** the sign-in screen kept loading. The icon now first connects to Spotify's player, as Android Automotive's media centre does, which starts Spotify; then it opens the sign-in Spotify asks for.
+
 ## 1.2.0-dev.2
 
 ### New

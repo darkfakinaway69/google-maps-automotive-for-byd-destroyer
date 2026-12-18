@@ -92,16 +92,7 @@ internal val spotifyAutomotiveOnGetRoot: MutableMethod?
  * by package name and certificate (and the car's own apps by user id).
  */
 internal fun allowSpotifyAutomotiveCaller(root: MutableMethod, extensionClass: String, patchName: String) {
-    if (AccessFlags.STATIC.isSet(root.accessFlags)) throw PatchException("$patchName: unexpected Spotify onGetRoot $root")
-    fun isCheck(ref: MethodReference) = ref.returnType == "Z" &&
-        ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "I")
-    val check = root.instructions.firstNotNullOfOrNull { ins ->
-        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-        ref?.takeIf { ins.opcode == Opcode.INVOKE_VIRTUAL && isCheck(it) }
-    } ?: throw PatchException("$patchName: no caller check in Spotify's $root")
-    val checkMethod = mutableClassDefBy(check.definingClass).methods.singleOrNull {
-        it.name == check.name && isCheck(it) && it.implementation != null
-    } ?: throw PatchException("$patchName: Spotify's caller check $check has no code")
+    val checkMethod = spotifyAutomotiveCallerCheck(root, patchName)
 
     root.addInstructions(
         0,
@@ -121,6 +112,20 @@ internal fun allowSpotifyAutomotiveCaller(root: MutableMethod, extensionClass: S
         """,
         ExternalLabel("check", checkMethod.getInstruction(0)),
     )
+}
+
+/** Spotify Automotive's caller check (package, user id) boolean, the one its onGetRoot [root] calls. */
+internal fun spotifyAutomotiveCallerCheck(root: MutableMethod, patchName: String): MutableMethod {
+    if (AccessFlags.STATIC.isSet(root.accessFlags)) throw PatchException("$patchName: unexpected Spotify onGetRoot $root")
+    fun isCheck(ref: MethodReference) = ref.returnType == "Z" &&
+        ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "I")
+    val check = root.instructions.firstNotNullOfOrNull { ins ->
+        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.takeIf { ins.opcode == Opcode.INVOKE_VIRTUAL && isCheck(it) }
+    } ?: throw PatchException("$patchName: no caller check in Spotify's $root")
+    return mutableClassDefBy(check.definingClass).methods.singleOrNull {
+        it.name == check.name && isCheck(it) && it.implementation != null
+    } ?: throw PatchException("$patchName: Spotify's caller check $check has no code")
 }
 
 /** Spotify's onGetRoot (package, user id, ...): it ignores callers its check doesn't trust. */

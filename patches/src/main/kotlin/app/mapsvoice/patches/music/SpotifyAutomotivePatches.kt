@@ -33,12 +33,14 @@ import java.util.logging.Logger
 //   account left over from an earlier sign-in that gets removed no longer signs out the current one: StableSignIn
 //   .ignoreRemoval lets Spotify sign out only when no Spotify account is left.
 //
-// Head unit launcher: Spotify Automotive has no app icon: Android Automotive's media centre opens it. A launcher icon
-// opens Spotify's sign-in (QR code) while signed out, and Spotify's settings page (account, Jam, sign out) once signed
-// in. It also marks the automotive feature as not required, so the app installs on head units that don't declare it.
+// Head unit launcher: Spotify Automotive has no app icon: Android Automotive's media centre opens it. Like a media
+// centre, the launcher icon first connects to Spotify's player (which starts Spotify's core; the sign-in screen alone
+// keeps loading), then opens the sign-in the player asks for (QR code) while signed out, and Spotify's settings page
+// (account, Jam, sign out) once signed in. Spotify's caller check lets Spotify's own user id in for this. It also marks the automotive feature as not required, so the app installs on head units that don't declare it.
 
 private const val SIGN_IN_CLASS = "Lapp/mapsvoice/extension/spotify/StableSignIn;"
 private const val LAUNCHER_ACTIVITY = "app.mapsvoice.extension.spotify.SpotifyLauncher"
+private const val LAUNCHER_CLASS = "Lapp/mapsvoice/extension/spotify/SpotifyLauncher;"
 
 /** Settings.Secure.getString(ContentResolver, String) String. */
 private fun isSecureGetString(ref: MethodReference) =
@@ -126,6 +128,23 @@ val spotifyHeadUnitLauncherPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // The launcher connects to Spotify's own player (as a media centre does, which starts Spotify's core), but
+        // Spotify's allowlist checks its original signature: let Spotify itself (its own user id) in.
+        val root = spotifyAutomotiveOnGetRoot
+            ?: throw PatchException("Head unit launcher: no Spotify Automotive player service (onGetRoot)")
+        spotifyAutomotiveCallerCheck(root, "Head unit launcher").apply {
+            addInstructionsAtControlFlowLabel(
+                0,
+                """
+                    invoke-static { p2 }, $LAUNCHER_CLASS->selfCaller(I)Z
+                    move-result t0
+                    if-eqz t0, :check
+                    return t0
+                """,
+                ExternalLabel("check", getInstruction(0)),
+            )
+        }
+
         resourceXml("AndroidManifest.xml").use { manifest ->
             // Installs and runs without android.hardware.type.automotive (BYD DiLink and other head units).
             manifest.elements("uses-feature")
