@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.11
+
+**For psi or kPa, also update BYD Destroyer Services to 1.3.2.**
+
+### New
+
+- **Tyre pressure in psi or kPa:** follows the choice in BYD Destroyer Services.
+
+### Fixed
+
+- With the hazards on, both sides of the car blink together.
+
+### Improved
+
+- Car info asks BYD Destroyer Services less often, so it does less work.
+
 ## 1.1.10
 
 ### Improved
