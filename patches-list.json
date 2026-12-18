@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0-dev.1",
+  "version": "1.2.0-dev.2",
   "patches": [
     {
       "name": "Android 10 support",
@@ -521,6 +521,48 @@
             "RHVoice": "com.github.olga_yakovleva.rhvoice.android",
             "eSpeak NG": "com.reecedunn.espeak",
             "Google Speech Services (no change)": "maps"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Package name",
+      "description": "Renames Spotify Automotive (com.spotify.headunit by default), so it installs next to another Spotify on the head unit, such as the one that came with the car.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify Automotive",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": "5.7.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Renamed (com.spotify.headunit, the default): installs next to another Spotify, such as the one that came with the car. Original (com.spotify.music): only if no other com.spotify.music is installed. Keep the name starting with com.spotify. so Maps' Live card finds it.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "com.spotify.headunit",
+          "values": {
+            "com.spotify.headunit (renamed, default)": "com.spotify.headunit",
+            "com.spotify.music (original)": "com.spotify.music"
           }
         }
       ]
