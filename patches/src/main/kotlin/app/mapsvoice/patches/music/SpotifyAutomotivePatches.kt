@@ -1,6 +1,7 @@
 package app.mapsvoice.patches.music
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -9,6 +10,7 @@ import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
@@ -146,6 +148,111 @@ val spotifyHeadUnitLauncherPatch = patch(
                     }
                 }
             }
+        }
+    }
+}
+
+// Package name: a head unit can't install Spotify Automotive next to another com.spotify.music (such as an old
+// Spotify that came with the car), as the signature differs. Renamed, it installs next to it. Android keeps per app:
+// its package, its own permissions and its content provider names, so those are renamed with it; Spotify's Android
+// account type (com.spotify) too, so its sign-in can't clash with another Spotify's accounts.
+
+private const val SPOTIFY_PACKAGE = "com.spotify.music"
+private const val HEAD_UNIT_PACKAGE = "com.spotify.headunit"
+private val PACKAGE_NAME_REGEX = Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+")
+
+private val spotifyPackageNameOption = stringOption(
+    key = "packageName",
+    default = HEAD_UNIT_PACKAGE,
+    values = mapOf(
+        "$HEAD_UNIT_PACKAGE (renamed, default)" to HEAD_UNIT_PACKAGE,
+        "$SPOTIFY_PACKAGE (original)" to SPOTIFY_PACKAGE,
+    ),
+    title = "Package name",
+    description = "Renamed ($HEAD_UNIT_PACKAGE, the default): installs next to another Spotify, such as the one that " +
+        "came with the car. Original ($SPOTIFY_PACKAGE): only if no other $SPOTIFY_PACKAGE is installed. Keep the " +
+        "name starting with com.spotify. so Maps' Live card finds it.",
+    required = true,
+) { it != null && PACKAGE_NAME_REGEX.matches(it.trim()) }
+
+@Suppress("unused")
+val spotifyPackageNamePatch = patch(
+    name = "Package name",
+    description = "Renames Spotify Automotive ($HEAD_UNIT_PACKAGE by default), so it installs next to another " +
+        "Spotify on the head unit, such as the one that came with the car.",
+) {
+    compatibleWith(COMPATIBILITY_SPOTIFY_AUTOMOTIVE)
+    extendWith("extensions/extension.mpe")
+    spotifyPackageNameOption()
+
+    execute {
+        val target = spotifyPackageNameOption.value!!.trim()
+        if (target == SPOTIFY_PACKAGE) return@execute
+
+        // Values first, while the resource table and the manifest still have the same package name.
+        resourceXml("res/values/strings.xml").use { strings ->
+            strings.resource("account_type").text = target
+            strings.resource("media_provider_authority").text = "$target.mediaapi"
+        }
+        // Stable sign-in and Head unit launcher look for accounts of the new type.
+        mutableClassDefBy(SIGN_IN_CLASS).methods.single { it.name == "accountType" }
+            .addInstructions(0, "const-string v0, \"$target\"\nreturn-object v0")
+    }
+
+    // The manifest last, after the other patches (Head unit launcher, Live card, Assistant autoplay) edited it.
+    finalize {
+        val target = spotifyPackageNameOption.value!!.trim()
+        if (target == SPOTIFY_PACKAGE) return@finalize
+        resourceXml("AndroidManifest.xml").use { manifest ->
+            val root = manifest.root
+            val packageName = root.attribute("package")
+            if (packageName != SPOTIFY_PACKAGE) {
+                throw PatchException("Package name: expected $SPOTIFY_PACKAGE, found $packageName")
+            }
+            root.setAttribute("package", target)
+            listOf("android:sharedUserId", "android:sharedUserLabel").forEach {
+                if (root.hasAttribute(it)) root.removeAttribute(it)
+            }
+
+            fun rename(value: String) =
+                if (value == SPOTIFY_PACKAGE || value.startsWith("$SPOTIFY_PACKAGE.") || value.startsWith("$SPOTIFY_PACKAGE:")) {
+                    target + value.removePrefix(SPOTIFY_PACKAGE)
+                } else {
+                    value
+                }
+
+            val all = mutableListOf<app.morphe.patcher.xml.XmlElement>()
+            fun collect(element: app.morphe.patcher.xml.XmlElement) {
+                all += element
+                element.children.forEach(::collect)
+            }
+            collect(root)
+
+            // Spotify's own permissions (androidx builds DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION from the package).
+            val own = all.filter { it.tag == "permission" }.mapNotNull { it.attribute("android:name") }
+                .filter { it.startsWith("$SPOTIFY_PACKAGE.") }.toSet()
+            var renamed = 0
+            for (element in all) {
+                for (attribute in element.attributeNames.toList()) {
+                    val value = element.attribute(attribute) ?: continue
+                    val new = when {
+                        // @string/media_provider_authority is renamed above.
+                        attribute == "android:authorities" && !value.startsWith("@") ->
+                            value.split(';').joinToString(";", transform = ::rename)
+                        attribute == "android:process" || attribute == "android:taskAffinity" -> rename(value)
+                        attribute == "android:name" && element.tag in setOf("permission", "uses-permission") &&
+                            value in own -> rename(value)
+                        attribute in setOf("android:permission", "android:readPermission", "android:writePermission") &&
+                            value in own -> rename(value)
+                        else -> value
+                    }
+                    if (new != value) {
+                        element.setAttribute(attribute, new)
+                        renamed++
+                    }
+                }
+            }
+            logger.info("Package name: $target, $renamed names in the manifest")
         }
     }
 }

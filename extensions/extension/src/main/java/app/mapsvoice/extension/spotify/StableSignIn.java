@@ -26,13 +26,20 @@ public final class StableSignIn {
     private static final String TAG = "SpotifySignIn";
     private static final String PREFS = "mapsvoice_stable_sign_in";
     private static final String KEY_DEVICE_ID = "android_id";
-    static final String ACCOUNT_TYPE = "com.spotify";
     private static final String ACTION_ACCOUNT_REMOVED = "android.accounts.action.ACCOUNT_REMOVED";
 
     /** The device ID Spotify gets, once known. */
     private static String pinned;
 
     private StableSignIn() {
+    }
+
+    /**
+     * Spotify's Android account type: "com.spotify", or the new package name if "Package name" renamed the app (the
+     * patch replaces this method's body).
+     */
+    public static String accountType() {
+        return "com.spotify";
     }
 
     /**
@@ -78,9 +85,9 @@ public final class StableSignIn {
         try {
             if (context == null || intent == null || !ACTION_ACCOUNT_REMOVED.equals(intent.getAction())) return false;
             String type = intent.getStringExtra(AccountManager.KEY_ACCOUNT_TYPE);
-            if (type != null && !ACCOUNT_TYPE.equals(type)) return false;
+            if (type != null && !accountType().equals(type)) return false;
             String removed = intent.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
-            Account[] left = AccountManager.get(context).getAccountsByType(ACCOUNT_TYPE);
+            Account[] left = AccountManager.get(context).getAccountsByType(accountType());
             for (Account account : left) {
                 if (account != null && !account.name.equals(removed)) {
                     Log.i(TAG, "An old Spotify account was removed; staying signed in");
@@ -97,7 +104,7 @@ public final class StableSignIn {
     /** Whether Spotify has an Android account, i.e. someone is signed in. */
     static boolean signedIn(Context context) {
         try {
-            return AccountManager.get(context).getAccountsByType(ACCOUNT_TYPE).length > 0;
+            return AccountManager.get(context).getAccountsByType(accountType()).length > 0;
         } catch (RuntimeException e) {
             return false;
         }

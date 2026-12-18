@@ -425,15 +425,22 @@ final class Player {
                 }
                 return found;
             }
-            // No "Music apps" option: YouTube Music and Spotify, a patched, renamed one before the original.
+            // No "Music apps" option: YouTube Music and Spotify, a patched, renamed one before the original. Spotify
+            // Automotive (its AutomotiveMediaBrowserService) comes first, as a head unit may also keep an old Spotify.
             String youTubeMusic = null, spotify = null;
+            int spotifyRank = -1;
             for (ResolveInfo info : all) {
                 if (info.serviceInfo == null) continue;
                 String pkg = info.serviceInfo.packageName;
                 if (pkg.contains("youtube.music")) {
                     if (youTubeMusic == null || STOCK_YOUTUBE_MUSIC.equals(youTubeMusic)) youTubeMusic = pkg;
                 } else if (isSpotify(pkg)) {
-                    if (spotify == null || STOCK_SPOTIFY.equals(spotify)) spotify = pkg;
+                    int rank = info.serviceInfo.name != null && info.serviceInfo.name.endsWith(".AutomotiveMediaBrowserService")
+                            ? 2 : STOCK_SPOTIFY.equals(pkg) ? 0 : 1;
+                    if (rank > spotifyRank) {
+                        spotify = pkg;
+                        spotifyRank = rank;
+                    }
                 }
             }
             for (String pkg : new String[]{youTubeMusic, spotify}) {

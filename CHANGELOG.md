@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0-dev.2
+
+### New
+
+- **Spotify Automotive – Package name:** renames it to `com.spotify.headunit` (default), so it installs next to the Spotify that came with the car.
+
+### Improved
+
+- **Live card: Now playing** picks Spotify Automotive first when the head unit also has another Spotify. Re-patch Maps for this.
+
 ## 1.2.0-dev.1
 
 ### New

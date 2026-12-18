@@ -35,6 +35,7 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 |---|---|
 | Stable sign-in | Keeps you signed in: Spotify keeps the device ID it signed in with, even if the head unit's changes. Based on [Spotify for Android Head Units](https://github.com/romanchukg-cloud/spotify-android-head-units). |
 | Head unit launcher | Adds a Spotify icon: it opens the QR sign-in, or Spotify's settings once signed in. |
+| Package name | Renames it to `com.spotify.headunit` (default), so it installs next to the Spotify that came with the car. |
 
 **YouTube Music and Spotify**
 
