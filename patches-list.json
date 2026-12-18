@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0-dev.6",
+  "version": "1.2.0-dev.7",
   "patches": [
     {
       "name": "Android 10 support",
@@ -634,7 +634,7 @@
       ]
     },
     {
-      "name": "Song on the instrument cluster",
+      "name": "Song on the BYD instrument cluster",
       "description": "Shows the song Spotify plays, play / pause and its progress on the BYD instrument cluster. On or off in Spotify BYD Settings (on by default). From BYD Multi Patcher.",
       "default": true,
       "category": null,
