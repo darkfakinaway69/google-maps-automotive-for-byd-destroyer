@@ -1,40 +1,15 @@
 # Changelog
 
-## 1.2.0-dev.7
-
-### Changed
-
-- **Song on the instrument cluster** is now **Song on the BYD instrument cluster**, in Morphe Manager and in Spotify BYD Settings. Select it again when you patch.
-
-## 1.2.0-dev.6
+## 1.2.0
 
 ### New
 
-- **Spotify BYD Settings** (Spotify 9.2.14): a settings screen with its own icon in the app list. Player location: left (default) or right. Song on the instrument cluster: on (default) or off. Changes apply at once.
-
-### Changed
-
-- **Player on the left** is now **Player location**: left or right, in Spotify BYD Settings.
-
-### Removed
-
-- **Interface scale** (Spotify 9.2.14): Spotify's own size is used.
-
-## 1.2.0-dev.5
-
-### Fixed
-
-- **Song on the instrument cluster:** Spotify refused the relay when Spotify was cloned (Morphe's Clone app).
-
-## 1.2.0-dev.4
-
-### New
-
-- **Spotify 9.2.14** (`com.spotify.music`), patches based on BYD Multi Patcher:
-  - **Sign-in on head units** (experimental): turns off reCAPTCHA and Google sign-in services at sign-in.
-  - **Song on the instrument cluster**.
-  - **Interface scale**: 100–150 %, 115 % by default.
-  - **Player on the left**.
+- **Spotify 9.2.14** (`com.spotify.music`, APKM), patches based on [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher):
+  - **Package name:** renames Spotify so it installs next to another one, as Morphe's Clone app does (`com.spotify.music.morphe` by default).
+  - **Sign-in on head units** (experimental): turns off reCAPTCHA and Google sign-in services, which can't work on a head unit.
+  - **Song on the BYD instrument cluster:** the song, play / pause and its progress on the cluster.
+  - **Player location:** the player and its side panel on the left (default) or the right.
+  - **Spotify BYD Settings:** a settings screen with its own icon in the app list, for player location and the instrument cluster.
 - **Live card: Now playing support** and **Assistant autoplay** also work with Spotify 9.2.14.
 
 ## 1.1.13

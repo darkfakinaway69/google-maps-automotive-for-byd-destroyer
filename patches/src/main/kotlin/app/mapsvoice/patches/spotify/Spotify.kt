@@ -6,8 +6,8 @@ import app.morphe.patcher.patch.Compatibility
 
 /**
  * Spotify for phones and tablets (com.spotify.music), as APKMirror's APKM, for the patches based on BYD Multi Patcher
- * (https://github.com/AR-D-R/BYD-Multi-Patcher). Patch it with Morphe's own "Clone app" (from Morphe's patch source)
- * to install it next to another Spotify, as BYD Multi Patcher does (com.spotify.musia).
+ * (https://github.com/AR-D-R/BYD-Multi-Patcher). Rename it with "Package name" (or Morphe's own "Clone app") to
+ * install it next to another Spotify, as BYD Multi Patcher does (com.spotify.musia).
  */
 internal val COMPATIBILITY_SPOTIFY_PHONE = Compatibility(
     name = "Spotify",
