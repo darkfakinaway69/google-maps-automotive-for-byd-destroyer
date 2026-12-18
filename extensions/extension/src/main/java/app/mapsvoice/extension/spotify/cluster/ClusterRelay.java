@@ -96,6 +96,15 @@ public final class ClusterRelay {
     }
 
     /**
+     * Injection point: the start of Spotify's onGetRoot (package, user id). Spotify serves only the apps on its list,
+     * itself as com.spotify.music; a cloned Spotify (Morphe's Clone app) has another name, so Spotify itself (this
+     * relay) asks under the original name.
+     */
+    public static String callerName(String name, int uid) {
+        return uid == Process.myUid() ? "com.spotify.music" : name;
+    }
+
+    /**
      * Injection point: the start of Spotify's player caller check (user id, package). True for Spotify itself (this
      * relay): Spotify's list checks its original signature, which a patched app no longer has.
      */

@@ -1,6 +1,7 @@
 package app.mapsvoice.patches.spotify
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -19,7 +20,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 //   Spotify's own player (SpotifyMediaBrowserService) and sends the song, play / pause and progress to BYD's
 //   BYDAutoInstrumentDevice.
 // - Spotify's player lets in only the apps on its list, checked by signature; its caller check (user id, package),
-//   which onGetRoot calls, first lets in Spotify itself (ClusterRelay.selfCaller).
+//   which onGetRoot calls, first lets in Spotify itself (ClusterRelay.selfCaller). onGetRoot first renames Spotify
+//   itself to com.spotify.music (ClusterRelay.callerName), the name on its list, which a cloned Spotify doesn't have.
 // - The BYD instrument permissions, as BYD Multi Patcher declares them.
 
 private const val RELAY = "Lapp/mapsvoice/extension/spotify/cluster/ClusterRelay;"
@@ -55,6 +57,15 @@ val instrumentClusterPatch = patch(
             val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
             ref?.takeIf { ins.opcode == Opcode.INVOKE_VIRTUAL && isCheck(it) }
         } ?: throw PatchException("Song on the instrument cluster: no caller check in Spotify's $root")
+        // Spotify serves only the apps on its list, Spotify itself under its original name; a cloned Spotify has
+        // another name, so the relay asks under Spotify's original name.
+        root.addInstructions(
+            0,
+            """
+                invoke-static { p1, p2 }, $RELAY->callerName(Ljava/lang/String;I)Ljava/lang/String;
+                move-result-object p1
+            """,
+        )
         mutableClassDefBy(check.definingClass).methods.single { it.name == check.name && isCheck(it) }.apply {
             addInstructionsAtControlFlowLabel(
                 0,

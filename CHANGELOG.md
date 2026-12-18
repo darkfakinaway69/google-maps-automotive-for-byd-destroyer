@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0-dev.5
+
+### Fixed
+
+- **Song on the instrument cluster:** Spotify refused the relay when Spotify was cloned (Morphe's Clone app).
+
 ## 1.2.0-dev.4
 
 ### New
