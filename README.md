@@ -17,7 +17,7 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 
 | Patch | What it does |
 |---|---|
-| Navigation voice engine | Speaks directions with the text-to-speech app you choose (such as [SherpaTTS](https://github.com/woheller69/ttsEngine)) instead of Google's. Pick it in Morphe BYD Settings → Voice engine. |
+| Navigation voice engine | Speaks directions with the text-to-speech app you choose (such as [SherpaTTS](https://github.com/woheller69/ttsEngine)) instead of Google's. Pick it in Morphe BYD Settings → Voice. |
 | Saved Home and Work | "Navigate home" / "Navigate to work" goes to your saved Home or Work. |
 | Assistant button | Maps' Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: controls and scrolling lyrics. Turn it on in Morphe BYD Settings → Live cards. |

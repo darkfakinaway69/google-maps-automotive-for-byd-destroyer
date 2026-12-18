@@ -40,7 +40,7 @@ import java.util.List;
 public final class SettingsPage {
     /** What a row shows and does. */
     public static final class Row {
-        static final int OPEN = 0, SWITCH = 1, CHOICE = 2, INFO = 3, MOVE = 4;
+        static final int OPEN = 0, SWITCH = 1, CHOICE = 2, INFO = 3, MOVE = 4, HEADER = 5;
         final int kind;
         final String title, summary;
         final boolean checked;
@@ -79,6 +79,11 @@ public final class SettingsPage {
             row.up = up;
             row.down = down;
             return row;
+        }
+
+        /** A group's name above its rows (owner, 2026-12-18: one page in groups, easier to find things). */
+        public static Row header(String title) {
+            return new Row(HEADER, title, null, false, null, null);
         }
 
         /** Text only. */
@@ -233,6 +238,15 @@ public final class SettingsPage {
 
         private View rowView(Row row) {
             Context c = host;
+            if (row.kind == Row.HEADER) {
+                TextView name = new TextView(c);
+                name.setText(row.title);
+                name.setTextColor(style.accent);
+                name.setTextSize(TypedValue.COMPLEX_UNIT_PX, style.summarySize);
+                name.setTypeface(style.headerFont);
+                name.setPadding(style.margin, list.getChildCount() == 0 ? style.dp(4) : style.dp(24), style.margin, style.dp(4));
+                return name;
+            }
             LinearLayout line = new LinearLayout(c);
             line.setOrientation(LinearLayout.HORIZONTAL);
             line.setGravity(Gravity.CENTER_VERTICAL);

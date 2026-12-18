@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.12
+
+### Improved
+
+- **Morphe BYD Settings** is one page in groups: Voice, Live cards, GPS and Display. Switches are right on it, and nothing is more than one page deeper.
+- **Cards shown** has the cards' order on the same page, and each music app's page has its layouts and lyrics together.
+- **Card size** is one choice: small and large, small only, or large only.
+
 ## 1.1.11
 
 **For psi or kPa, also update BYD Destroyer Services to 1.3.2.**

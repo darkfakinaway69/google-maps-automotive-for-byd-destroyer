@@ -222,18 +222,25 @@ public final class BydGps {
     public static void openPage(Activity host) {
         SettingsPage.open(host, null, TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
-            SharedPreferences p = prefs();
-            rows.add(SettingsPage.Row.toggle("Match the car's GPS rate",
-                    on(KEY_RATE) ? "Maps asks for GPS at the car's own rate (" + rateText() + ")"
-                            : "Maps asks for GPS every 100 ms during guidance", on(KEY_RATE),
-                    value -> { if (p != null) p.edit().putBoolean(KEY_RATE, value).apply(); }));
-            rows.add(SettingsPage.Row.toggle("Hide brief location flips",
-                    "Maps shows \"Turn on location\" only after location has been off for 3 s", on(KEY_FLICKER),
-                    value -> { if (p != null) p.edit().putBoolean(KEY_FLICKER, value).apply(); }));
-            rows.add(SettingsPage.Row.info("Changes apply to Maps' next GPS request",
-                    "Location flips hidden this time: " + flips + (BydCar.isByd() ? "" : " · not a BYD head unit")));
+            addRows(host, rows);
             return rows;
         });
+    }
+
+    /** Its two switches, on the main page's GPS group; the notes are in their summaries. */
+    public static void addRows(Activity host, List<SettingsPage.Row> rows) {
+        {
+            SharedPreferences p = prefs();
+            String byd = BydCar.isByd() ? "" : " · not a BYD head unit";
+            rows.add(SettingsPage.Row.toggle("Match the car's GPS rate",
+                    (on(KEY_RATE) ? "Maps asks for GPS at the car's own rate (" + rateText() + ")"
+                            : "Maps asks for GPS every 100 ms during guidance") + byd, on(KEY_RATE),
+                    value -> { if (p != null) p.edit().putBoolean(KEY_RATE, value).apply(); }));
+            rows.add(SettingsPage.Row.toggle("Hide brief location flips",
+                    "Maps shows \"Turn on location\" only after location has been off for 3 s. Hidden this time: " + flips,
+                    on(KEY_FLICKER),
+                    value -> { if (p != null) p.edit().putBoolean(KEY_FLICKER, value).apply(); }));
+        }
     }
 
     // ---- Location flicker ----

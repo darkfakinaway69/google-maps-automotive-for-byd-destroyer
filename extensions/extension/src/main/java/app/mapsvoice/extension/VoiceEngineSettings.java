@@ -54,13 +54,16 @@ public final class VoiceEngineSettings {
     public static void openPage(Activity host) {
         SettingsPage.open(host, null, TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
-            rows.add(SettingsPage.Row.open("Voice engine", label(host, VoiceEngine.stored(host)),
-                    () -> showChooser(host)));
-            rows.add(SettingsPage.Row.open("Test voice", "Speaks a sentence with the chosen engine",
-                    () -> testVoice(host)));
-            rows.add(SettingsPage.Row.open("Status", "What Maps' voice uses now", () -> showStatus(host)));
+            addRows(host, rows);
             return rows;
         });
+    }
+
+    /** Its rows, on the main page's Voice group. */
+    public static void addRows(Activity host, List<SettingsPage.Row> rows) {
+        rows.add(SettingsPage.Row.open("Voice engine", label(host, VoiceEngine.stored(host)), () -> showChooser(host)));
+        rows.add(SettingsPage.Row.open("Test voice", "Speaks a sentence with the chosen engine", () -> testVoice(host)));
+        rows.add(SettingsPage.Row.open("Voice status", "What Maps' voice uses now", () -> showStatus(host)));
     }
 
     private static void showChooser(Activity host) {

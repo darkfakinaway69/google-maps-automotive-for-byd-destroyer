@@ -176,11 +176,15 @@ public final class DisplaySize {
     public static void openPage(Activity host) {
         SettingsPage.open(host, null, TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
-            rows.add(SettingsPage.Row.open("Density", label(chosenDpi(host), host), () -> choose(host)));
-            rows.add(SettingsPage.Row.info("For Maps only",
-                    "Lower: smaller text and buttons, more map. Maps restarts to use a new size."));
+            addRows(host, rows);
             return rows;
         });
+    }
+
+    /** Its row, on the main page's Display group. */
+    public static void addRows(Activity host, List<SettingsPage.Row> rows) {
+        rows.add(SettingsPage.Row.open("Density", label(chosenDpi(host), host)
+                + ". Lower: smaller text and buttons, more map (Maps only; it restarts)", () -> choose(host)));
     }
 
     private static void choose(Activity host) {
