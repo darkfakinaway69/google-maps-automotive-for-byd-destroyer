@@ -5,6 +5,9 @@ import app.mapsvoice.patches.settings.addToBydSettings
 import app.mapsvoice.patches.music.COMPATIBILITY_YOUTUBE_MUSIC
 import app.mapsvoice.patches.music.MediaBrowserAllowlistFingerprint
 import app.mapsvoice.patches.music.COMPATIBILITY_SPOTIFY_BYD
+import app.mapsvoice.patches.music.COMPATIBILITY_SPOTIFY_AUTOMOTIVE
+import app.mapsvoice.patches.music.spotifyAutomotiveOnGetRoot
+import app.mapsvoice.patches.music.allowSpotifyAutomotiveCaller
 import app.mapsvoice.patches.music.spotifyOnGetRoot
 import app.mapsvoice.patches.music.allowSpotifyCaller
 import app.mapsvoice.patches.music.spotifySees
@@ -139,11 +142,19 @@ val liveCardNowPlayingSupportPatch = patch(
     description = "Lets Google Maps Automotive show the song of YouTube Music or Spotify on its " +
         "\"Live card: Now playing\". Nothing else changes in the music app.",
 ) {
-    // Spotify: only BYD Multi Patcher's Spotify (com.spotify.musia, 8.9.76 and 9.1.82) for now.
-    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY_BYD)
+    // Spotify: BYD Multi Patcher's Spotify (com.spotify.musia, 8.9.76 and 9.1.82) and Spotify Automotive (5.7.0.0).
+    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY_BYD, COMPATIBILITY_SPOTIFY_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
 
     execute {
+        // Spotify Automotive: its own player service and caller check.
+        spotifyAutomotiveOnGetRoot?.let { root ->
+            allowSpotifyAutomotiveCaller(root, SPOTIFY_SUPPORT_CLASS, "Live card: Now playing support")
+            spotifySees("app.morphe.android.apps.maps", "app.morphe.android.apps.maps.automotive")
+            nowPlayingLogger.info("Live card: Now playing support: Spotify Automotive lets Maps connect")
+            return@execute
+        }
+
         val spotifyRoot = spotifyOnGetRoot
         if (spotifyRoot != null) {
             allowSpotifyCaller(spotifyRoot, SPOTIFY_SUPPORT_CLASS, "Live card: Now playing support")

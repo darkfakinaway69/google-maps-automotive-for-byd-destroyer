@@ -90,12 +90,19 @@ val assistantAutoplayPatch = patch(
         "Music or Spotify screen). In YouTube Music it also plays the top result for its (or, optionally, any " +
         "app's) play-from-search requests instead of only showing the search results.",
 ) {
-    // Spotify: BYD Multi Patcher's (com.spotify.musia, 8.9.76 and 9.1.82) only, for now.
-    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY_BYD)
+    // Spotify: BYD Multi Patcher's (com.spotify.musia, 8.9.76 and 9.1.82) and Spotify Automotive (5.7.0.0).
+    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY_BYD, COMPATIBILITY_SPOTIFY_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
     everyRequestOption()
 
     execute {
+        // Spotify Automotive: the assistant connects to its player as Google Assistant.
+        spotifyAutomotiveOnGetRoot?.let { root ->
+            allowSpotifyAutomotiveCaller(root, SPOTIFY_EXTENSION_CLASS, "Assistant autoplay")
+            spotifySees("com.overlay.byd.destroyer.assistant")
+            return@execute
+        }
+
         // Spotify: the assistant connects to its player as Google Assistant.
         spotifyOnGetRoot?.let { root ->
             allowSpotifyCaller(root, SPOTIFY_EXTENSION_CLASS, "Assistant autoplay")

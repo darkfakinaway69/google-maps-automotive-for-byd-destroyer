@@ -7,6 +7,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.FormFactor
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.resourceXml
@@ -54,6 +55,73 @@ internal val COMPATIBILITY_SPOTIFY_BYD_9 = Compatibility(
     signatures = setOf("c1df0e8b7f4a5ef2e3df8c11376f783971a6ce831e99de0cc6290d8252b998ee"),
     targets = listOf(AppTarget(version = "9.1.82.2161", minSdk = 26)),
 )
+
+/**
+ * Spotify Automotive, the Spotify made for Android Automotive OS (com.spotify.music, 5.x, "Spotify Media"), as on
+ * APKMirror. It also runs on BYD head units, as https://github.com/romanchukg-cloud/spotify-android-head-units shows.
+ * Not BYD Multi Patcher's phone Spotify above: another app with its own code.
+ */
+internal val COMPATIBILITY_SPOTIFY_AUTOMOTIVE = Compatibility(
+    name = "Spotify Automotive",
+    packageName = "com.spotify.music",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0x1DB954,
+    signatures = setOf("6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"),
+    targets = listOf(AppTarget(version = "5.7.0.0", minSdk = 28)),
+    formFactor = FormFactor.AUTOMOTIVE,
+)
+
+/**
+ * Spotify Automotive's onGetRoot (AutomotiveMediaBrowserService, obfuscated: package, user id, hints): it refuses
+ * callers its check (a (String, int) boolean method) doesn't trust.
+ */
+internal object SpotifyAutomotiveOnGetRootFingerprint : Fingerprint(
+    parameters = listOf("Ljava/lang/String;", "I", "Landroid/os/Bundle;"),
+    filters = listOf(
+        string("Failed to validate package: \"%s\", uid: %d"),
+    ),
+)
+
+/** Spotify Automotive's onGetRoot, or null (not Spotify Automotive). */
+internal val spotifyAutomotiveOnGetRoot: MutableMethod?
+    get() = SpotifyAutomotiveOnGetRootFingerprint.methodOrNull
+
+/**
+ * Spotify Automotive: lets the app [extensionClass] recognizes connect to its player, like [allowSpotifyCaller] for
+ * the phone Spotify. Its caller check takes (package, user id), in that order, and checks every app on Spotify's list
+ * by package name and certificate (and the car's own apps by user id).
+ */
+internal fun allowSpotifyAutomotiveCaller(root: MutableMethod, extensionClass: String, patchName: String) {
+    if (AccessFlags.STATIC.isSet(root.accessFlags)) throw PatchException("$patchName: unexpected Spotify onGetRoot $root")
+    fun isCheck(ref: MethodReference) = ref.returnType == "Z" &&
+        ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "I")
+    val check = root.instructions.firstNotNullOfOrNull { ins ->
+        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.takeIf { ins.opcode == Opcode.INVOKE_VIRTUAL && isCheck(it) }
+    } ?: throw PatchException("$patchName: no caller check in Spotify's $root")
+    val checkMethod = mutableClassDefBy(check.definingClass).methods.singleOrNull {
+        it.name == check.name && isCheck(it) && it.implementation != null
+    } ?: throw PatchException("$patchName: Spotify's caller check $check has no code")
+
+    root.addInstructions(
+        0,
+        """
+            invoke-static { p1, p2 }, $extensionClass->callerName(Ljava/lang/String;I)Ljava/lang/String;
+            move-result-object p1
+        """,
+    )
+    // p1 = package, p2 = user id.
+    checkMethod.addInstructionsAtControlFlowLabel(
+        0,
+        """
+            invoke-static { p2, p1 }, $extensionClass->trusted(ILjava/lang/String;)Z
+            move-result t0
+            if-eqz t0, :check
+            return t0
+        """,
+        ExternalLabel("check", checkMethod.getInstruction(0)),
+    )
+}
 
 /** Spotify's onGetRoot (package, user id, ...): it ignores callers its check doesn't trust. */
 internal object SpotifyOnGetRootFingerprint : Fingerprint(

@@ -29,6 +29,13 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 | Android 10 support | Runs Maps on Android 10 and 11 head units (DiLink 3). |
 | Patch log | **For the developer only: don't select it** unless asked. Adds a "Maps log" icon to record a log. |
 
+**Spotify Automotive** (Spotify's Android Automotive app: signs in with a QR code)
+
+| Patch | What it does |
+|---|---|
+| Stable sign-in | Keeps you signed in: Spotify keeps the device ID it signed in with, even if the head unit's changes. Based on [Spotify for Android Head Units](https://github.com/romanchukg-cloud/spotify-android-head-units). |
+| Head unit launcher | Adds a Spotify icon: it opens the QR sign-in, or Spotify's settings once signed in. |
+
 **YouTube Music and Spotify**
 
 | Patch | What it does |
@@ -63,12 +70,14 @@ How each patch works, its settings and its limits: [docs/DETAILS.md](docs/DETAIL
 | Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300002.E** | 12L or newer; 10 and 11 with Android 10 support |
 | YouTube Music | `com.google.android.apps.youtube.music` | **9.35.54** | 8.0 or newer |
 | Spotify | `com.spotify.musia` | **9.1.82.2161** or **8.9.76.538**, from [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) (patch its `.apkm`) | 8.0 / 5.0 or newer |
+| Spotify Automotive | `com.spotify.music` | **5.7.0.0** ("Spotify Media", APKMirror) | 9.0 or newer |
 
 Other versions may work; use these if something doesn't.
 
 ## Note
 
 1. Spotify patches are untested. I am having issues with Spotify in my head unit.
+2. Spotify Automotive patches are untested in a car. Live card: Now playing support and Assistant autoplay also work with it.
 
 ## Related
 

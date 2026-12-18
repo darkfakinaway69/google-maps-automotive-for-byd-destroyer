@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0-dev.1
+
+### New
+
+- **Spotify Automotive** (`com.spotify.music` 5.7.0.0), Spotify's app for Android Automotive, which signs in with a QR code:
+  - **Stable sign-in:** stays signed in when the head unit changes its device ID, and when an old Spotify account is removed.
+  - **Head unit launcher:** a Spotify icon that opens the sign-in, or Spotify's settings once signed in.
+  - **Live card: Now playing support** and **Assistant autoplay** work with it too.
+
 ## 1.1.13
 
 ### Improved
