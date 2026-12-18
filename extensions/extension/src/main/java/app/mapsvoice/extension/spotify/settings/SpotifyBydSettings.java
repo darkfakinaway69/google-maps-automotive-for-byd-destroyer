@@ -50,7 +50,7 @@ public final class SpotifyBydSettings extends Activity {
         prefs(context).edit().putBoolean(KEY_PLAYER_LEFT, left).apply();
     }
 
-    /** Song on the instrument cluster: on by default. */
+    /** Song on the BYD instrument cluster: on by default. */
     public static boolean clusterOn(Context context) {
         try {
             return prefs(context).getBoolean(KEY_CLUSTER, true);
@@ -81,8 +81,8 @@ public final class SpotifyBydSettings extends Activity {
                     which -> setPlayerLeft(host, which == 0)));
         }
         if (ClusterRelay.patched()) {
-            rows.add(SettingsPage.Row.header("Instrument cluster"));
-            rows.add(SettingsPage.Row.toggle("Song on the instrument cluster",
+            rows.add(SettingsPage.Row.header("BYD instrument cluster"));
+            rows.add(SettingsPage.Row.toggle("Song on the BYD instrument cluster",
                     "The song, play / pause and its progress on the BYD instrument cluster",
                     clusterOn(host), on -> setClusterOn(host, on)));
         }

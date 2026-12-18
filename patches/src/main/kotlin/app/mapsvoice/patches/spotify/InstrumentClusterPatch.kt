@@ -15,7 +15,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-// Song on the instrument cluster, ported from BYD Multi Patcher's direct BYD instrument-cluster relay.
+// Song on the BYD instrument cluster, ported from BYD Multi Patcher's direct BYD instrument-cluster relay.
 // - A content provider (ClusterStarter) starts ClusterRelay when Spotify's main process starts. The relay connects to
 //   Spotify's own player (SpotifyMediaBrowserService) and sends the song, play / pause and progress to BYD's
 //   BYDAutoInstrumentDevice.
@@ -41,7 +41,7 @@ internal object OnGetRootFingerprint : Fingerprint(
 
 @Suppress("unused")
 val instrumentClusterPatch = patch(
-    name = "Song on the instrument cluster",
+    name = "Song on the BYD instrument cluster",
     description = "Shows the song Spotify plays, play / pause and its progress on the BYD instrument cluster. " +
         "On or off in Spotify BYD Settings (on by default). From BYD Multi Patcher.",
 ) {
@@ -56,7 +56,7 @@ val instrumentClusterPatch = patch(
         val check = root.instructions.firstNotNullOfOrNull { ins ->
             val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
             ref?.takeIf { ins.opcode == Opcode.INVOKE_VIRTUAL && isCheck(it) }
-        } ?: throw PatchException("Song on the instrument cluster: no caller check in Spotify's $root")
+        } ?: throw PatchException("Song on the BYD instrument cluster: no caller check in Spotify's $root")
         // Spotify serves only the apps on its list, Spotify itself under its original name; a cloned Spotify has
         // another name, so the relay asks under Spotify's original name.
         root.addInstructions(

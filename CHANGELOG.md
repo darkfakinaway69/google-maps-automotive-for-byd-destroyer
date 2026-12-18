@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0-dev.7
+
+### Changed
+
+- **Song on the instrument cluster** is now **Song on the BYD instrument cluster**, in Morphe Manager and in Spotify BYD Settings. Select it again when you patch.
+
 ## 1.2.0-dev.6
 
 ### New

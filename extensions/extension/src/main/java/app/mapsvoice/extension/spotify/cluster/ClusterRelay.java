@@ -20,7 +20,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 /**
- * "Song on the instrument cluster": shows the song Spotify plays, its state and its progress on the BYD instrument
+ * "Song on the BYD instrument cluster": shows the song Spotify plays, its state and its progress on the BYD instrument
  * cluster. Ported from BYD Multi Patcher's direct cluster relay (MIT, see NOTICE), which found BYD's API and values.
  * <p>
  * Runs in Spotify's own process: it connects to Spotify's own player (SpotifyMediaBrowserService), follows its media
@@ -94,7 +94,7 @@ public final class ClusterRelay {
     public static void start(Context context) {
         if (instance != null || context == null) return;
         if (!app.mapsvoice.extension.spotify.settings.SpotifyBydSettings.clusterOn(context)) {
-            Log.i(TAG, "Song on the instrument cluster is off");
+            Log.i(TAG, "Song on the BYD instrument cluster is off");
             return;
         }
         if (!isByd(context)) {
@@ -115,7 +115,7 @@ public final class ClusterRelay {
         relay.handler.removeCallbacksAndMessages(null);
         relay.drop();
         if (relay.device()) relay.call("sendMusicState", new Class<?>[]{int.class}, BYD_MUSIC_STOP);
-        Log.i(TAG, "Song on the instrument cluster turned off");
+        Log.i(TAG, "Song on the BYD instrument cluster turned off");
     }
 
     /**
