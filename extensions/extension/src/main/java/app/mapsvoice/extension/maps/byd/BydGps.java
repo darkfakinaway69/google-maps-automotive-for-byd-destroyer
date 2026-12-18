@@ -220,7 +220,7 @@ public final class BydGps {
     }
 
     public static void openPage(Activity host) {
-        SettingsPage.open(host, null, TITLE, () -> {
+        SettingsPage.open(host, null, "GPS", () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
             addRows(host, rows);
             return rows;

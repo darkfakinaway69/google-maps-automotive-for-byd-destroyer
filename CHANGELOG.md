@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.13
+
+### Improved
+
+- **Morphe BYD Settings** is neatly organized like BYD Destroyer Assistant's: a short list of Voice, Live cards, GPS and Display, each on its own page with its settings in groups.
+- **Live cards** lists the cards in their order. Tap one for its page: whether it's shown, its layout and its lyrics.
+- Choices such as the card size, layout, lyrics and density are buttons side by side instead of a list on another page.
+
+### Fixed
+
+- The last row of a long settings page was cut off.
+
 ## 1.1.12
 
 ### Improved

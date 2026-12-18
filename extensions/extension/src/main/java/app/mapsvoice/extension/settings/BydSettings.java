@@ -61,29 +61,31 @@ public final class BydSettings {
     }
 
     /**
-     * One page in groups (owner, 2026-12-18: easier to use and to find things): simple switches right on it, choices and
-     * longer lists one page deeper at most.
+     * The categories, each on a page of its own with its settings in groups (owner, 2026-12-18: neatly organized, like
+     * BYD Destroyer Assistant's settings).
      */
     private static void open(Activity host, View sample) {
         SettingsPage.open(host, sample, TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
             if (VoiceEngineSettings.patched() || BydNavigationVoice.patched()) {
-                rows.add(SettingsPage.Row.header("Voice"));
-                if (VoiceEngineSettings.patched()) VoiceEngineSettings.addRows(host, rows);
-                if (BydNavigationVoice.patched()) BydNavigationVoice.addRows(host, rows);
+                String engine = VoiceEngineSettings.patched() ? VoiceEngineSettings.getSettingsSummary(host) : "";
+                String volume = BydNavigationVoice.patched() ? BydNavigationVoice.summary(host) : "";
+                rows.add(SettingsPage.Row.open("Voice", engine.isEmpty() ? volume : volume.isEmpty() ? engine : engine + " · " + volume,
+                        () -> SettingsPage.open(host, null, "Voice", () -> {
+                            List<SettingsPage.Row> voice = new ArrayList<>();
+                            if (VoiceEngineSettings.patched()) VoiceEngineSettings.addRows(host, voice);
+                            if (BydNavigationVoice.patched()) {
+                                voice.add(SettingsPage.Row.header("Volume"));
+                                BydNavigationVoice.addRows(host, voice);
+                            }
+                            return voice;
+                        })));
             }
-            if (NowPlayingSettings.patched()) {
-                rows.add(SettingsPage.Row.header(NowPlayingSettings.TITLE));
-                NowPlayingSettings.addRows(host, rows);
-            }
-            if (BydGps.patched()) {
-                rows.add(SettingsPage.Row.header("GPS"));
-                BydGps.addRows(host, rows);
-            }
-            if (DisplaySize.patched()) {
-                rows.add(SettingsPage.Row.header("Display"));
-                DisplaySize.addRows(host, rows);
-            }
+            if (NowPlayingSettings.patched()) rows.add(SettingsPage.Row.open(NowPlayingSettings.TITLE,
+                    NowPlayingSettings.getSettingsSummary(host), () -> NowPlayingSettings.openPage(host)));
+            if (BydGps.patched()) rows.add(SettingsPage.Row.open("GPS", BydGps.summary(host), () -> BydGps.openPage(host)));
+            if (DisplaySize.patched()) rows.add(SettingsPage.Row.open("Display", "Density: " + DisplaySize.summary(host),
+                    () -> DisplaySize.openPage(host)));
             if (rows.isEmpty()) rows.add(SettingsPage.Row.info("No settings", "None of the patches here has settings"));
             return rows;
         });
