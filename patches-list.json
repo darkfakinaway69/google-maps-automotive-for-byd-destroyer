@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0-dev.7",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "Android 10 support",
@@ -493,6 +493,66 @@
             "eSpeak NG": "com.reecedunn.espeak",
             "Google Speech Services (no change)": "maps"
           }
+        }
+      ]
+    },
+    {
+      "name": "Package name",
+      "description": "Renames Spotify (com.spotify.music.morphe by default, as Morphe's Clone app does), so it installs next to another Spotify, such as the one that came with the car. Use this or Morphe's Clone app, not both.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.2.14.22",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "The new package name. Each Spotify on the head unit needs its own. Keep it starting with com.spotify. so Maps' Live card finds it.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "com.spotify.music.morphe",
+          "values": {
+            "com.spotify.music.morphe (default, as Morphe's Clone app)": "com.spotify.music.morphe",
+            "com.spotify.musia (as BYD Multi Patcher)": "com.spotify.musia"
+          }
+        },
+        {
+          "key": "updatePermissions",
+          "title": "Update permissions",
+          "description": "Update custom permissions declared by the app. Fixes installation conflicts, but can break features in certain apps.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "updateProviders",
+          "title": "Update providers",
+          "description": "Update provider names declared by the app. Fixes installation conflicts, but can break features in certain apps.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
         }
       ]
     },
