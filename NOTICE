@@ -25,7 +25,7 @@ BYD Multi Patcher
 =================
 
 The instrument cluster relay (extensions/extension/.../spotify/cluster/ClusterRelay.java) and the left-hand player
-layout (extensions/extension/.../spotify/layout/PlayerLeftLayout.java) are ported from BYD Multi Patcher
+layout (extensions/extension/.../spotify/layout/PlayerLocation.java) are ported from BYD Multi Patcher
 (https://github.com/AR-D-R/BYD-Multi-Patcher), which is under the MIT License:
 
 MIT License

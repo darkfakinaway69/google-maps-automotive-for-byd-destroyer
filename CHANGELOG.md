@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.0-dev.6
+
+### New
+
+- **Spotify BYD Settings** (Spotify 9.2.14): a settings screen with its own icon in the app list. Player location: left (default) or right. Song on the instrument cluster: on (default) or off. Changes apply at once.
+
+### Changed
+
+- **Player on the left** is now **Player location**: left or right, in Spotify BYD Settings.
+
+### Removed
+
+- **Interface scale** (Spotify 9.2.14): Spotify's own size is used.
+
 ## 1.2.0-dev.5
 
 ### Fixed

@@ -34,9 +34,11 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 | Patch | What it does |
 |---|---|
 | Sign-in on head units | **Experimental.** Turns off sign-in steps that can't work on a head unit without Google Play services or in a patched Spotify: reCAPTCHA, Credential Manager, passkeys and saved sign-ins. |
-| Song on the instrument cluster | Shows the song, play / pause and its progress on the BYD instrument cluster. From BYD Multi Patcher. |
-| Interface scale | Makes Spotify's text, buttons and covers larger: 100–150 %, 115 % by default. |
-| Player on the left | Puts the player and its side panel on the left, for left-hand-drive cars. From BYD Multi Patcher. |
+| Song on the instrument cluster | Shows the song, play / pause and its progress on the BYD instrument cluster (on by default). From BYD Multi Patcher. |
+| Player location | Puts the player and its side panel on the left (default, for left-hand-drive cars) or the right. From BYD Multi Patcher. |
+
+Settings are in **Spotify BYD Settings**, an icon of its own in the app list: player location (left or right) and
+the instrument cluster (on or off).
 
 If the head unit already has a Spotify, also select Morphe's own **Clone app** patch (Morphe's patch source) with a
 package name such as `com.spotify.musia`, so both can be installed.

@@ -241,9 +241,18 @@ public final class SettingsPage {
             dialog.setOnDismissListener(d -> {
                 STACK.remove(this);
                 if (!STACK.isEmpty()) STACK.get(STACK.size() - 1).refresh();   // its values may have changed
+                if (closed != null) closed.run();
             });
             STACK.add(this);
             dialog.show();
+        }
+
+        private Runnable closed;
+
+        /** Runs [action] once this page has closed (Spotify BYD Settings: closes its screen with its last page). */
+        public Page whenClosed(Runnable action) {
+            closed = action;
+            return this;
         }
 
         public void close() {

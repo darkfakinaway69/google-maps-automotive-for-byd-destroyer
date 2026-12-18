@@ -46,6 +46,7 @@ public final class ClusterRelay {
     private MediaBrowser browser;
     private MediaController controller;
     private int generation;
+    private boolean stopped;
 
     private Object device;
     private Class<?> deviceClass;
@@ -84,15 +85,37 @@ public final class ClusterRelay {
         this.context = context;
     }
 
-    /** Starts the relay once per process (main thread). */
-    static void start(Context context) {
+    /** Turned on by the patch (Spotify BYD Settings lists it). */
+    public static boolean patched() {
+        return false;
+    }
+
+    /** Starts the relay once per process, if it is on in Spotify BYD Settings (main thread). */
+    public static void start(Context context) {
         if (instance != null || context == null) return;
+        if (!app.mapsvoice.extension.spotify.settings.SpotifyBydSettings.clusterOn(context)) {
+            Log.i(TAG, "Song on the instrument cluster is off");
+            return;
+        }
         if (!isByd(context)) {
             Log.i(TAG, "Not a BYD head unit: no instrument cluster relay");
             return;
         }
         instance = new ClusterRelay(context);
         instance.handler.post(instance::connect);
+    }
+
+    /** Stops the relay (turned off in Spotify BYD Settings) and clears the song from the cluster (main thread). */
+    public static void stop() {
+        ClusterRelay relay = instance;
+        instance = null;
+        if (relay == null) return;
+        relay.stopped = true;
+        relay.generation++;
+        relay.handler.removeCallbacksAndMessages(null);
+        relay.drop();
+        if (relay.device()) relay.call("sendMusicState", new Class<?>[]{int.class}, BYD_MUSIC_STOP);
+        Log.i(TAG, "Song on the instrument cluster turned off");
     }
 
     /**
@@ -128,6 +151,7 @@ public final class ClusterRelay {
     }
 
     private void connect() {
+        if (stopped) return;
         handler.removeCallbacksAndMessages(null);
         drop();
         final int current = ++generation;
@@ -171,6 +195,7 @@ public final class ClusterRelay {
     }
 
     private void reconnectLater() {
+        if (stopped) return;
         generation++;
         handler.removeCallbacksAndMessages(null);
         drop();
