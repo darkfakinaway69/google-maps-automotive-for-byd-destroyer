@@ -60,6 +60,7 @@ public final class SpotifySupport {
     public static String callerName(String name, int uid) {
         if (!isPatchedMaps(name)) return name;
         if (uidIsMaps(uid)) {
+            SpotifyLyrics.start();
             String as = connectAs();
             Log.i(TAG, "Spotify: " + name + " connects as " + as);
             return as;

@@ -1426,7 +1426,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         boolean synced = false;
         String id = null;
         int index = -1;
-        if (!NowPlayingSettings.Lyrics.YOUTUBE.equals(source)) {
+        // Lyrics the music app sends (YouTube Music: Morphe's Third-party lyrics; Spotify: its own lyrics). The source
+        // choice is YouTube Music's.
+        if (!NowPlayingSettings.Lyrics.YOUTUBE.equals(source) || !isYouTubeMusic()) {
             String state = extra(YouTubeMusicSupport.KEY_STATE);
             synced = YouTubeMusicSupport.SYNCED.equals(state);
             if (synced || YouTubeMusicSupport.UNSYNCED.equals(state)) {

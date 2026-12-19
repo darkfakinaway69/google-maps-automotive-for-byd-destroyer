@@ -145,6 +145,10 @@ public final class NowPlayingSettings {
                 }
                 rows.add(SettingsPage.Row.segmented("From", Lyrics.description(source).split(": ", 2)[1], labels, chosen,
                         which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply()));
+            } else if (LiveApps.SPOTIFY.equals(card)) {
+                rows.add(SettingsPage.Row.info("From Spotify", "Spotify's own lyrics, timed when Spotify has them, "
+                        + "for Spotify 9.2.14 patched with Live card: Now playing support. Without lyrics, the large "
+                        + "card shows the album art"));
             } else {
                 rows.add(SettingsPage.Row.info("No lyrics", LiveApps.label(card)
                         + " sends no lyrics: the large card shows the album art instead"));

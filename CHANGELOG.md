@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.4-dev.1
+
+### New
+
+- **Live card: Now playing** shows **Spotify's own lyrics** (Spotify 9.2.14), scrolling with the song when Spotify has them timed. Patch Spotify again with **Live card: Now playing support**: it asks Spotify's own lyrics service (no sign-in or token needed) and passes the lyrics to Maps. The card's lyrics button works as for YouTube Music.
+
 ## 1.2.3
 
 ### Changed
