@@ -8,17 +8,16 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
-import app.mapsvoice.extension.spotify.settings.SpotifyBydSettings;
-
 /**
  * "Player location" (Spotify): on Spotify's large-screen layout (large_main.xml) the player and its side panel are on
- * the right; on the left (the default, chosen in Spotify BYD Settings) they move to the left, for left-hand-drive cars.
+ * the right; this moves them to the left, for left-hand-drive cars. Only in place with the patch's "Location" option on
+ * Left (the default).
  * Ported from BYD Multi Patcher's LhsLayoutHook (MIT, see NOTICE).
  * <p>
  * The patch replaces the FrameLayout display_cutout_placeholder_start of large_main.xml with this class. Once attached,
  * before every frame, it mirrors its parent (Spotify's main layout) left to right and mirrors each child of the main
  * layout back around its own centre: every panel moves to the other side while its content still reads left to right.
- * Spotify's own layout and animations stay as they are. On the right, nothing is mirrored (Spotify's own layout).
+ * Spotify's own layout and animations stay as they are.
  */
 public final class PlayerLocation extends FrameLayout implements ViewTreeObserver.OnPreDrawListener {
     private ViewGroup mainLayout;
@@ -39,11 +38,6 @@ public final class PlayerLocation extends FrameLayout implements ViewTreeObserve
         super(context, attrs, defStyleAttr, defStyleRes);
     }
 
-    /** Turned on by the patch (Spotify BYD Settings lists it). */
-    public static boolean patched() {
-        return false;
-    }
-
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -51,7 +45,7 @@ public final class PlayerLocation extends FrameLayout implements ViewTreeObserve
         if (!(parent instanceof ViewGroup)) return;
         mainLayout = (ViewGroup) parent;
         getViewTreeObserver().addOnPreDrawListener(this);
-        apply(mainLayout, SpotifyBydSettings.playerLeft(getContext()));
+        apply(mainLayout, true);
     }
 
     @Override
@@ -65,7 +59,7 @@ public final class PlayerLocation extends FrameLayout implements ViewTreeObserve
     @Override
     public boolean onPreDraw() {
         ViewGroup root = mainLayout;
-        if (root != null) apply(root, SpotifyBydSettings.playerLeft(getContext()));
+        if (root != null) apply(root, true);
         return true;
     }
 

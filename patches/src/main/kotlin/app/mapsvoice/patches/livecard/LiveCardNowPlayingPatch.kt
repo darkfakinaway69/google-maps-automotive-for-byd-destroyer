@@ -18,6 +18,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
@@ -148,6 +149,13 @@ val liveCardNowPlayingSupportPatch = patch(
         val spotifyRoot = spotifyOnGetRoot
         if (spotifyRoot != null) {
             allowSpotifyCaller(spotifyRoot, SPOTIFY_SUPPORT_CLASS, "Live card: Now playing support")
+            // Spotify 9.2 (com.spotify.music, before Package name renames it) serves no Google Maps: Maps connects
+            // as Waze, a navigation app on its list.
+            if (packageMetadata.packageName == "com.spotify.music") {
+                mutableClassDefBy(SPOTIFY_SUPPORT_CLASS).methods.single { it.name == "connectAs" }
+                    .addInstructions(0, "const-string v0, \"com.waze\"\nreturn-object v0")
+                nowPlayingLogger.info("Live card: Now playing support: Maps connects to Spotify as Waze")
+            }
             // The patched Maps under its default and automotive names (Google's own name is listed already). Not in
             // BYD Multi Patcher's Spotify 8.9: its resources still say com.spotify.music, so Morphe can't rebuild them
             // ("Package com.spotify.musia not found"); Maps binding to Spotify's player makes it visible anyway.

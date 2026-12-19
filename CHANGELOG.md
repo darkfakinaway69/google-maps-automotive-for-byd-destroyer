@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.2
+
+### Changed
+
+- **Spotify:** all settings are chosen in Morphe Manager again. **Spotify BYD Settings** (its own icon in the app list) is gone.
+  - **Player location:** left (default) or right, in the patch's options.
+  - **Song on the BYD instrument cluster:** select the patch to turn it on.
+
+### Fixed
+
+- **Live card: Now playing support** with Spotify 9.2.14: Spotify 9.2 doesn't serve Google Maps any more, so Maps now connects to it as Waze. Patch Spotify again with this patch.
+- **Live card: Now playing:** with several patched Spotifys on the head unit (an older one left installed), Maps follows the newest.
+
 ## 1.2.1
 
 ### Changed

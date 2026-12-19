@@ -43,7 +43,7 @@ internal object OnGetRootFingerprint : Fingerprint(
 val instrumentClusterPatch = patch(
     name = "Song on the BYD instrument cluster",
     description = "Shows the song Spotify plays, play / pause and its progress on the BYD instrument cluster. " +
-        "On or off in Spotify BYD Settings (on by default). From BYD Multi Patcher.",
+        "From BYD Multi Patcher.",
 ) {
     compatibleWith(COMPATIBILITY_SPOTIFY_PHONE)
     extendWith(EXTENSION)
@@ -78,8 +78,6 @@ val instrumentClusterPatch = patch(
                 ExternalLabel("check", getInstruction(0)),
             )
         }
-
-        addToSpotifyBydSettings(RELAY)
 
         resourceXml("AndroidManifest.xml").use { manifest ->
             val top = manifest.root

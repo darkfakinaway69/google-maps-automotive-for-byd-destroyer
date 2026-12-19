@@ -35,11 +35,11 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 |---|---|
 | Package name | Renames Spotify so it installs next to another one: `com.spotify.music.morphe` by default, as Morphe's Clone app. |
 | Sign-in on head units | **Experimental.** Turns off sign-in steps that can't work on a head unit without Google Play services or in a patched Spotify: reCAPTCHA, Credential Manager, passkeys and saved sign-ins. |
-| Song on the BYD instrument cluster | Shows the song, play / pause and its progress on the BYD instrument cluster (on by default). From BYD Multi Patcher. |
+| Song on the BYD instrument cluster | Shows the song, play / pause and its progress on the BYD instrument cluster. From BYD Multi Patcher. |
 | Player location | Puts the player and its side panel on the left (default, for left-hand-drive cars) or the right. From BYD Multi Patcher. |
 
-Settings are in **Spotify BYD Settings**, an icon of its own in the app list: player location (left or right) and
-the BYD instrument cluster (on or off).
+Everything is set in Morphe Manager when patching: select the patches you want, and choose the player location (left
+or right) in **Player location**'s options.
 
 If the head unit already has a Spotify, also select **Package name**: it renames Spotify the way Morphe's own **Clone app**
 does (`com.spotify.music.morphe` by default), so both can be installed. Use one of the two, not both.

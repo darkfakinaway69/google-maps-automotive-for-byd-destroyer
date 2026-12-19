@@ -412,6 +412,17 @@ final class Player {
         return found;
     }
 
+    /** An app's version code, or Long.MIN_VALUE if unknown. */
+    @SuppressWarnings("deprecation")
+    private static long versionCode(PackageManager pm, String pkg) {
+        try {
+            android.content.pm.PackageInfo info = pm.getPackageInfo(pkg, 0);
+            return android.os.Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+        } catch (Throwable t) {
+            return Long.MIN_VALUE;
+        }
+    }
+
     private List<ComponentName> findAllServices() {
         List<ComponentName> found = new ArrayList<>();
         try {
@@ -425,15 +436,21 @@ final class Player {
                 }
                 return found;
             }
-            // No "Music apps" option: YouTube Music and Spotify, a patched, renamed one before the original.
+            // No "Music apps" option: YouTube Music and Spotify, a patched, renamed one before the original. Of
+            // several renamed Spotifys (an older patched one left on the head unit), the newest version.
             String youTubeMusic = null, spotify = null;
+            long spotifyVersion = Long.MIN_VALUE;
             for (ResolveInfo info : all) {
                 if (info.serviceInfo == null) continue;
                 String pkg = info.serviceInfo.packageName;
                 if (pkg.contains("youtube.music")) {
                     if (youTubeMusic == null || STOCK_YOUTUBE_MUSIC.equals(youTubeMusic)) youTubeMusic = pkg;
                 } else if (isSpotify(pkg)) {
-                    if (spotify == null || STOCK_SPOTIFY.equals(spotify)) spotify = pkg;
+                    long version = STOCK_SPOTIFY.equals(pkg) ? Long.MIN_VALUE + 1 : versionCode(pm, pkg);
+                    if (spotify == null || version > spotifyVersion) {
+                        spotify = pkg;
+                        spotifyVersion = version;
+                    }
                 }
             }
             for (String pkg : new String[]{youTubeMusic, spotify}) {
