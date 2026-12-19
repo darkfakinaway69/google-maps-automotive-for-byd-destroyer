@@ -22,8 +22,8 @@ Destroyer Assistant can play songs) are in [spotify-for-byd-destroyer](https://g
 | Saved Home and Work | "Navigate home" / "Navigate to work" goes to your saved Home or Work. |
 | Assistant button | Maps' Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: controls and scrolling lyrics (Spotify 9.2.14: Spotify's own lyrics). Turn it on in BYD Settings → Live cards → the card. |
-| Live card: Car info | Battery, fuel, combined range, fuel use, distance and more, on the same card: swipe it sideways. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services) 1.1.0 or newer. Turn it on in BYD Settings → Live cards → Car info. |
-| BYD battery planner | Maps' own electric-car planner with the car's battery and battery size from BYD Destroyer Services. Hybrid: battery on arrival stops at the level the car keeps, no automatic charging stops unless chosen. BYD Settings → Battery: Off, EV or Hybrid. Not together with another battery patch. |
+| Live card: Car info | Battery, fuel, gear, combined range, fuel use, distance and more, on the same card: swipe it sideways. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services) 1.1.0 or newer. Turn it on in BYD Settings → Live cards → Car info. |
+| BYD battery planner | Maps' own electric-car planner with the car's battery and battery size from BYD Destroyer Services. Hybrid: battery on arrival stops at the level the car keeps, no automatic charging stops unless chosen. BYD Settings → Battery: Off (at first), EV or Hybrid. Not together with another battery patch. |
 | BYD GPS stability | Asks for GPS at the car's real rate, and stops the "Turn on location" screen flashing. |
 | BYD navigation voice volume | Maps speaks on the car's navigation volume, not the media volume. |
 | Display size | Maps' own display density: smaller text and buttons, more map. |

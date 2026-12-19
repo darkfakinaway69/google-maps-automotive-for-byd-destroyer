@@ -71,10 +71,12 @@ public final class HybridBattery {
     }
 
     private static int mode(SharedPreferences p) {
-        if (p == null) return HYBRID;
-        if (!p.contains(KEY_MODE) && !p.getBoolean(KEY_OLD_ON, true)) return EV;   // 1.2.8-dev.1's switch, off
-        int m = p.getInt(KEY_MODE, HYBRID);
-        return m >= OFF && m <= HYBRID ? m : HYBRID;
+        // Off until the person chooses (owner, 2026-12-19): stock Maps, like every other new feature.
+        if (p == null) return OFF;
+        if (!p.contains(KEY_MODE) && p.contains(KEY_OLD_ON))                          // 1.2.8-dev.1's switch
+            return p.getBoolean(KEY_OLD_ON, false) ? HYBRID : EV;
+        int m = p.getInt(KEY_MODE, OFF);
+        return m >= OFF && m <= HYBRID ? m : OFF;
     }
 
     static int hold() {

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.8-dev.6
+## 1.2.9-dev.1
 
 ### Added
 
@@ -14,41 +14,17 @@
 
 - **Live card: Now playing:** YouTube Music and Spotify are found the same way as BYD Destroyer Assistant finds Spotify: by their known names (`com.spotify.musia`, `app.morphe.spotify.music` and the others), any `com.spotify.*` or `*.spotify.music` name, any name with `youtube.music`, or by their player under any name.
 
-- **BYD battery planner, Hybrid:** in the car's **Save** energy mode, the battery on arrival now stops at the level set in the car, read from BYD Destroyer Services (1.4.9 or newer, API 10). In **Auto**, or with an older Services, the level chosen in BYD Settings → Battery is used as before. Not yet tried while driving.
-
-## 1.2.8-dev.5
-
-### Fixed
-
-- **BYD battery planner:** Maps couldn't reach the battery: its provider was renamed by the MicroG-RE patch, so Maps never got the car's battery. It is now named after Maps' package, as Live card: Now playing's is.
-
-## 1.2.8-dev.4
-
-### Changed
-
-- **Google Maps Automotive 26.11.300005.E** is now the recommended version (was 26.11.300002.E). Google changed only its native library; Maps' code is the same, and every patch applies as before. 26.11.300002.E still works.
-
-## 1.2.8-dev.3
-
-### Changed
-
-- **BYD battery planner** (was BYD hybrid battery on arrival): now feeds the car's battery to Maps' own electric-car planner by itself, from BYD Destroyer Services' battery level and battery size (Dynamic 8.3 kWh, Premium 18.3 kWh, or your own, set in BYD Destroyer Services). It no longer needs another patch for the battery, and must not be used together with one. Everything shown is Maps' own: battery on arrival, "Arrive with", charging.
-- **Hybrid** now also chooses whether Maps adds charging stops by itself on long routes (default: Don't add).
-- **Off** is stock Maps again: no electric car, no battery shown. Turning it on or off applies after Maps restarts.
-- Needs BYD Destroyer Services with API 9 (battery_energy and battery_capacity).
-
-## 1.2.8-dev.2
-
-### Changed
-
-- **BYD hybrid battery on arrival:** BYD Settings → Battery now chooses **Off** (no battery on arrival), **EV** (Maps' own planner) or **Hybrid** (ours, the default).
-- Works together with fangkampanat's Battery icon patch in the same Maps.
-
-## 1.2.8-dev.1
+## 1.2.8
 
 ### New
 
-- **BYD hybrid battery on arrival** (test version): for plug-in hybrids (DM-i), Maps' battery on arrival no longer goes below the level the car keeps in hybrid mode, instead of far below 0%. On or off, and that level, in BYD Settings → Battery. Needs BYD Destroyer Services for the car's battery.
+- **Live card: Car info:** the **gear** (P R N D) in a tile beside Combined range, like Battery and Fuel. Needs BYD Destroyer Services 1.4.10.
+- **Instant updates:** the gear, turn signals and hazards, lights, and doors and windows change on the card the moment they change in the car, instead of up to 2 seconds later. Needs BYD Destroyer Services 1.4.10.
+- **BYD battery planner** (from the 1.2.8 test versions): Maps' own electric-car planner, fed with the car's battery and battery size from BYD Destroyer Services (Dynamic 8.3 kWh, Premium 18.3 kWh, or your own). BYD Settings → Battery chooses **Off** (stock Maps, at first), **EV** (Maps' planner as it is) or **Hybrid** (battery on arrival stops at the level the car keeps instead of going far below 0%; Maps adds charging stops only if you choose). In Hybrid, when the car is in its **Save** energy mode, battery on arrival stops at the level set in the car (read from BYD Destroyer Services); in **Auto**, at the level you choose in BYD Settings → Battery (not yet tried while driving). Turning it on or off applies after Maps restarts. Don't use it together with another battery patch. Needs BYD Destroyer Services 1.4.9 or newer.
+
+### Changed
+
+- **Google Maps Automotive 26.11.300005.E** is now the recommended version (26.11.300002.E still works).
 
 ## 1.2.7
 
