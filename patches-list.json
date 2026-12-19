@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "patches": [
     {
       "name": "Android 10 support",
@@ -588,7 +588,7 @@
     },
     {
       "name": "Player location",
-      "description": "Puts Spotify's player and its side panel on the left of the screen (for left-hand-drive cars) or the right, chosen in Spotify BYD Settings; left by default. From BYD Multi Patcher.",
+      "description": "Puts Spotify's player and its side panel on the left of the screen (default, for left-hand-drive cars) or the right, chosen in this patch's options. From BYD Multi Patcher.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -613,7 +613,20 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "location",
+          "title": "Location",
+          "description": "Where Spotify's player and its side panel are on the screen.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "left",
+          "values": {
+            "Left (default, for left-hand-drive cars)": "left",
+            "Right (Spotify's own)": "right"
+          }
+        }
+      ]
     },
     {
       "name": "Saved Home and Work",
@@ -695,7 +708,7 @@
     },
     {
       "name": "Song on the BYD instrument cluster",
-      "description": "Shows the song Spotify plays, play / pause and its progress on the BYD instrument cluster. On or off in Spotify BYD Settings (on by default). From BYD Multi Patcher.",
+      "description": "Shows the song Spotify plays, play / pause and its progress on the BYD instrument cluster. From BYD Multi Patcher.",
       "default": true,
       "category": null,
       "compatiblePackages": [
