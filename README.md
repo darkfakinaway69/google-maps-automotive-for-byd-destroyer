@@ -22,6 +22,7 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 | Assistant button | Maps' Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: controls and scrolling lyrics (Spotify 9.2.14: Spotify's own lyrics). Turn it on in BYD Settings → Live cards → the card. |
 | Live card: Car info | Battery, fuel, gear, combined range, fuel use, distance and more, on the same card: swipe it sideways. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services) 1.1.0 or newer. Turn it on in BYD Settings → Live cards → Car info. |
+| BYD battery planner | Maps' own electric-car planner with the car's battery and battery size from BYD Destroyer Services. Hybrid: battery on arrival stops at the level the car keeps, no automatic charging stops unless chosen. BYD Settings → Battery: Off (at first), EV or Hybrid. Not together with another battery patch. |
 | BYD GPS stability | Asks for GPS at the car's real rate, and stops the "Turn on location" screen flashing. |
 | BYD navigation voice volume | Maps speaks on the car's navigation volume, not the media volume. |
 | Display size | Maps' own display density: smaller text and buttons, more map. |
@@ -65,7 +66,7 @@ How each patch works, its settings and its limits: [docs/DETAILS.md](docs/DETAIL
 
 | App | Package | Version | Android |
 |---|---|---|---|
-| Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300002.E** | 12L or newer; 10 and 11 with Android 10 support |
+| Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300005.E** | 12L or newer; 10 and 11 with Android 10 support |
 | YouTube Music | `com.google.android.apps.youtube.music` | **9.35.54** | 8.0 or newer |
 | Spotify (with [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer)) | `com.spotify.music` | **9.2.14.22** (APKM) | 7.0 or newer |
 

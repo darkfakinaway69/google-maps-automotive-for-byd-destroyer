@@ -6,6 +6,11 @@
 
 - **Live card: Car info:** the **gear** (P R N D) in a tile beside Combined range, like Battery and Fuel. Needs BYD Destroyer Services 1.4.10.
 - **Instant updates:** the gear, turn signals and hazards, lights, and doors and windows change on the card the moment they change in the car, instead of up to 2 seconds later. Needs BYD Destroyer Services 1.4.10.
+- **BYD battery planner** (from the 1.2.8 test versions): Maps' own electric-car planner, fed with the car's battery and battery size from BYD Destroyer Services (Dynamic 8.3 kWh, Premium 18.3 kWh, or your own). BYD Settings → Battery chooses **Off** (stock Maps, at first), **EV** (Maps' planner as it is) or **Hybrid** (battery on arrival stops at the level the car keeps instead of going far below 0%; Maps adds charging stops only if you choose). Turning it on or off applies after Maps restarts. Don't use it together with another battery patch. Needs BYD Destroyer Services 1.4.9 or newer.
+
+### Changed
+
+- **Google Maps Automotive 26.11.300005.E** is now the recommended version (26.11.300002.E still works).
 
 ## 1.2.7
 
