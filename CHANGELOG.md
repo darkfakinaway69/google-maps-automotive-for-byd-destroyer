@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.9
+
+### Fixed
+
+- **Live card: Now playing** also finds a Spotify named `app.morphe.spotify.…` (such as `app.morphe.spotify.music`), like the BYD Destroyer Assistant, besides `com.spotify.…`. Patch Maps again.
+
 ## 1.2.8
 
 ### New
