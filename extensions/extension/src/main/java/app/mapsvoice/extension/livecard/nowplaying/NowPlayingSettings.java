@@ -149,7 +149,7 @@ public final class NowPlayingSettings {
                         which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply()));
             } else if (LiveApps.SPOTIFY.equals(card)) {
                 rows.add(SettingsPage.Row.info("From Spotify", "Spotify's own lyrics, timed when Spotify has them, "
-                        + "for Spotify 9.2.14 patched with Live card: Now playing support (spotify-for-byd-destroyer). "
+                        + "for Spotify 9.2.14 patched with Live card: Now playing support (ytmusic-spotify-for-byd-destroyer). "
                         + "Without lyrics, the large card shows the album art"));
             } else {
                 rows.add(SettingsPage.Row.info("No lyrics", LiveApps.label(card)
@@ -313,7 +313,7 @@ public final class NowPlayingSettings {
         }
 
         static String description(String app) {
-            return SPOTIFY.equals(app) ? "The song playing in Spotify (needs Live card: Now playing support from spotify-for-byd-destroyer)"
+            return SPOTIFY.equals(app) ? "The song playing in Spotify (needs Live card: Now playing support from ytmusic-spotify-for-byd-destroyer)"
                     : "The song playing in YouTube Music, with its lyrics";
         }
 

@@ -1,7 +1,7 @@
 # Google Maps Automotive for BYD Destroyer
 
 [Morphe](https://morphe.software) patches for **Google Maps Automotive** on **BYD head units** (DiLink), made for cars
-without Google services. Patches for YouTube Music and Spotify are in [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer).
+without Google services. Patches for YouTube Music and Spotify are in [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer).
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/darkfakinaway69)
 
@@ -18,7 +18,7 @@ without Google services. Patches for YouTube Music and Spotify are in [spotify-f
 | Navigation voice engine | Speaks directions with the text-to-speech app you choose (such as [SherpaTTS](https://github.com/woheller69/ttsEngine)) instead of Google's. Pick it in BYD Settings → Voice. |
 | Saved Home and Work | "Navigate home" / "Navigate to work" goes to your saved Home or Work. |
 | Assistant button | Maps' Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
-| Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: controls and scrolling lyrics. The music app needs **Live card: Now playing support** from [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer). Turn it on in BYD Settings → Live cards → the card. |
+| Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: controls and scrolling lyrics. The music app needs **Live card: Now playing support** from [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). Turn it on in BYD Settings → Live cards → the card. |
 | Live card: Car info | Battery, fuel, gear, combined range, fuel use, distance and more, on the same card: swipe it sideways. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services) 1.1.0 or newer. Turn it on in BYD Settings → Live cards → Car info. |
 | BYD battery planner | Maps' own electric-car planner with the car's battery and battery size from BYD Destroyer Services. Hybrid: battery on arrival stops at the level the car keeps, no automatic charging stops unless chosen. BYD Settings → Battery: Off (at first), EV or Hybrid. Not together with another battery patch. |
 | BYD GPS stability | Asks for GPS at the car's real rate, and stops the "Turn on location" screen flashing. |
@@ -58,7 +58,7 @@ Other versions may work; use this one if something doesn't.
 
 ## Related
 
-- YouTube Music and Spotify patches: [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer)
+- YouTube Music and Spotify patches: [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer)
 - Files by Google patches: [files-by-google-for-byd-destroyer](https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer)
 - [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant)
 

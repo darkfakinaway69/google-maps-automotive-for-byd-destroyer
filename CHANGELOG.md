@@ -8,7 +8,7 @@
 
 ### Removed
 
-- **YouTube Music and Spotify patches:** Live card: Now playing support and Assistant autoplay moved to [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer) (Spotify 1.1.0, YouTube Music 1.2.0; until 1.2.9 they were here), with the rest of Spotify's patches. Patch the music apps from that source; this one now patches only Google Maps Automotive.
+- **YouTube Music and Spotify patches:** Live card: Now playing support and Assistant autoplay moved to [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer) (Spotify 1.1.0, YouTube Music 1.2.0; until 1.2.9 they were here), with the rest of Spotify's patches. Patch the music apps from that source; this one now patches only Google Maps Automotive.
 
 ### Changed
 
@@ -36,7 +36,7 @@
 
 ### Removed
 
-- **Spotify from BYD Multi Patcher** (`com.spotify.musia`, 9.1.82 and 8.9.76) is no longer supported. Spotify is supported only as Spotify 9.2.14 with [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer).
+- **Spotify from BYD Multi Patcher** (`com.spotify.musia`, 9.1.82 and 8.9.76) is no longer supported. Spotify is supported only as Spotify 9.2.14 with [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer).
 
 ## 1.2.6
 
@@ -62,7 +62,7 @@
 
 ### Changed
 
-- The Spotify 9.2.14 patches (**Package name**, **Sign-in on head units**, **Song on the BYD instrument cluster**, **Player location**) moved to their own patch source: [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer). Add it in Morphe Manager. **Live card: Now playing support** and **Assistant autoplay** stay here.
+- The Spotify 9.2.14 patches (**Package name**, **Sign-in on head units**, **Song on the BYD instrument cluster**, **Player location**) moved to their own patch source: [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). Add it in Morphe Manager. **Live card: Now playing support** and **Assistant autoplay** stay here.
 
 ## 1.2.2
 

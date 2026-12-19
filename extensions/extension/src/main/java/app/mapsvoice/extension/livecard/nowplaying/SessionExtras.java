@@ -2,7 +2,7 @@ package app.mapsvoice.extension.livecard.nowplaying;
 
 /**
  * The media session extras the music apps' "Live card: Now playing support" sets and the card reads: the song's real
- * title and artist, and its lyrics. Spotify's and YouTube Music's support patches are in spotify-for-byd-destroyer
+ * title and artist, and its lyrics. Spotify's and YouTube Music's support patches are in ytmusic-spotify-for-byd-destroyer
  * (until 1.2.9 they were here); the keys keep their app.mapsvoice names, so both sides must not change them.
  */
 final class SessionExtras {
