@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.8-dev.1
+
+### New
+
+- **BYD hybrid battery on arrival** (test version): for plug-in hybrids (DM-i), Maps' battery on arrival no longer goes below the level the car keeps in hybrid mode, instead of far below 0%. On or off, and that level, in BYD Settings → Battery. Needs BYD Destroyer Services for the car's battery.
+
 ## 1.2.7
 
 ### Removed
