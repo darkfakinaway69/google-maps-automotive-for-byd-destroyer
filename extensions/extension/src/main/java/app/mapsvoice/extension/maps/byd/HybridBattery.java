@@ -20,7 +20,8 @@ import app.mapsvoice.extension.settings.SettingsPage;
  * down to well below 0% on his DM-i, which never runs its battery flat: the engine takes over and keeps it charged).
  * <p>
  * Maps shows every battery-on-arrival percentage through one constructor (BatteryOnArrivalInfo: the guidance card, the
- * stops, the search results); the patch passes its text through {@link #arrivalText}. Maps' own figure assumes the
+ * stops, the search results); the patch passes its text through {@link #arrivalText} and its icon through
+ * {@link #arrivalIcon}. BYD Settings → Battery chooses Off (none shown), EV (Maps' own) or Hybrid (this estimate). Maps' own figure assumes the
  * battery is the car's only power, so it is right until the battery reaches the level the car keeps in hybrid mode;
  * from there the car holds that level and burns fuel instead. So the estimate is Maps' figure, but never below that
  * level (or below the battery now, when it is already lower: the car keeps it about where it is). A first version: the
@@ -36,7 +37,10 @@ public final class HybridBattery {
     private static final String TAG = "MapsHybridBattery";
     public static final String TITLE = "Battery";
     private static final String PREFS = "byd_hybrid_battery";
-    private static final String KEY_ON = "on", KEY_HOLD = "hold";
+    private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_HOLD = "hold";
+    /** Battery on arrival (owner, 2026-12-19): none, Maps' own electric-car planner, or the hybrid estimate. */
+    static final int OFF = 0, EV = 1, HYBRID = 2;
+    private static final String[] MODE_LABELS = {"Off", "EV", "Hybrid"};
     /** The levels to choose from (%), and the one before a choice. */
     static final int[] HOLDS = {15, 20, 25, 30, 40, 50};
     private static final int DEFAULT_HOLD = 25;
@@ -64,9 +68,33 @@ public final class HybridBattery {
         return c == null ? null : c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    static boolean on() {
+    static int mode() {
         SharedPreferences p = prefs();
-        return p == null || p.getBoolean(KEY_ON, true);
+        if (p == null) return HYBRID;
+        if (!p.contains(KEY_MODE) && !p.getBoolean(KEY_OLD_ON, true)) return EV;   // 1.2.8-dev.1's switch, off
+        int m = p.getInt(KEY_MODE, HYBRID);
+        return m >= OFF && m <= HYBRID ? m : HYBRID;
+    }
+
+    private static volatile Boolean canHide;
+
+    /**
+     * Whether Maps can show the arrival without its icon: when fangkampanat's Battery icon patch is in this Maps, which
+     * makes Maps' value safe without one (and removes the icon itself for its own look). Otherwise Off hides the number only.
+     */
+    static boolean canHideIcon() {
+        Boolean c = canHide;
+        if (c == null) {
+            try {
+                Class.forName("app.morphe.extension.mapsautomotive.patches.BatteryIcon", false,
+                        HybridBattery.class.getClassLoader());
+                c = true;
+            } catch (Throwable missing) {
+                c = false;
+            }
+            canHide = c;
+        }
+        return c;
     }
 
     static int hold() {
@@ -74,10 +102,22 @@ public final class HybridBattery {
         return p == null ? DEFAULT_HOLD : p.getInt(KEY_HOLD, DEFAULT_HOLD);
     }
 
-    /** Injection point: the start of Maps' battery-on-arrival constructor, its percentage text. */
-    public static CharSequence arrivalText(CharSequence text) {
+    /** Injection point: the start of Maps' battery-on-arrival constructor: its icon stays, or none (Off). */
+    public static Object arrivalIcon(Object icon, CharSequence text) {
         try {
-            if (text == null || !on()) return text;
+            return mode() == OFF && canHideIcon() ? null : icon;
+        } catch (Throwable t) {
+            return icon;
+        }
+    }
+
+    /** Injection point: the start of Maps' battery-on-arrival constructor, its percentage text (before the icon's). */
+    public static CharSequence arrivalText(Object icon, CharSequence text) {
+        try {
+            if (text == null) return null;
+            int mode = mode();
+            if (mode == OFF) return "";
+            if (mode != HYBRID) return text;
             String s = text.toString();
             Matcher m = PERCENT.matcher(s);
             if (!m.find()) return text;
@@ -130,17 +170,33 @@ public final class HybridBattery {
     // ---- Settings ----
 
     public static String summary(Context context) {
-        return on() ? "Hybrid: never below " + hold() + "% on arrival" : "Maps' own battery on arrival";
+        switch (mode()) {
+            case OFF:
+                return "Battery on arrival: off";
+            case EV:
+                return "Battery on arrival: EV (Maps' own)";
+            default:
+                return "Battery on arrival: Hybrid, never below " + hold() + "%";
+        }
+    }
+
+    private static String modeText(int mode) {
+        switch (mode) {
+            case OFF:
+                return "Maps shows no battery on arrival";
+            case EV:
+                return "Maps' own estimate, made for electric cars: it can go below 0% on a hybrid";
+            default:
+                return "Maps' estimate, but it stops at the level the car keeps instead of going below 0%";
+        }
     }
 
     public static void openPage(Activity host) {
         SettingsPage.open(host, null, TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
             SharedPreferences p = prefs();
-            rows.add(SettingsPage.Row.toggle("Battery on arrival for a hybrid",
-                    on() ? "Maps' estimate stops at the level the car keeps, instead of going below 0%"
-                            : "Off: Maps' own estimate, as for an electric car",
-                    on(), value -> { if (p != null) p.edit().putBoolean(KEY_ON, value).apply(); }));
+            rows.add(SettingsPage.Row.segmented("Battery on arrival", modeText(mode()), MODE_LABELS, mode(),
+                    i -> { if (p != null) p.edit().putInt(KEY_MODE, i).apply(); }));
             String[] labels = new String[HOLDS.length];
             int chosen = 0;
             for (int i = 0; i < HOLDS.length; i++) {
