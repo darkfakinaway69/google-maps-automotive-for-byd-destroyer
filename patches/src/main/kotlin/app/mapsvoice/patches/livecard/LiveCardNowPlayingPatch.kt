@@ -4,12 +4,10 @@ import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
 import app.mapsvoice.patches.settings.addToBydSettings
 import app.mapsvoice.patches.music.COMPATIBILITY_YOUTUBE_MUSIC
 import app.mapsvoice.patches.music.MediaBrowserAllowlistFingerprint
-import app.mapsvoice.patches.music.COMPATIBILITY_SPOTIFY_BYD
 import app.mapsvoice.patches.music.COMPATIBILITY_SPOTIFY_PHONE
 import app.mapsvoice.patches.music.spotifyOnGetRoot
 import app.mapsvoice.patches.music.allowSpotifyCaller
 import app.mapsvoice.patches.music.spotifySees
-import app.mapsvoice.patches.music.spotifyResourcesMismatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -149,8 +147,9 @@ val liveCardNowPlayingSupportPatch = patch(
     description = "Lets Google Maps Automotive show the song of YouTube Music or Spotify on its " +
         "\"Live card: Now playing\". Nothing else changes in the music app.",
 ) {
-    // Spotify: BYD Multi Patcher's (com.spotify.musia, 8.9.76 and 9.1.82), and Spotify 9.2.14 (com.spotify.music).
-    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY_BYD, COMPATIBILITY_SPOTIFY_PHONE)
+    // Spotify: only Spotify 9.2.14 (com.spotify.music), the one of spotify-for-byd-destroyer (owner, 2026-12-19: BYD Multi
+    // Patcher's com.spotify.musia is no longer supported).
+    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC, COMPATIBILITY_SPOTIFY_PHONE)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -165,12 +164,8 @@ val liveCardNowPlayingSupportPatch = patch(
                 nowPlayingLogger.info("Live card: Now playing support: Maps connects to Spotify as Waze")
                 spotifyLyrics()
             }
-            // The patched Maps under its default and automotive names (Google's own name is listed already). Not in
-            // BYD Multi Patcher's Spotify 8.9: its resources still say com.spotify.music, so Morphe can't rebuild them
-            // ("Package com.spotify.musia not found"); Maps binding to Spotify's player makes it visible anyway.
-            if (!spotifyResourcesMismatch()) {
-                spotifySees("app.morphe.android.apps.maps", "app.morphe.android.apps.maps.automotive")
-            }
+            // The patched Maps under its default and automotive names (Google's own name is listed already).
+            spotifySees("app.morphe.android.apps.maps", "app.morphe.android.apps.maps.automotive")
             nowPlayingLogger.info("Live card: Now playing support: Spotify lets Maps connect")
         } else {
             allowMaps()

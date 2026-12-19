@@ -67,7 +67,6 @@ How each patch works, its settings and its limits: [docs/DETAILS.md](docs/DETAIL
 |---|---|---|---|
 | Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300002.E** | 12L or newer; 10 and 11 with Android 10 support |
 | YouTube Music | `com.google.android.apps.youtube.music` | **9.35.54** | 8.0 or newer |
-| Spotify | `com.spotify.musia` | **9.1.82.2161** or **8.9.76.538**, from [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) (patch its `.apkm`) | 8.0 / 5.0 or newer |
 | Spotify (with [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer)) | `com.spotify.music` | **9.2.14.22** (APKM) | 7.0 or newer |
 
 Other versions may work; use these if something doesn't.

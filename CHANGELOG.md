@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.7
+
+### Removed
+
+- **Spotify from BYD Multi Patcher** (`com.spotify.musia`, 9.1.82 and 8.9.76) is no longer supported. Spotify is supported only as Spotify 9.2.14 with [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer).
+
 ## 1.2.6
 
 ### Changed
