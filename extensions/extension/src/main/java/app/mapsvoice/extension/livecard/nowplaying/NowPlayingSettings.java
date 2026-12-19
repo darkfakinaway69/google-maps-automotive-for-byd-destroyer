@@ -223,12 +223,6 @@ public final class NowPlayingSettings {
             preferences.edit().putString(ORDER_KEY, Order.moved(order(preferences), card, step)).apply();
         }
 
-        static String orderText(SharedPreferences preferences) {
-            StringBuilder text = new StringBuilder();
-            for (String card : order(preferences)) text.append(text.length() == 0 ? "" : ", ").append(label(card));
-            return text.toString();
-        }
-
         /** The preference that turns [card] on. */
         static String key(String card) {
             return CarInfo.KEY.equals(card) ? card : KEY_PREFIX + card;
