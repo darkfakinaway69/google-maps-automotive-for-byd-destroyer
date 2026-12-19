@@ -1,7 +1,8 @@
 # Google Maps Automotive for BYD Destroyer
 
 [Morphe](https://morphe.software) patches for **Google Maps Automotive** on **BYD head units** (DiLink), made for cars
-without Google services. YouTube Music and Spotify get small patches so Maps can show what they play.
+without Google services. The patches for YouTube Music and Spotify (so Maps can show what they play, and the BYD
+Destroyer Assistant can play songs) are in [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer).
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/darkfakinaway69)
 
@@ -30,17 +31,12 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 | Android 10 support | Runs Maps on Android 10 and 11 head units (DiLink 3). |
 | Patch log | **For the developer only: don't select it** unless asked. Adds a "Maps log" icon to record a log. |
 
-**Spotify 9.2.14** (`com.spotify.music`): its own patches (package name, sign-in, the BYD instrument cluster, player
-location) are now in [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer). Add
-both patch sources and patch Spotify with that one's patches plus **Live card: Now playing support** and **Assistant
-autoplay** from here.
+**YouTube Music and Spotify**: their patches, **Live card: Now playing support** (needed for the Live card) and
+**Assistant autoplay** included, are in [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer). Patch the music app with that source. The Live card finds the
+apps under any package name, such as `com.spotify.music.morphe` or `com.spotify.musia`.
 
-**YouTube Music and Spotify**
-
-| Patch | What it does |
-|---|---|
-| Live card: Now playing support | Needed for the Live card: lets the patched Maps connect to the music app's player. |
-| Assistant autoplay | Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant. |
+With several patched copies of Spotify or YouTube Music installed, pick the one the card uses in BYD Settings → Live
+cards → the card → App (each is listed with its package name).
 
 <table>
 <tr><th>Small</th><th>Large: Backdrop</th><th>Large: Cover</th></tr>
@@ -67,8 +63,8 @@ How each patch works, its settings and its limits: [docs/DETAILS.md](docs/DETAIL
 | App | Package | Version | Android |
 |---|---|---|---|
 | Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300005.E** | 12L or newer; 10 and 11 with Android 10 support |
-| YouTube Music | `com.google.android.apps.youtube.music` | **9.35.54** | 8.0 or newer |
-| Spotify (with [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer)) | `com.spotify.music` | **9.2.14.22** (APKM) | 7.0 or newer |
+| YouTube Music (with [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer)) | `com.google.android.apps.youtube.music` | **9.35.54** | 8.0 or newer |
+| Spotify (with [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer)) | `com.spotify.music`, or renamed (`com.spotify.music.morphe`, `com.spotify.musia`...) | **9.2.14.22** (APKM) | 7.0 or newer |
 
 Other versions may work; use these if something doesn't.
 

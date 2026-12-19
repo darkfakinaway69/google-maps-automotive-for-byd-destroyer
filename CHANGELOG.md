@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.8-dev.6
+
+### Added
+
+- **Live card: Now playing:** with several copies of YouTube Music or Spotify installed, choose the one the card uses in BYD Settings → Live cards → the card → **App**. Each copy is listed with its version and package name; **Automatic** (the default) uses a renamed (patched) copy before the original, the newest first.
+
+### Removed
+
+- **YouTube Music and Spotify patches:** Live card: Now playing support and Assistant autoplay moved to [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer) (Spotify 1.1.0, YouTube Music 1.2.0), with the rest of Spotify's patches. Patch the music apps from that source; this one now patches only Google Maps Automotive.
+
+### Changed
+
+- **Live card: Now playing:** YouTube Music and Spotify are found the same way as BYD Destroyer Assistant finds Spotify: by their known names (`com.spotify.musia`, `app.morphe.spotify.music` and the others), any `com.spotify.*` or `*.spotify.music` name, any name with `youtube.music`, or by their player under any name.
+
+- **BYD battery planner, Hybrid:** in the car's **Save** energy mode, the battery on arrival now stops at the level set in the car, read from BYD Destroyer Services (1.4.9 or newer, API 10). In **Auto**, or with an older Services, the level chosen in BYD Settings → Battery is used as before. Not yet tried while driving.
+
 ## 1.2.8-dev.5
 
 ### Fixed

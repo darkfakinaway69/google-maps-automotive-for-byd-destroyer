@@ -56,6 +56,9 @@ public final class EnergyFeed {
     private static volatile byte[] model;
     private static volatile long readAt = Long.MIN_VALUE / 2;
     private static volatile int percent = -1;
+    /** The car's energy mode and its Save level, from the same reading (Services API 10; null and -1 without). */
+    private static volatile String driveMode;
+    private static volatile int carHold = -1;
     private static volatile String lastNote;
     private static Handler reader;
 
@@ -101,6 +104,20 @@ public final class EnergyFeed {
     /** The car's battery (%) from a fresh reading, -1 without one. */
     static int percent() {
         return fresh() ? percent : -1;
+    }
+
+    /**
+     * The car's energy mode from a fresh reading (BYD's names via Services: ev, force_ev, hev, fuel, keep, stop), null
+     * without one. "keep" is the car's Save mode.
+     */
+    static String driveMode() {
+        return fresh() ? driveMode : null;
+    }
+
+    /** The battery level the car keeps in Save mode (%), from a fresh reading; -1 without one or out of range. */
+    static int carHold() {
+        int h = carHold;
+        return fresh() && h >= 10 && h <= 100 ? h : -1;
     }
 
     private static boolean fresh() {
@@ -169,9 +186,11 @@ public final class EnergyFeed {
                     int capacityWh = (int) Math.round(capacity * 1000);
                     int energyWh = (int) Math.min(capacityWh, Math.round(energy * 1000));
                     percent = Math.round(100f * energyWh / capacityWh);
+                    driveMode = car.getString("drive_mode");
+                    carHold = car.containsKey("battery_hold") ? car.getInt("battery_hold", -1) : -1;
                     readAt = SystemClock.elapsedRealtime();
                     show(Car.forBattery(capacityWh).model(energyWh));
-                    note("battery " + energyWh + " of " + capacityWh + " Wh");
+                    note("battery " + energyWh + " of " + capacityWh + " Wh, mode " + driveMode + ", Save level " + carHold);
                 }
             }
             if (!fresh()) show(null);
