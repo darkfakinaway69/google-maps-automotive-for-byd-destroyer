@@ -9,7 +9,7 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 
 1. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer`
 2. Patch the app in **expert mode**. If Morphe Manager warns that the patches come from several sources, continue.
-3. Patch settings are in Maps: **Settings → Morphe BYD Settings** (just above About & help).
+3. Patch settings are in Maps: **Settings → BYD Settings** (just above About & help).
 
 ## Patches
 
@@ -17,11 +17,11 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 
 | Patch | What it does |
 |---|---|
-| Navigation voice engine | Speaks directions with the text-to-speech app you choose (such as [SherpaTTS](https://github.com/woheller69/ttsEngine)) instead of Google's. Pick it in Morphe BYD Settings → Voice. |
+| Navigation voice engine | Speaks directions with the text-to-speech app you choose (such as [SherpaTTS](https://github.com/woheller69/ttsEngine)) instead of Google's. Pick it in BYD Settings → Voice. |
 | Saved Home and Work | "Navigate home" / "Navigate to work" goes to your saved Home or Work. |
 | Assistant button | Maps' Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
-| Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: controls and scrolling lyrics. Turn it on in Morphe BYD Settings → Live cards → the card. |
-| Live card: Car info | Battery, fuel, combined range, fuel use, distance and more, on the same card: swipe it sideways. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services) 1.1.0 or newer. Turn it on in Morphe BYD Settings → Live cards → Car info. |
+| Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: controls and scrolling lyrics. Turn it on in BYD Settings → Live cards → the card. |
+| Live card: Car info | Battery, fuel, combined range, fuel use, distance and more, on the same card: swipe it sideways. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services) 1.1.0 or newer. Turn it on in BYD Settings → Live cards → Car info. |
 | BYD GPS stability | Asks for GPS at the car's real rate, and stops the "Turn on location" screen flashing. |
 | BYD navigation voice volume | Maps speaks on the car's navigation volume, not the media volume. |
 | Display size | Maps' own display density: smaller text and buttons, more map. |

@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Morphe BYD Settings → "Live cards". Settings for every card first (which apps' cards appear, size, tap to resize,
+ * BYD Settings → "Live cards". Settings for every card first (which apps' cards appear, size, tap to resize,
  * moving the map aside), then a page per app with that app's own settings (its Layouts, and lyrics for YouTube Music).
  * The card listens to all of them, so it changes at once.
  */
@@ -44,7 +44,7 @@ public final class NowPlayingSettings {
         }
     }
 
-    /** Turned on by the Live card patch: its settings are in Morphe BYD Settings. */
+    /** Turned on by the Live card patch: its settings are in BYD Settings. */
     public static boolean patched() {
         return false;
     }

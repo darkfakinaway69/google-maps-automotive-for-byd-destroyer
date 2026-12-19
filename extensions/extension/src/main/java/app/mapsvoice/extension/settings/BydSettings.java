@@ -16,14 +16,14 @@ import app.mapsvoice.extension.maps.byd.BydNavigationVoice;
 import app.mapsvoice.extension.maps.display.DisplaySize;
 
 /**
- * "Morphe BYD Settings": the one row this bundle adds to Maps' Settings (before About & help). It opens a page in
+ * "BYD Settings": the one row this bundle adds to Maps' Settings (before About & help). It opens a page in
  * Maps' own look, in groups (Voice, Live cards, GPS, Display) with each patch's settings that is in this Maps.
  * <p>
  * Each patch that has settings says so by turning its {@code patched()} on (the patches change its body), so the page
  * lists only the patches in this Maps. The row itself is added once, by the first such patch.
  */
 public final class BydSettings {
-    public static final String TITLE = "Morphe BYD Settings";
+    public static final String TITLE = "BYD Settings";
     private static final String TAG = "BydSettings";
 
     private BydSettings() {

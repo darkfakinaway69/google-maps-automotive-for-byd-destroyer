@@ -53,7 +53,7 @@ public final class DisplaySize {
     private DisplaySize() {
     }
 
-    /** Turned on by the patch (Morphe BYD Settings lists it). */
+    /** Turned on by the patch (BYD Settings lists it). */
     public static boolean patched() {
         return false;
     }
@@ -167,7 +167,7 @@ public final class DisplaySize {
         }
     }
 
-    // Morphe BYD Settings.
+    // BYD Settings.
 
     public static String summary(Context context) {
         return label(chosenDpi(context), context);

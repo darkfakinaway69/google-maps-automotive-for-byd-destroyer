@@ -36,7 +36,7 @@ public final class VoiceEngineSettings {
 
     public static final String TITLE = "Voice engine";
 
-    /** Turned on by the Navigation voice engine patch: its settings are in Morphe BYD Settings. */
+    /** Turned on by the Navigation voice engine patch: its settings are in BYD Settings. */
     public static boolean patched() {
         return false;
     }
@@ -50,7 +50,7 @@ public final class VoiceEngineSettings {
         }
     }
 
-    /** The voice engine's page in Morphe BYD Settings. */
+    /** The voice engine's page in BYD Settings. */
     public static void openPage(Activity host) {
         SettingsPage.open(host, null, TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();

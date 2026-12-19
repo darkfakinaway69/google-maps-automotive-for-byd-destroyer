@@ -46,7 +46,7 @@ public final class BydGps {
     private static final String TAG = "BydGps";
     private static final String PREFS = "byd_gps";
     private static final String KEY_INTERVAL = "fix_interval_ms", KEY_MEASURED_AT = "measured_at";
-    /** The two switches in Morphe BYD Settings (both on by default). */
+    /** The two switches in BYD Settings (both on by default). */
     private static final String KEY_RATE = "rate_on", KEY_FLICKER = "flicker_on";
     public static final String TITLE = "BYD GPS stability";
 
@@ -193,7 +193,7 @@ public final class BydGps {
 
     // ---- Settings ----
 
-    /** Turned on by the BYD GPS stability patch: its settings are in Morphe BYD Settings. */
+    /** Turned on by the BYD GPS stability patch: its settings are in BYD Settings. */
     public static boolean patched() {
         return false;
     }

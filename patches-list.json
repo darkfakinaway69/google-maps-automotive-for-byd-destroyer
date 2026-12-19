@@ -211,7 +211,7 @@
     },
     {
       "name": "Display size",
-      "description": "Lets you choose Maps' display density (dpi) for Maps only, in Settings → Morphe BYD Settings → Display size: smaller text and buttons and more map, or the system's size. Based on fangkampanat's UI density.",
+      "description": "Lets you choose Maps' display density (dpi) for Maps only, in Settings → BYD Settings → Display size: smaller text and buttons and more map, or the system's size. Based on fangkampanat's UI density.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -241,7 +241,7 @@
     },
     {
       "name": "Live card: Car info",
-      "description": "Adds the car's battery, fuel, fuel use, distance and more to the Live card on the map. Needs the BYD Destroyer Services app. Turn it on in Morphe BYD Settings, Live cards.",
+      "description": "Adds the car's battery, fuel, fuel use, distance and more to the Live card on the map. Needs the BYD Destroyer Services app. Turn it on in BYD Settings, Live cards.",
       "default": true,
       "category": null,
       "compatiblePackages": [

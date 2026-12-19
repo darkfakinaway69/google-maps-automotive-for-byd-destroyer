@@ -94,7 +94,7 @@ public final class BydNavigationVoice {
         return use;
     }
 
-    /** Turned on by the BYD navigation voice volume patch: its settings are in Morphe BYD Settings. */
+    /** Turned on by the BYD navigation voice volume patch: its settings are in BYD Settings. */
     public static boolean patched() {
         return false;
     }

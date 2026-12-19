@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+### Changed
+
+- The patch settings in Maps are now called **BYD Settings** (Settings → BYD Settings, just above About & help).
+
 ## 1.2.0
 
 ### New
@@ -16,7 +22,7 @@
 
 ### Improved
 
-- **Morphe BYD Settings** is neatly organized like BYD Destroyer Assistant's: a short list of Voice, Live cards, GPS and Display, each on its own page with its settings in groups.
+- **BYD Settings** is neatly organized like BYD Destroyer Assistant's: a short list of Voice, Live cards, GPS and Display, each on its own page with its settings in groups.
 - **Live cards** lists the cards in their order. Tap one for its page: whether it's shown, its layout and its lyrics.
 - Choices such as the card size, layout, lyrics and density are buttons side by side instead of a list on another page.
 
@@ -28,7 +34,7 @@
 
 ### Improved
 
-- **Morphe BYD Settings** is one page in groups: Voice, Live cards, GPS and Display. Switches are right on it, and nothing is more than one page deeper.
+- **BYD Settings** is one page in groups: Voice, Live cards, GPS and Display. Switches are right on it, and nothing is more than one page deeper.
 - **Cards shown** has the cards' order on the same page, and each music app's page has its layouts and lyrics together.
 - **Card size** is one choice: small and large, small only, or large only.
 
@@ -78,7 +84,7 @@ Everything new since 1.0.0.
 
 ### New
 
-- **Car info card:** battery, fuel, range, fuel use, distance, doors, windows and tyres, right on the map. Swipe the Live card sideways to switch between music and Car info. Turn it on in Morphe BYD Settings → Live cards → Cards shown.
+- **Car info card:** battery, fuel, range, fuel use, distance, doors, windows and tyres, right on the map. Swipe the Live card sideways to switch between music and Car info. Turn it on in BYD Settings → Live cards → Cards shown.
 - **Your car, drawn from above (BYD Destroyer 05):** doors, hood and trunk open on the drawing when they open on the car. Choose your colour (Cosmos Black, Arctic White, Harbour Grey or Quartz Blue) and sunroof.
 - **Headlights** on the drawing follow the car's lights.
 - **Tyre pressure** in psi with two decimals, and **tyre temperature** in °C.
@@ -152,12 +158,12 @@ Everything new since 1.0.0.
 
 - New patch **Live card: Car info**: battery, fuel, combined range, fuel use, distance, doors, windows and tyre
   pressure on the Live card. Swipe the card sideways to go between music and Car info. It needs the BYD Destroyer
-  Services app 1.1.0 or newer, where you allow Maps once. Turn it on in Morphe BYD Settings → Live cards → Cards shown.
+  Services app 1.1.0 or newer, where you allow Maps once. Turn it on in BYD Settings → Live cards → Cards shown.
 - On a BYD Destroyer 05, and only there: tyre pressure on a drawing of the car (Cosmos Black, Arctic White, Harbour Grey
   or Quartz Blue, with or without a sunroof), the fuel in litres with the tank's total (or in percent), a switch for each
-  kind of information, and their order. These are in Morphe BYD Settings → Live cards → Car info.
+  kind of information, and their order. These are in BYD Settings → Live cards → Car info.
 - The card only shows whole sections: scroll to see the ones that don't fit.
-- Choose the order of the Live cards: Morphe BYD Settings → Live cards → Cards shown → Order. Swiping now goes round:
+- Choose the order of the Live cards: BYD Settings → Live cards → Cards shown → Order. Swiping now goes round:
   after the last card comes the first.
 - Doors, windows and tyre pressure aren't confirmed on a car yet, and the card says so. What the car doesn't report is
   left out.
