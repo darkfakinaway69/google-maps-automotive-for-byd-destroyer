@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.9-dev.1
+## 1.3.0
 
 ### Added
 
@@ -8,11 +8,17 @@
 
 ### Removed
 
-- **YouTube Music and Spotify patches:** Live card: Now playing support and Assistant autoplay moved to [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer) (Spotify 1.1.0, YouTube Music 1.2.0), with the rest of Spotify's patches. Patch the music apps from that source; this one now patches only Google Maps Automotive.
+- **YouTube Music and Spotify patches:** Live card: Now playing support and Assistant autoplay moved to [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer) (Spotify 1.1.0, YouTube Music 1.2.0; until 1.2.9 they were here), with the rest of Spotify's patches. Patch the music apps from that source; this one now patches only Google Maps Automotive.
 
 ### Changed
 
-- **Live card: Now playing:** YouTube Music and Spotify are found the same way as BYD Destroyer Assistant finds Spotify: by their known names (`com.spotify.musia`, `app.morphe.spotify.music` and the others), any `com.spotify.*` or `*.spotify.music` name, any name with `youtube.music`, or by their player under any name.
+- **Live card: Now playing:** YouTube Music and Spotify are found the same way as BYD Destroyer Assistant finds Spotify: by their known names (`com.spotify.musia`, `app.morphe.spotify.music` and the others), any `com.spotify.*`, `app.morphe.spotify.*` or `*.spotify.music` name, any name with `youtube.music`, or by their player under any name.
+
+## 1.2.9
+
+### Fixed
+
+- **Live card: Now playing** also finds a Spotify named `app.morphe.spotify.…` (such as `app.morphe.spotify.music`), like the BYD Destroyer Assistant, besides `com.spotify.…`. Patch Maps again.
 
 ## 1.2.8
 
