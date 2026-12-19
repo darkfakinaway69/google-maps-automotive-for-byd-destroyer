@@ -84,6 +84,21 @@ public final class HybridBattery {
         return p == null ? DEFAULT_HOLD : p.getInt(KEY_HOLD, DEFAULT_HOLD);
     }
 
+    /**
+     * The level the car keeps now (owner, 2026-12-19: the car has Auto, its own choice, and Save, a level the driver
+     * sets). In Save the car's own level, read from BYD Destroyer Services (API 10: drive_mode "keep", battery_hold);
+     * in Auto, or with an older Services, the level chosen here, until drive logs show what Auto keeps.
+     */
+    static int levelKept() {
+        int car = EnergyFeed.carHold();
+        return "keep".equals(EnergyFeed.driveMode()) && car >= 0 ? car : hold();
+    }
+
+    /** Whether {@link #levelKept} is the car's own Save level now. */
+    static boolean carSaveLevel() {
+        return "keep".equals(EnergyFeed.driveMode()) && EnergyFeed.carHold() >= 0;
+    }
+
     /** The stored choice: whether Maps adds charging stops by itself (default: no). */
     static boolean mapsAddsStops() {
         SharedPreferences p = prefs();
@@ -101,9 +116,11 @@ public final class HybridBattery {
             if (!m.find()) return text;
             int maps = Integer.parseInt(m.group(2)) * (m.group(1).isEmpty() ? 1 : -1);
             int now = EnergyFeed.percent();
-            int estimate = estimate(maps, now, hold());
+            int kept = levelKept();
+            int estimate = estimate(maps, now, kept);
             if (estimate == maps) return text;
-            String note = "Maps " + maps + "% -> " + estimate + "% (battery now " + now + "%, kept " + hold() + "%)";
+            String note = "Maps " + maps + "% -> " + estimate + "% (battery now " + now + "%, kept " + kept + "%"
+                    + (carSaveLevel() ? ", the car's Save level)" : ")");
             if (!note.equals(lastLog)) {
                 lastLog = note;
                 Log.i(TAG, note);
@@ -160,7 +177,8 @@ public final class HybridBattery {
             case EV:
                 return "EV: Maps' own planner";
             default:
-                return "Hybrid: never below " + hold() + "%" + (mapsAddsStops() ? "" : ", no charging stops");
+                return "Hybrid: never below " + (carSaveLevel() ? levelKept() + "% (car's Save)" : hold() + "%")
+                        + (mapsAddsStops() ? "" : ", no charging stops");
         }
     }
 
@@ -188,8 +206,10 @@ public final class HybridBattery {
                     labels[i] = HOLDS[i] + "%";
                     if (HOLDS[i] == hold()) chosen = i;
                 }
-                rows.add(SettingsPage.Row.segmented("Battery the car keeps",
-                        "In hybrid mode the engine keeps the battery at about this level", labels, chosen,
+                rows.add(SettingsPage.Row.segmented("Battery the car keeps in Auto",
+                        carSaveLevel() ? "The car is in Save now: its own " + levelKept() + "% is used instead"
+                                : "In the car's Auto energy mode the engine keeps the battery at about this level. "
+                                + "In Save mode the level set in the car is used", labels, chosen,
                         i -> { if (p != null) p.edit().putInt(KEY_HOLD, HOLDS[i]).apply(); }));
                 rows.add(SettingsPage.Row.segmented("Charging stops",
                         mapsAddsStops() ? "Maps adds charging stops on long routes, as for an electric car"
