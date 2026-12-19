@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.8-dev.2
+
+### Changed
+
+- **BYD hybrid battery on arrival:** BYD Settings → Battery now chooses **Off** (no battery on arrival), **EV** (Maps' own planner) or **Hybrid** (ours, the default).
+- Works together with fangkampanat's Battery icon patch in the same Maps.
+
 ## 1.2.8-dev.1
 
 ### New
