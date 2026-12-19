@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.8-dev.4
+
+### Changed
+
+- **Google Maps Automotive 26.11.300005.E** is now the recommended version (was 26.11.300002.E). Google changed only its native library; Maps' code is the same, and every patch applies as before. 26.11.300002.E still works.
+
 ## 1.2.8-dev.3
 
 ### Changed
