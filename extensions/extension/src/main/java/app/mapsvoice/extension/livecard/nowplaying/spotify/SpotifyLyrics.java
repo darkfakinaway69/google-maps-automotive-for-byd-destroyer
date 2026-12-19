@@ -50,7 +50,7 @@ public final class SpotifyLyrics {
     private static final String LOADING = "loading", NONE = "none", UNSYNCED = "unsynced", SYNCED = "synced";
 
     private static final String TRACK = "spotify:track:";
-    private static final long FAST_MS = 200, SLOW_MS = 1000, RETRY_MS = 30_000;
+    private static final long MIN_MS = 50, SLOW_MS = 1000, RETRY_MS = 30_000;
 
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
@@ -304,7 +304,9 @@ public final class SpotifyLyrics {
 
         PlaybackState playback = s.getController().getPlaybackState();
         boolean playing = playback != null && playback.getState() == PlaybackState.STATE_PLAYING;
-        int index = SYNCED.equals(state) ? indexAt(position(playback)) : -1;
+        long pos = position(playback);
+        int index = SYNCED.equals(state) ? indexAt(pos) : -1;
+        long next = playing && SYNCED.equals(state) ? whenNext(index, pos) : SLOW_MS;
         String line = index >= 0 && lines != null ? lines[index] : SYNCED.equals(state) ? "" : null;
 
         Bundle current = s.getController().getExtras();
@@ -312,7 +314,7 @@ public final class SpotifyLyrics {
         String id = lines == null ? null : lyricsTrack + ":" + lyricsCount;
         if (ours && state.equals(lastState) && Objects.equals(line, lastLine) && index == lastIndex
                 && Objects.equals(current.getString(KEY_LYRICS_ID), id)) {
-            return playing ? FAST_MS : SLOW_MS;
+            return next;
         }
         Bundle extras = current == null ? new Bundle() : new Bundle(current);
         extras.putString(KEY_STATE, state);
@@ -327,8 +329,22 @@ public final class SpotifyLyrics {
         lastState = state;
         lastLine = line;
         lastIndex = index;
-        return playing ? FAST_MS : SLOW_MS;
+        return next;
     }
+
+    /**
+     * When to look again while timed lyrics play: just as the next line starts, so it changes on time, and at most a
+     * second away (a jump in the song is noticed within a second). Was five times a second.
+     */
+    private static long whenNext(int index, long pos) {
+        if (times == null || pos < 0) return SLOW_MS;
+        for (int i = index + 1; i < times.length; i++) {
+            if (times[i] < 0 || times[i] <= pos) continue;
+            return Math.max(MIN_MS, Math.min(SLOW_MS, times[i] - pos + 15));
+        }
+        return SLOW_MS;
+    }
+
 
     private static long position(PlaybackState p) {
         if (p == null) return 0;

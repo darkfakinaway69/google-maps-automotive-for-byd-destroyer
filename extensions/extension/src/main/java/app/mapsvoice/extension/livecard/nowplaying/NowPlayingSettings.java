@@ -106,9 +106,9 @@ public final class NowPlayingSettings {
                     value -> preferences.edit().putBoolean(LiveApps.key(card), value).apply()));
             if (car) {
                 rows.add(SettingsPage.Row.open("What it shows", "Its sections, your car's colour and sunroof", () -> {
-                    Typeface font = NowPlayingCard.mapsFont(host);
-                    CarInfoSettings.open(host, preferences, NowPlayingCard.weighted(font, NowPlayingCard.REGULAR),
-                            NowPlayingCard.weighted(font, NowPlayingCard.MEDIUM));
+                    Typeface font = MapsFont.mapsFont(host);
+                    CarInfoSettings.open(host, preferences, MapsFont.weighted(font, MapsFont.REGULAR),
+                            MapsFont.weighted(font, MapsFont.MEDIUM));
                 }));
                 return rows;
             }
