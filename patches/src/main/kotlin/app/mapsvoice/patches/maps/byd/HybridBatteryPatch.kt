@@ -12,39 +12,66 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceXml
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import java.util.logging.Logger
 
-// Battery on arrival for a plug-in hybrid (owner, 2026-12-19). Maps shows every battery-on-arrival percentage (guidance
-// card, stops, search and place rows) through one value: BatteryOnArrivalInfo, made by one constructor taking the icon
-// and the percentage text first. At the end of that constructor its text passes through HybridBattery.arrivalText,
-// which keeps Maps' figure but never lets it go below the level a DM-i keeps in hybrid mode. Found by its toString ("BatteryOnArrivalInfo(icon=");
-// the same value fangkampanat's Battery icon patch changes (github.com/fangkampanat/google-maps-automotive-patches,
-// GPL-3.0), so both can be in one Maps. Its icon passes through HybridBattery.arrivalIcon: Off removes it only when that
-// Battery icon patch is in this Maps, which makes Maps safe without an icon (its hashCode); this patch leaves that code
-// alone, and hooks the constructor's end, not its start (where that patch checks Maps' code), so the two don't clash. Anything not found fails the patch.
+// Maps' own electric-car planner for a BYD plug-in hybrid (owner, 2026-12-19: only the stock planner's look and
+// elements). Three parts, each in BYD Settings → Battery (Off, EV or Hybrid):
+// - the car's battery for Maps' planner (EnergyFeedHooks.kt): Maps sees an electric car and reads its energy model from
+//   this app, built from BYD Destroyer Services' battery_energy and battery_capacity;
+// - Hybrid: battery on arrival never below the level a DM-i keeps. Maps shows every battery-on-arrival percentage
+//   (guidance card, stops, search and place rows) through one value, BatteryOnArrivalInfo, made by one constructor taking
+//   the icon and the percentage text first; at its end the text passes through HybridBattery.arrivalText. Found by its
+//   toString ("BatteryOnArrivalInfo(icon=");
+// - Hybrid: no automatic charging stops unless chosen (ChargingStopsHooks.kt).
+// Not for use with another patch that feeds the same planner. Anything not found fails the patch.
 
 private const val HYBRID_BATTERY = "Lapp/mapsvoice/extension/maps/byd/HybridBattery;"
 private const val INFO_TITLE = "BatteryOnArrivalInfo(icon="
 private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val PERCENT_TEXT = ", percentText="
+private const val SERVICES_PACKAGE = "com.overlay.byd.destroyer.services"
 
 private val logger = Logger.getLogger("app.mapsvoice.patches.maps.byd.HybridBatteryPatch")
 
 @Suppress("unused")
 val hybridBatteryPatch = patch(
-    name = "BYD hybrid battery on arrival",
-    description = "For plug-in hybrids (DM-i): Maps' battery on arrival, made for electric cars, no longer counts down " +
-        "below the level the car keeps in hybrid mode (and never below 0%). On or off, and that level, in BYD " +
-        "Settings → Battery (Off, EV or Hybrid). Needs Maps to show the battery on arrival, and BYD Destroyer Services for the car's battery.",
+    name = "BYD battery planner",
+    description = "Maps' own electric-car planner (battery on arrival, charging) with the car's battery and battery size " +
+        "from BYD Destroyer Services. For plug-in hybrids (DM-i) the battery on arrival stops at the level the car keeps, " +
+        "and Maps adds no charging stops unless chosen. Off, EV or Hybrid in BYD Settings → Battery. " +
+        "Don't use it with another patch that feeds Maps the battery.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
 
     execute {
+        var applicationClass: String? = null
+        resourceXml("AndroidManifest.xml").use { manifest ->
+            val application = manifest.elements("application").first()
+            val name = application.attribute("android:name")
+            val pkg = manifest.root.attribute("package") ?: ""
+            applicationClass = name?.let { "L" + (if (it.startsWith(".")) pkg + it else it).replace('.', '/') + ";" }
+            if (application.elements("provider").any { ENERGY_AUTHORITY in (it.attribute("android:authorities") ?: "") }) {
+                throw PatchException("The energy-model authority $ENERGY_AUTHORITY is already declared")
+            }
+            application.appendChild("provider") {
+                setAttribute("android:name", ENERGY_PROVIDER)
+                setAttribute("android:authorities", ENERGY_AUTHORITY)
+                setAttribute("android:exported", "false")
+            }
+            // Android 11+ hides apps Maps doesn't declare.
+            val queries = manifest.elements("queries").firstOrNull() ?: manifest.root.appendChild("queries")
+            if (queries.elements("package").none { it.attribute("android:name") == SERVICES_PACKAGE }) {
+                queries.appendChild("package") { setAttribute("android:name", SERVICES_PACKAGE) }
+            }
+        }
         addToBydSettings(HYBRID_BATTERY)
+        feedEnergyModel(applicationClass ?: throw PatchException("Maps' manifest names no Application"))
+        passChargingStops(HYBRID_BATTERY)
         val classes = mutableSetOf<String>()
         mapsMethodsWhere { it.stringRef()?.startsWith(INFO_TITLE) == true }.forEach { classes += it.first.type }
         val type = classes.singleOrNull()
@@ -76,8 +103,8 @@ val hybridBatteryPatch = patch(
         if (text.type != CHAR_SEQUENCE || icon.type != iconType) {
             throw PatchException("$type: the icon $icon and text $text don't match the constructor ($parameters)")
         }
-        // At the end of the constructor, after Maps (and any other patch, at its start) stored both: the text and the
-        // icon pass through HybridBattery and are stored again. p1 and p2 are free by then.
+        // At the end of the constructor, after Maps stored both: the text passes through HybridBattery and is stored
+        // again. p1 and p2 are free by then.
         // iget/iput reach registers up to v15 only: p2 must be one of them.
         val parameterRegisters = parameters.sumOf { if (it == "J" || it == "D") 2 else 1 } + 1
         val p2 = method.implementation!!.registerCount - parameterRegisters + 2
@@ -95,14 +122,10 @@ val hybridBatteryPatch = patch(
                     invoke-static/range { p1 .. p2 }, $HYBRID_BATTERY->arrivalText($OBJECT$CHAR_SEQUENCE)$CHAR_SEQUENCE
                     move-result-object p2
                     iput-object p2, p0, $text
-                    invoke-static/range { p1 .. p2 }, $HYBRID_BATTERY->arrivalIcon($OBJECT$CHAR_SEQUENCE)$OBJECT
-                    move-result-object p1
-                    check-cast p1, $iconType
-                    iput-object p1, p0, $icon
                 """,
             )
         }
-        logger.info("BYD hybrid battery on arrival: $type's constructor")
+        logger.info("BYD battery planner: battery on arrival in $type's constructor")
     }
 }
 

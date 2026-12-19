@@ -3,9 +3,6 @@ package app.mapsvoice.extension.maps.byd;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.net.Uri;
-import android.os.Bundle;
-import android.os.SystemClock;
 import android.util.Log;
 
 import java.util.ArrayList;
@@ -16,44 +13,40 @@ import java.util.regex.Pattern;
 import app.mapsvoice.extension.settings.SettingsPage;
 
 /**
- * Battery on arrival for a plug-in hybrid (owner, 2026-12-19: Maps' electric-car planner, fed the car's battery, counts
- * down to well below 0% on his DM-i, which never runs its battery flat: the engine takes over and keeps it charged).
+ * Maps' own electric-car planner, fed the car's battery, for a plug-in hybrid (owner, 2026-12-19: only the stock planner's
+ * look and elements).
  * <p>
- * Maps shows every battery-on-arrival percentage through one constructor (BatteryOnArrivalInfo: the guidance card, the
- * stops, the search results); the patch passes its text through {@link #arrivalText} and its icon through
- * {@link #arrivalIcon}. BYD Settings → Battery chooses Off (none shown), EV (Maps' own) or Hybrid (this estimate). Maps' own figure assumes the
- * battery is the car's only power, so it is right until the battery reaches the level the car keeps in hybrid mode;
- * from there the car holds that level and burns fuel instead. So the estimate is Maps' figure, but never below that
- * level (or below the battery now, when it is already lower: the car keeps it about where it is). A first version: the
- * level is a setting until the owner's drive logs show what the car really keeps.
- * <p>
- * The car's battery comes from BYD Destroyer Services (get_car_info, the same as the Car info card; Maps must be allowed
- * there), read at most every 30 s off the main thread. Unknown, the kept level alone is used.
- * <p>
- * Logcat tag: {@code MapsHybridBattery}.
+ * BYD Settings → Battery chooses Off (stock Maps: no electric car, no battery shown), EV (Maps' planner as it is, with
+ * the car's battery from BYD Destroyer Services: {@link EnergyFeed}) or Hybrid (the same, with two changes for a DM-i):
+ * <ul>
+ * <li>battery on arrival: Maps' figure assumes the battery is the car's only power, so it is right until the battery
+ * reaches the level the car keeps in hybrid mode; from there the engine holds that level. The figure is Maps', never
+ * below that level (or below the battery now, when it is already lower). Maps shows every battery-on-arrival percentage
+ * (guidance card, stops, search) through one constructor; the patch passes its text through {@link #arrivalText};</li>
+ * <li>charging stops: Maps adds them by itself on a route longer than the battery. With "Don't add" (the default) Google's
+ * flag for that is off ({@link #daisyChain}), so Maps plans without them; a charger can still be added by search.</li>
+ * </ul>
+ * Off, and the charging stops choice, apply after Maps restarts. Logcat tag {@code MapsHybridBattery}.
  */
 @SuppressWarnings("unused")
 public final class HybridBattery {
     private static final String TAG = "MapsHybridBattery";
     public static final String TITLE = "Battery";
     private static final String PREFS = "byd_hybrid_battery";
-    private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_HOLD = "hold";
-    /** Battery on arrival (owner, 2026-12-19): none, Maps' own electric-car planner, or the hybrid estimate. */
+    private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_HOLD = "hold", KEY_STOPS = "maps_adds_stops";
     static final int OFF = 0, EV = 1, HYBRID = 2;
     private static final String[] MODE_LABELS = {"Off", "EV", "Hybrid"};
+    private static final String[] STOP_LABELS = {"Don't add", "Maps adds them"};
     /** The levels to choose from (%), and the one before a choice. */
     static final int[] HOLDS = {15, 20, 25, 30, 40, 50};
     private static final int DEFAULT_HOLD = 25;
-
-    private static final Uri SERVICES = Uri.parse("content://com.overlay.byd.destroyer.services.car");
-    private static final long BATTERY_MS = 30_000;
     /** A percentage in Maps' text: "66%", "-12 %", "−12%". */
-    private static final Pattern PERCENT = Pattern.compile("([-\u2212]?)(\\d+)(\\s*%)");
+    private static final Pattern PERCENT = Pattern.compile("([-−]?)(\\d+)(\\s*%)");
 
-    private static volatile int battery = -1;
-    private static volatile long batteryAt = -BATTERY_MS;
-    private static volatile boolean reading;
     private static volatile String lastLog;
+    /** Whether Maps adds charging stops, as this process read it first (null before). */
+    private static volatile Boolean stopsAtStart;
+    private static volatile int googleStops = -1;
 
     private HybridBattery() {
     }
@@ -69,32 +62,19 @@ public final class HybridBattery {
     }
 
     static int mode() {
-        SharedPreferences p = prefs();
+        return mode(prefs());
+    }
+
+    /** The choice, read through [context] (Maps' Application at its start, before BydCar.context() works). */
+    static int mode(Context context) {
+        return mode(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE));
+    }
+
+    private static int mode(SharedPreferences p) {
         if (p == null) return HYBRID;
         if (!p.contains(KEY_MODE) && !p.getBoolean(KEY_OLD_ON, true)) return EV;   // 1.2.8-dev.1's switch, off
         int m = p.getInt(KEY_MODE, HYBRID);
         return m >= OFF && m <= HYBRID ? m : HYBRID;
-    }
-
-    private static volatile Boolean canHide;
-
-    /**
-     * Whether Maps can show the arrival without its icon: when fangkampanat's Battery icon patch is in this Maps, which
-     * makes Maps' value safe without one (and removes the icon itself for its own look). Otherwise Off hides the number only.
-     */
-    static boolean canHideIcon() {
-        Boolean c = canHide;
-        if (c == null) {
-            try {
-                Class.forName("app.morphe.extension.mapsautomotive.patches.BatteryIcon", false,
-                        HybridBattery.class.getClassLoader());
-                c = true;
-            } catch (Throwable missing) {
-                c = false;
-            }
-            canHide = c;
-        }
-        return c;
     }
 
     static int hold() {
@@ -102,30 +82,26 @@ public final class HybridBattery {
         return p == null ? DEFAULT_HOLD : p.getInt(KEY_HOLD, DEFAULT_HOLD);
     }
 
-    /** Injection point: the start of Maps' battery-on-arrival constructor: its icon stays, or none (Off). */
-    public static Object arrivalIcon(Object icon, CharSequence text) {
-        try {
-            return mode() == OFF && canHideIcon() ? null : icon;
-        } catch (Throwable t) {
-            return icon;
-        }
+    /** The stored choice: whether Maps adds charging stops by itself (default: no). */
+    static boolean mapsAddsStops() {
+        SharedPreferences p = prefs();
+        return p != null && p.getBoolean(KEY_STOPS, false);
     }
 
-    /** Injection point: the start of Maps' battery-on-arrival constructor, its percentage text (before the icon's). */
+    // ---- Injection points ----
+
+    /** The end of Maps' battery-on-arrival constructor: its percentage text, in Hybrid never below the kept level. */
     public static CharSequence arrivalText(Object icon, CharSequence text) {
         try {
-            if (text == null) return null;
-            int mode = mode();
-            if (mode == OFF) return "";
-            if (mode != HYBRID) return text;
+            if (text == null || mode() != HYBRID) return text;
             String s = text.toString();
             Matcher m = PERCENT.matcher(s);
             if (!m.find()) return text;
             int maps = Integer.parseInt(m.group(2)) * (m.group(1).isEmpty() ? 1 : -1);
-            refreshBattery();
-            int estimate = estimate(maps, battery, hold());
+            int now = EnergyFeed.percent();
+            int estimate = estimate(maps, now, hold());
             if (estimate == maps) return text;
-            String note = "Maps " + maps + "% -> " + estimate + "% (battery now " + battery + "%, kept " + hold() + "%)";
+            String note = "Maps " + maps + "% -> " + estimate + "% (battery now " + now + "%, kept " + hold() + "%)";
             if (!note.equals(lastLog)) {
                 lastLog = note;
                 Log.i(TAG, note);
@@ -146,25 +122,31 @@ public final class HybridBattery {
         return Math.min(100, Math.max(maps, floor));
     }
 
-    /** The car's battery from BYD Destroyer Services, read again at most every 30 s, off the main thread. */
-    private static void refreshBattery() {
-        long t = SystemClock.elapsedRealtime();
-        if (reading || t - batteryAt < BATTERY_MS) return;
-        final Context c = BydCar.context();
-        if (c == null) return;
-        reading = true;
-        batteryAt = t;
-        new Thread(() -> {
-            try {
-                Bundle car = c.getContentResolver().call(SERVICES, "get_car_info", null, null);
-                int b = car != null && car.getBoolean("ok") ? car.getInt("battery", -1) : -1;
-                battery = b >= 0 && b <= 100 ? b : -1;
-            } catch (Throwable missing) {   // BYD Destroyer Services isn't installed, or Maps isn't allowed there
-                battery = -1;
-            } finally {
-                reading = false;
+    /** Google's "add charging stops" flag at each of its returns: off in Hybrid with "Don't add", else Google's. */
+    public static boolean daisyChain(boolean google) {
+        try {
+            boolean result = google && !dontAddStops();
+            int value = (google ? 1 : 0) | (result ? 2 : 0);
+            if (googleStops != value) {
+                googleStops = value;
+                Log.i(TAG, "Google's automatic charging stops " + (google ? "on" : "off")
+                        + (result == google ? "" : ", turned off (Don't add)"));
             }
-        }, "MapsHybridBattery").start();
+            return result;
+        } catch (Throwable t) {
+            return google;
+        }
+    }
+
+    private static boolean dontAddStops() {
+        if (!EnergyFeed.isOn() || mode() != HYBRID) return false;
+        Boolean adds = stopsAtStart;
+        if (adds == null) {
+            if (prefs() == null) return false;
+            adds = mapsAddsStops();
+            stopsAtStart = adds;
+        }
+        return !adds;
     }
 
     // ---- Settings ----
@@ -172,22 +154,22 @@ public final class HybridBattery {
     public static String summary(Context context) {
         switch (mode()) {
             case OFF:
-                return "Battery on arrival: off";
+                return "Off";
             case EV:
-                return "Battery on arrival: EV (Maps' own)";
+                return "EV: Maps' own planner";
             default:
-                return "Battery on arrival: Hybrid, never below " + hold() + "%";
+                return "Hybrid: never below " + hold() + "%" + (mapsAddsStops() ? "" : ", no charging stops");
         }
     }
 
     private static String modeText(int mode) {
         switch (mode) {
             case OFF:
-                return "Maps shows no battery on arrival";
+                return "Stock Maps: no electric car, no battery shown. Maps restarts to apply";
             case EV:
-                return "Maps' own estimate, made for electric cars: it can go below 0% on a hybrid";
+                return "Maps' electric-car planner with the car's battery. On a hybrid it can go below 0%";
             default:
-                return "Maps' estimate, but it stops at the level the car keeps instead of going below 0%";
+                return "Maps' planner, but the battery on arrival stops at the level the car keeps";
         }
     }
 
@@ -195,20 +177,27 @@ public final class HybridBattery {
         SettingsPage.open(host, null, TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
             SharedPreferences p = prefs();
-            rows.add(SettingsPage.Row.segmented("Battery on arrival", modeText(mode()), MODE_LABELS, mode(),
+            rows.add(SettingsPage.Row.segmented("Battery", modeText(mode()), MODE_LABELS, mode(),
                     i -> { if (p != null) p.edit().putInt(KEY_MODE, i).apply(); }));
-            String[] labels = new String[HOLDS.length];
-            int chosen = 0;
-            for (int i = 0; i < HOLDS.length; i++) {
-                labels[i] = HOLDS[i] + "%";
-                if (HOLDS[i] == hold()) chosen = i;
+            if (mode() == HYBRID) {
+                String[] labels = new String[HOLDS.length];
+                int chosen = 0;
+                for (int i = 0; i < HOLDS.length; i++) {
+                    labels[i] = HOLDS[i] + "%";
+                    if (HOLDS[i] == hold()) chosen = i;
+                }
+                rows.add(SettingsPage.Row.segmented("Battery the car keeps",
+                        "In hybrid mode the engine keeps the battery at about this level", labels, chosen,
+                        i -> { if (p != null) p.edit().putInt(KEY_HOLD, HOLDS[i]).apply(); }));
+                rows.add(SettingsPage.Row.segmented("Charging stops",
+                        mapsAddsStops() ? "Maps adds charging stops on long routes, as for an electric car"
+                                : "Maps doesn't add charging stops: the engine takes over. Chargers can still be searched",
+                        STOP_LABELS, mapsAddsStops() ? 1 : 0,
+                        i -> { if (p != null) p.edit().putBoolean(KEY_STOPS, i == 1).apply(); }));
             }
-            rows.add(SettingsPage.Row.segmented("Battery the car keeps",
-                    "In hybrid mode the engine keeps the battery at about this level", labels, chosen,
-                    i -> { if (p != null) p.edit().putInt(KEY_HOLD, HOLDS[i]).apply(); }));
-            rows.add(SettingsPage.Row.note("Works where Maps shows the battery on arrival (guidance card, stops, search). "
-                    + "Uses the car's battery from BYD Destroyer Services. A test version: the kept level will be set "
-                    + "from drive logs."));
+            rows.add(SettingsPage.Row.note("Uses the battery and its size from BYD Destroyer Services (set the size "
+                    + "there: Dynamic, Premium or your own). Everything shown is Maps' own. Turning Battery on or off and "
+                    + "the charging stops choice apply the next time Maps starts."));
             return rows;
         });
     }

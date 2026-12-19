@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.8-dev.2",
+  "version": "1.2.8-dev.3",
   "patches": [
     {
       "name": "Android 10 support",
@@ -153,8 +153,8 @@
       "options": []
     },
     {
-      "name": "BYD hybrid battery on arrival",
-      "description": "For plug-in hybrids (DM-i): Maps' battery on arrival, made for electric cars, no longer counts down below the level the car keeps in hybrid mode (and never below 0%). On or off, and that level, in BYD Settings → Battery (Off, EV or Hybrid). Needs Maps to show the battery on arrival, and BYD Destroyer Services for the car's battery.",
+      "name": "BYD battery planner",
+      "description": "Maps' own electric-car planner (battery on arrival, charging) with the car's battery and battery size from BYD Destroyer Services. For plug-in hybrids (DM-i) the battery on arrival stops at the level the car keeps, and Maps adds no charging stops unless chosen. Off, EV or Hybrid in BYD Settings → Battery. Don't use it with another patch that feeds Maps the battery.",
       "default": true,
       "category": null,
       "compatiblePackages": [

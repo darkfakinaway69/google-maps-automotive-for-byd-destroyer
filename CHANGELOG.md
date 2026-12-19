@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.8-dev.3
+
+### Changed
+
+- **BYD battery planner** (was BYD hybrid battery on arrival): now feeds the car's battery to Maps' own electric-car planner by itself, from BYD Destroyer Services' battery level and battery size (Dynamic 8.3 kWh, Premium 18.3 kWh, or your own, set in BYD Destroyer Services). It no longer needs another patch for the battery, and must not be used together with one. Everything shown is Maps' own: battery on arrival, "Arrive with", charging.
+- **Hybrid** now also chooses whether Maps adds charging stops by itself on long routes (default: Don't add).
+- **Off** is stock Maps again: no electric car, no battery shown. Turning it on or off applies after Maps restarts.
+- Needs BYD Destroyer Services with API 9 (battery_energy and battery_capacity).
+
 ## 1.2.8-dev.2
 
 ### Changed
