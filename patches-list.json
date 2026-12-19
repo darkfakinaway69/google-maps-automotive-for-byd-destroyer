@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.7",
+  "version": "1.2.8-dev.1",
   "patches": [
     {
       "name": "Android 10 support",
@@ -125,6 +125,36 @@
     {
       "name": "BYD GPS stability",
       "description": "Fixes two GPS problems of BYD head units in Google Maps Automotive: Maps asks for GPS at the rate the car really gives it (every 500 ms on DiLink 3, measured on other BYDs) instead of every 100 ms, and BYD's brief location off/on flips no longer flash Maps' \"Turn on location\" screen. Works with the BYD Destroyer 05, Dolphin and Seal. Based on fangkampanat's BYD GPS interval and BYD location flicker fix.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": "26.11.300002.E",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "BYD hybrid battery on arrival",
+      "description": "For plug-in hybrids (DM-i): Maps' battery on arrival, made for electric cars, no longer counts down below the level the car keeps in hybrid mode (and never below 0%). On or off, and that level, in BYD Settings → Battery. Needs Maps to show the battery on arrival, and BYD Destroyer Services for the car's battery.",
       "default": true,
       "category": null,
       "compatiblePackages": [
