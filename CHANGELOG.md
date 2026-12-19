@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.5
+
+### Fixed
+
+- **Live card:** Maps no longer keeps its closed screen in memory.
+- Unused code removed.
+
 ## 1.2.4
 
 ### New
