@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "patches": [
     {
       "name": "Android 10 support",
@@ -497,66 +497,6 @@
       ]
     },
     {
-      "name": "Package name",
-      "description": "Renames Spotify (com.spotify.music.morphe by default, as Morphe's Clone app does), so it installs next to another Spotify, such as the one that came with the car. Use this or Morphe's Clone app, not both.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.spotify.music",
-          "name": "Spotify",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1DB954",
-          "signatures": [
-            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.2.14.22",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "packageName",
-          "title": "Package name",
-          "description": "The new package name. Each Spotify on the head unit needs its own. Keep it starting with com.spotify. so Maps' Live card finds it.",
-          "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "com.spotify.music.morphe",
-          "values": {
-            "com.spotify.music.morphe (default, as Morphe's Clone app)": "com.spotify.music.morphe",
-            "com.spotify.musia (as BYD Multi Patcher)": "com.spotify.musia"
-          }
-        },
-        {
-          "key": "updatePermissions",
-          "title": "Update permissions",
-          "description": "Update custom permissions declared by the app. Fixes installation conflicts, but can break features in certain apps.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "updateProviders",
-          "title": "Update providers",
-          "description": "Update provider names declared by the app. Fixes installation conflicts, but can break features in certain apps.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        }
-      ]
-    },
-    {
       "name": "Patch log",
       "description": "For the developer only: don't select it unless the developer asks you to. Adds a \"Maps log\" icon. From it you can turn on a log of what Maps and its patches do (and crashes), view it, and save it to the Download folder to check problems.",
       "default": true,
@@ -587,48 +527,6 @@
       "options": []
     },
     {
-      "name": "Player location",
-      "description": "Puts Spotify's player and its side panel on the left of the screen (default, for left-hand-drive cars) or the right, chosen in this patch's options. From BYD Multi Patcher.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.spotify.music",
-          "name": "Spotify",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1DB954",
-          "signatures": [
-            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.2.14.22",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "location",
-          "title": "Location",
-          "description": "Where Spotify's player and its side panel are on the screen.",
-          "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "left",
-          "values": {
-            "Left (default, for left-hand-drive cars)": "left",
-            "Right (Spotify's own)": "right"
-          }
-        }
-      ]
-    },
-    {
       "name": "Saved Home and Work",
       "description": "\"Navigate home\" and \"Navigate to work\" from other apps, such as the BYD Destroyer Assistant, go to your saved Home or Work, instead of searching for places called \"Home\" or \"Work\" when Maps hasn't loaded your saved places yet.",
       "default": true,
@@ -651,83 +549,6 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Sign-in on head units",
-      "description": "Experimental. Turns off sign-in steps that can't work on a head unit without Google Play services or in a patched Spotify: reCAPTCHA, Credential Manager, passkeys and saved sign-ins.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.spotify.music",
-          "name": "Spotify",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1DB954",
-          "signatures": [
-            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.2.14.22",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "noRecaptcha",
-          "title": "No reCAPTCHA",
-          "description": "Turn off Spotify's reCAPTCHA check at sign-in.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "noGoogleServices",
-          "title": "No Google sign-in services",
-          "description": "Turn off Credential Manager, passkeys and saved sign-ins, which need Google Play services.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Song on the BYD instrument cluster",
-      "description": "Shows the song Spotify plays, play / pause and its progress on the BYD instrument cluster. From BYD Multi Patcher.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.spotify.music",
-          "name": "Spotify",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1DB954",
-          "signatures": [
-            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.2.14.22",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 24,
               "description": null
             }
           ]
