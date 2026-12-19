@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.6
+
+### Changed
+
+- **Live card: Now playing support:** the patched YouTube Music and Spotify do much less work for the lyrics: they look again just as the next line starts, instead of five times a second, so the line also changes right on time. Patch them again to get this.
+- Tidier code inside the Live card.
+
 ## 1.2.5
 
 ### Fixed
