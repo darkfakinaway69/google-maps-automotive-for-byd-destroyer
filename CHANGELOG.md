@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.8
+
+### New
+
+- **Live card: Car info:** the **gear** (P R N D) in a tile beside Combined range, like Battery and Fuel. Needs BYD Destroyer Services 1.4.10.
+- **Instant updates:** the gear, turn signals and hazards, lights, and doors and windows change on the card the moment they change in the car, instead of up to 2 seconds later. Needs BYD Destroyer Services 1.4.10.
+
 ## 1.2.7
 
 ### Removed
