@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.3
+
+### Changed
+
+- The Spotify 9.2.14 patches (**Package name**, **Sign-in on head units**, **Song on the BYD instrument cluster**, **Player location**) moved to their own patch source: [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer). Add it in Morphe Manager. **Live card: Now playing support** and **Assistant autoplay** stay here.
+
 ## 1.2.2
 
 ### Changed

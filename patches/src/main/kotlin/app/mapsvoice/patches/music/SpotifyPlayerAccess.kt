@@ -55,6 +55,20 @@ internal val COMPATIBILITY_SPOTIFY_BYD_9 = Compatibility(
     targets = listOf(AppTarget(version = "9.1.82.2161", minSdk = 26)),
 )
 
+/**
+ * Spotify for phones and tablets (com.spotify.music) 9.2.14, as APKMirror's APKM: the Spotify of the
+ * spotify-for-byd-destroyer patches (Package name renames it, often to com.spotify.music.morphe). Here only for Live
+ * card: Now playing support and Assistant autoplay.
+ */
+internal val COMPATIBILITY_SPOTIFY_PHONE = Compatibility(
+    name = "Spotify",
+    packageName = "com.spotify.music",
+    apkFileType = ApkFileType.APKM,
+    appIconColor = 0x1DB954,
+    signatures = setOf("6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"),
+    targets = listOf(AppTarget(version = "9.2.14.22", minSdk = 24)),
+)
+
 /** Spotify's onGetRoot (package, user id, ...): it ignores callers its check doesn't trust. */
 internal object SpotifyOnGetRootFingerprint : Fingerprint(
     filters = listOf(

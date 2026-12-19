@@ -1,6 +1,5 @@
 package app.mapsvoice.patches.music
 
-import app.mapsvoice.patches.spotify.COMPATIBILITY_SPOTIFY_PHONE
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions

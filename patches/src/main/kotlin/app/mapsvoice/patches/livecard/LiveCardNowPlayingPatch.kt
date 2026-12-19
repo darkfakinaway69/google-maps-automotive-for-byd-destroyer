@@ -5,7 +5,7 @@ import app.mapsvoice.patches.settings.addToBydSettings
 import app.mapsvoice.patches.music.COMPATIBILITY_YOUTUBE_MUSIC
 import app.mapsvoice.patches.music.MediaBrowserAllowlistFingerprint
 import app.mapsvoice.patches.music.COMPATIBILITY_SPOTIFY_BYD
-import app.mapsvoice.patches.spotify.COMPATIBILITY_SPOTIFY_PHONE
+import app.mapsvoice.patches.music.COMPATIBILITY_SPOTIFY_PHONE
 import app.mapsvoice.patches.music.spotifyOnGetRoot
 import app.mapsvoice.patches.music.allowSpotifyCaller
 import app.mapsvoice.patches.music.spotifySees

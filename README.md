@@ -29,20 +29,10 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 | Android 10 support | Runs Maps on Android 10 and 11 head units (DiLink 3). |
 | Patch log | **For the developer only: don't select it** unless asked. Adds a "Maps log" icon to record a log. |
 
-**Spotify 9.2.14** (`com.spotify.music`), based on [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) by AR-D-R
-
-| Patch | What it does |
-|---|---|
-| Package name | Renames Spotify so it installs next to another one: `com.spotify.music.morphe` by default, as Morphe's Clone app. |
-| Sign-in on head units | **Experimental.** Turns off sign-in steps that can't work on a head unit without Google Play services or in a patched Spotify: reCAPTCHA, Credential Manager, passkeys and saved sign-ins. |
-| Song on the BYD instrument cluster | Shows the song, play / pause and its progress on the BYD instrument cluster. From BYD Multi Patcher. |
-| Player location | Puts the player and its side panel on the left (default, for left-hand-drive cars) or the right. From BYD Multi Patcher. |
-
-Everything is set in Morphe Manager when patching: select the patches you want, and choose the player location (left
-or right) in **Player location**'s options.
-
-If the head unit already has a Spotify, also select **Package name**: it renames Spotify the way Morphe's own **Clone app**
-does (`com.spotify.music.morphe` by default), so both can be installed. Use one of the two, not both.
+**Spotify 9.2.14** (`com.spotify.music`): its own patches (package name, sign-in, the BYD instrument cluster, player
+location) are now in [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer). Add
+both patch sources and patch Spotify with that one's patches plus **Live card: Now playing support** and **Assistant
+autoplay** from here.
 
 **YouTube Music and Spotify**
 
@@ -78,14 +68,13 @@ How each patch works, its settings and its limits: [docs/DETAILS.md](docs/DETAIL
 | Google Maps Automotive | `com.google.android.apps.maps` | **26.11.300002.E** | 12L or newer; 10 and 11 with Android 10 support |
 | YouTube Music | `com.google.android.apps.youtube.music` | **9.35.54** | 8.0 or newer |
 | Spotify | `com.spotify.musia` | **9.1.82.2161** or **8.9.76.538**, from [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) (patch its `.apkm`) | 8.0 / 5.0 or newer |
-| Spotify (Spotify 9.2.14 patches) | `com.spotify.music` | **9.2.14.22** (APKM) | 7.0 or newer |
+| Spotify (with [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer)) | `com.spotify.music` | **9.2.14.22** (APKM) | 7.0 or newer |
 
 Other versions may work; use these if something doesn't.
 
 ## Note
 
 1. Spotify patches are untested. I am having issues with Spotify in my head unit.
-2. Spotify 9.2.14 patches: if sign-in still fails, Morphe's own **Spoof signature** patch may be worth a try.
 
 ## Related
 
