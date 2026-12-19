@@ -47,8 +47,8 @@ import java.util.logging.Logger
 
 internal const val ENERGY_FEED = "Lapp/mapsvoice/extension/maps/byd/EnergyFeed;"
 internal const val ENERGY_PROVIDER = "app.mapsvoice.extension.maps.byd.EnergyModelProvider"
-/** Must match EnergyFeed.AUTHORITY. */
-internal const val ENERGY_AUTHORITY = "app.mapsvoice.byd.energy"
+/** After Maps' package name, as Live card: Now playing names its provider: must match EnergyFeed.AUTHORITY_SUFFIX. */
+internal const val ENERGY_AUTHORITY_SUFFIX = ".mapsvoice.byd.energy"
 
 private const val CONNECTORS_KEY = "demo_ev_connector_types"
 private const val ENERGY_AUTHORITY_MAPS = "google_maps_energy"

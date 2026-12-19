@@ -55,12 +55,13 @@ val hybridBatteryPatch = patch(
             val name = application.attribute("android:name")
             val pkg = manifest.root.attribute("package") ?: ""
             applicationClass = name?.let { "L" + (if (it.startsWith(".")) pkg + it else it).replace('.', '/') + ";" }
-            if (application.elements("provider").any { ENERGY_AUTHORITY in (it.attribute("android:authorities") ?: "") }) {
-                throw PatchException("The energy-model authority $ENERGY_AUTHORITY is already declared")
+            val authority = pkg + ENERGY_AUTHORITY_SUFFIX
+            if (application.elements("provider").any { authority in (it.attribute("android:authorities") ?: "").split(';') }) {
+                throw PatchException("The energy-model authority $authority is already declared")
             }
             application.appendChild("provider") {
                 setAttribute("android:name", ENERGY_PROVIDER)
-                setAttribute("android:authorities", ENERGY_AUTHORITY)
+                setAttribute("android:authorities", authority)
                 setAttribute("android:exported", "false")
             }
             // Android 11+ hides apps Maps doesn't declare.

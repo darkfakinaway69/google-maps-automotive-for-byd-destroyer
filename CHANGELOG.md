@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.8-dev.5
+
+### Fixed
+
+- **BYD battery planner:** Maps couldn't reach the battery: its provider was renamed by the MicroG-RE patch, so Maps never got the car's battery. It is now named after Maps' package, as Live card: Now playing's is.
+
 ## 1.2.8-dev.4
 
 ### Changed

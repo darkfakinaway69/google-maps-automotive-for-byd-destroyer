@@ -26,7 +26,7 @@ import java.util.Arrays;
  * main process) is made here once, so every hook gives the same answer all along;</li>
  * <li>{@link #connectorTypes}: Maps sees an electric car with a Type 2 plug;</li>
  * <li>{@link #energyListener}, {@link #energyAuthority}, {@link #energyPermission}: Maps creates its energy-model
- * listener for {@link #AUTHORITY} (served by EnergyModelProvider), without the car maker's permission;</li>
+ * listener for this app's own authority (Maps' package + {@link #AUTHORITY_SUFFIX}, served by EnergyModelProvider), without the car maker's permission;</li>
  * <li>{@link #resolveProvider}: Maps accepts that provider (it looks among system apps only);</li>
  * <li>{@link #ownsEnergyModel}, {@link #openEnergyModel}: Maps reads the model from here.</li>
  * </ul>
@@ -40,9 +40,11 @@ import java.util.Arrays;
 @SuppressWarnings("unused")
 public final class EnergyFeed {
     private static final String TAG = "MapsEnergyFeed";
-    /** Must match the provider the patch adds to the manifest. */
-    static final String AUTHORITY = "app.mapsvoice.byd.energy";
-    private static final Uri MODEL = Uri.parse("content://" + AUTHORITY + "/model");
+    /** After Maps' package name: must match the provider the patch adds to the manifest (which names it the same way). */
+    static final String AUTHORITY_SUFFIX = ".mapsvoice.byd.energy";
+    /** This app's authority and model URI, set at {@link #decide}. */
+    private static volatile String authority = AUTHORITY_SUFFIX;
+    private static volatile Uri modelUri = Uri.EMPTY;
     private static final Uri SERVICES = Uri.parse("content://com.overlay.byd.destroyer.services.car");
     /** Maps' name for the Type 2 (AC) plug. */
     private static final String TYPE_2 = "MENNEKES";
@@ -82,6 +84,8 @@ public final class EnergyFeed {
         if (on != null) return on;
         String process = Application.getProcessName();
         boolean yes = HybridBattery.mode(c) != HybridBattery.OFF && (process == null || process.equals(c.getPackageName()));
+        authority = c.getPackageName() + AUTHORITY_SUFFIX;
+        modelUri = Uri.parse("content://" + authority + "/model");
         on = yes;
         if (yes) {
             context = c;
@@ -117,7 +121,7 @@ public final class EnergyFeed {
 
     /** The listener's authority (google_maps_energy). */
     public static String energyAuthority(String original) {
-        return isOn() ? AUTHORITY : original;
+        return isOn() ? authority : original;
     }
 
     /** The permission Maps checks before reading (android.car.permission.CAR_ENERGY): none for this app's provider. */
@@ -127,13 +131,13 @@ public final class EnergyFeed {
 
     /** Every provider lookup in Maps: unchanged, except this app's own authority is found though it isn't a system app. */
     public static ProviderInfo resolveProvider(PackageManager packageManager, String name, int flags) {
-        if (AUTHORITY.equals(name) && isOn()) flags &= ~PackageManager.MATCH_SYSTEM_ONLY;
+        if (isOn() && authority.equals(name)) flags &= ~PackageManager.MATCH_SYSTEM_ONLY;
         return packageManager.resolveContentProvider(name, flags);
     }
 
     /** The listener's read: whether it is this app's model (then {@link #openEnergyModel} answers, not Maps' resolver). */
     public static boolean ownsEnergyModel(Uri uri) {
-        return MODEL.equals(uri) && isOn();
+        return isOn() && modelUri.equals(uri);
     }
 
     /** The model, or null without a fresh reading (Maps then withdraws it). */
@@ -183,7 +187,7 @@ public final class EnergyFeed {
         model = next;
         if (next == null) note("no fresh battery: Maps' model withdrawn");
         try {
-            context.getContentResolver().notifyChange(MODEL, null);
+            context.getContentResolver().notifyChange(modelUri, null);
         } catch (RuntimeException e) {
             Log.w(TAG, "Maps not told of the new model", e);
         }

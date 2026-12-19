@@ -6,7 +6,7 @@ import android.database.Cursor;
 import android.net.Uri;
 
 /**
- * Owner of the authority Maps' energy-model listener is given ({@link EnergyFeed#AUTHORITY}). Watching or notifying an
+ * Owner of the authority Maps' energy-model listener is given (Maps' package + {@link EnergyFeed#AUTHORITY_SUFFIX}). Watching or notifying an
  * authority no installed provider serves throws on Android 8+, and Maps watches it at start; so this exists only for the
  * authority to resolve. It serves nothing: Maps reads the model through {@link EnergyFeed#openEnergyModel}.
  */
