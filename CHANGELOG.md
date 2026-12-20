@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.1-dev.12
+## 1.3.1-dev.13
 
 ### Added
 
@@ -12,6 +12,7 @@
 
 ### Changed
 
+- **Live cards at a higher dpi (240):** the large card, music or Car info, stayed small for good: the large music card needed room for 2-3 lines of lyrics and a 112 dp cover, more than Maps leaves at that density. On a short room it now shows one line of lyrics and a smaller cover instead of turning small.
 - **Live cards: the Car info page at other screen densities:** it chose its size by the music card's least height (cover, lyrics, controls), so with Maps at a higher dpi (240) it stayed small for good and couldn't be made large. It now has its own, smaller least height; the music card's is measured again when the density or text size changes.
 - **Car drawing:** the rear fog lamp is a soft red glow only (no red strip), and the tail light sits further in from the back edge.
 - **BYD battery planner:** the battery level the car keeps is **20%** unless chosen otherwise (the Destroyer 05 keeps 20% in Auto).
