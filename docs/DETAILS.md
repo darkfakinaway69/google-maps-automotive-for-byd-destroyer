@@ -268,7 +268,9 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   far below 0%. Every battery-on-arrival percentage Maps shows (guidance card, stops, search and place rows) comes from
   one value (BatteryOnArrivalInfo); at the end of its constructor the text passes through `HybridBattery.arrivalText`:
   Maps' figure, but never below the level the car keeps, or below the battery now when that is already lower. Sentences
-  such as "Arrive with 79%" don't go through this value and stay Maps'.
+  such as "Arrive with 79%" don't go through this value: the place card's "Arrive with" and "Return with" sentences
+  are written by one helper (getString with the sentence and the percentage, found by those two string ids), whose
+  result passes through `HybridBattery.arrivalSentence` (same floor, plus the fuel).
 - **The level the car keeps** follows the car's energy mode. In **Save** (the driver sets a level in the car) it is the
   car's own level, read from BYD Destroyer Services (API 10: `drive_mode` "keep" and `battery_hold`). In **Auto** (the
   car's own choice), or with an older Services, it is the level chosen in BYD Settings → Battery (15 to 50%, 25% at
