@@ -99,7 +99,7 @@ private fun Small(car: Bundle, own: Bundle?, hidden: Set<String>, action: (Strin
             if (range == null) Note("Battery, fuel and range are turned off in the settings")
         } else Row(Modifier.padding(top = 4.dp, end = 16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             SmallLevel(Icons.Bolt, "Battery", car.int("battery"), null, car.int("range_electric"), Modifier.weight(1f))
-            SmallLevel(Icons.Fuel, "Fuel", car.int("fuel"), car.litres(own), car.int("range_fuel"), Modifier.weight(1f))
+            SmallLevel(Icons.Fuel, "Fuel", car.int("fuel"), null, car.int("range_fuel"), Modifier.weight(1f))
         }
     }
 }
