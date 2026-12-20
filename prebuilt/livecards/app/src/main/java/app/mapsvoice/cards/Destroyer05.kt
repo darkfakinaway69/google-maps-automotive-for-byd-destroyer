@@ -139,6 +139,12 @@ private val DRIVING_LIGHT = path("M29.4 24.6 L28.4 24 C31.4 16.4 37.6 9.6 45.8 5
 private val SIGNAL = path("M28.4 24 C31.4 16.4 37.6 9.6 45.8 5.6 M24.4 231 C26.4 239.6 30.2 244.6 37 247")
 private val MIRROR_SIGNAL = path("M13.8 87.2 C15.6 85.2 17.6 83.8 19.8 83")
 private val AMBER = Color(0xFFFFA800)
+/**
+ * The rear fog lamp: on the Destroyer 05 one only, at the back on the left, red (owner, 2026-12-20), in the bumper below
+ * the trunk. Drawn on the left only, never mirrored, with a faint glow: far less than the headlights' light.
+ */
+private val REAR_FOG = path("M41 249.4 C44.6 250.2 48 250.7 51.6 251.1")
+private val FOG_RED = Color(0xFFFF3030)
 /** The arrow beside the nose, on the left; green, as in the instrument cluster. It moves outwards by ARROW_WAY. */
 private val ARROW = path("M-2.6 8 L7.4 -1.6 Q9 -3 9 -0.9 L9 3.6 L17 3.6 Q18.6 3.6 18.6 5.2 L18.6 10.8 Q18.6 12.4 17 12.4 L9 12.4 L9 16.9 Q9 19 7.4 17.6Z")
 private const val ARROW_WAY = 5f
@@ -191,8 +197,9 @@ private val HEADLIGHTS_OFF = Color(0xFF8A93A1)
 private val LENS = Color(0xFF2B313C)
 
 /**
- * [lights]: what the car reports, 1 = on: parking lights, low beam, high beam, left and right turn signal; null (nothing
- * reported) draws them off. BYD Destroyer Services sends the turn signals since 1.3.0 (API 7).
+ * [lights]: what the car reports, 1 = on: parking lights, low beam, high beam, left and right turn signal, front and rear
+ * fog lamp; null (nothing reported) draws them off. BYD Destroyer Services sends the turn signals since 1.3.0 (API 7), the
+ * fog lamps since 1.5.0 (API 13). The Destroyer 05 has no front fog lamps (owner, 2026-12-20), so only the rear one is drawn.
  * The parking lights light the strip of the driving light only, the beams also the road, the high beam more strongly.
  * [doors]: 1 = open: left front, right front, left rear, right rear, hood, trunk. They swing open and shut,
  * within the drawing (SWING).
@@ -205,6 +212,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
     val beam by animateFloatAsState(if (lights != null && (lights.getOrNull(1) == 1 || lights.getOrNull(2) == 1)) 1f else 0f, label = "beam")
     val lamps by animateFloatAsState(if (lights != null && lights.take(3).any { it == 1 }) 1f else 0f, label = "lamps")
     val high by animateFloatAsState(if (lights.highBeam()) 1f else 0f, label = "high beam")
+    val fog by animateFloatAsState(if (lights?.getOrNull(6) == 1) 1f else 0f, label = "rear fog")
     // One clock for both sides, so hazards blink together (owner, 2026-12-18: they didn't).
     val on = List(2) { side -> lights?.getOrNull(3 + side) == 1 }
     val clock = flashing(on.any { it })
@@ -284,6 +292,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
                 }
                 drawPath(RAIL, body)
             }
+            if (fog > 0f) rearFog(fog)
             for (side in 0..1) side(side) { arrow(signalAt(side), dark) }
             drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = beam)
             if (high > 0f) drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = high)
@@ -333,6 +342,17 @@ private fun DrawScope.signal(shape: Path, at: Float) {
     if (by <= 0f) return
     for ((width, alpha) in listOf(8f to 0.14f, 5f to 0.22f, 1.8f to 1f)) {
         drawPath(shape, AMBER, alpha = alpha * by, style = Stroke(width, cap = StrokeCap.Round))
+    }
+}
+
+/** The rear fog lamp, lit by [by] (0..1): the lamp and a faint red glow on the ground behind it. */
+private fun DrawScope.rearFog(by: Float) {
+    drawCircle(
+        Brush.radialGradient(listOf(FOG_RED.copy(alpha = 0.22f * by), FOG_RED.copy(alpha = 0f)), Offset(46f, 252f), 11f),
+        radius = 11f, center = Offset(46f, 252f),
+    )
+    for ((width, alpha) in listOf(5f to 0.12f, 3f to 0.2f, 1.4f to 0.9f)) {
+        drawPath(REAR_FOG, FOG_RED, alpha = alpha * by, style = Stroke(width, cap = StrokeCap.Round))
     }
 }
 
