@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.1-dev.11
+## 1.3.1-dev.12
 
 ### Added
 
@@ -12,6 +12,9 @@
 
 ### Changed
 
+- **Live cards: the Car info page at other screen densities:** it chose its size by the music card's least height (cover, lyrics, controls), so with Maps at a higher dpi (240) it stayed small for good and couldn't be made large. It now has its own, smaller least height; the music card's is measured again when the density or text size changes.
+- **Car drawing:** the rear fog lamp is a soft red glow only (no red strip), and the tail light sits further in from the back edge.
+- **BYD battery planner:** the battery level the car keeps is **20%** unless chosen otherwise (the Destroyer 05 keeps 20% in Auto).
 - **Live card: Car info:** the fuel shows as a **percent**, with the litres small beside it to two decimals ("25.44 / 48 L"; the gauge counts whole percents, so the real fuel is within 0.48 L above). BYD Settings → Car info → Litres beside the fuel turns the litres off.
 - **Live card: Car info, the car's drawing:** the **tail lights** follow the back of the car, just inside its outline; the **rear fog lamp** is a small lamp with a short red light behind it, over the tail lights, and its **sign** (amber) shows beside the headlights' sign. **Turn signals and hazards** light **in sequence**, from the inside out. The car no longer moves in the card when the headlights come on (the signs' row keeps its height).
 - **BYD battery planner:** with BYD Destroyer Services 1.5.0.dev-7, Maps plans with the **road load learned from your driving** (speed, traffic, the car's own load and the A/C as it is now) instead of a scaled estimate.
