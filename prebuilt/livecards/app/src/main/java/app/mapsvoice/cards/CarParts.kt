@@ -70,7 +70,8 @@ internal fun Level(icon: ImageVector, name: String, percent: Int?, litres: Pair<
             Spacer(Modifier.width(6.dp))
             Title(name)
         }
-        Largest(litres?.first ?: percent(percent), litres?.second)
+        // The percent, as the car's gauge counts; beside it, small, the litres it stands for (owner, 2026-12-20).
+        Largest(percent(percent), litres?.let { "${it.first} ${it.second}" })
         Bar(percent, 12.dp, Modifier.padding(vertical = 6.dp))
         Range(range)
     }
@@ -223,10 +224,12 @@ internal fun Tyres(car: Bundle, own: Bundle?, dark: Boolean, modifier: Modifier 
     val temps = car.getIntArray("tyre_temps")
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
     Tile(modifier, ground = if (own == null) null else destroyer05Ground(dark)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Always as tall as the signs, so that the car doesn't move when one comes on (owner, 2026-12-20).
+        Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature", Modifier.weight(1f))
-            // With the high beam on the low one usually is too: one sign, the one that matters.
             val lights = car.list("lights")
+            if (own != null && lights.rearFog()) FogSign(dark, Modifier.size(24.dp))
+            // With the high beam on the low one usually is too: one sign, the one that matters.
             if (own != null && (lights.highBeam() || lights.lowBeam())) BeamSign(lights.highBeam(), dark, Modifier.size(24.dp))
         }
         val left = @Composable { m: Modifier -> TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), label, Alignment.Start, m) }
@@ -338,7 +341,7 @@ internal fun animated(percent: Int?): () -> Float {
     return { v }
 }
 
-/** The fuel in litres and the tank's size: on a Destroyer 05, unless its settings say percent. */
+/** The fuel in litres and the tank's size, beside the percent: on a Destroyer 05, unless its settings turn it off. */
 internal fun Bundle.litres(own: Bundle?) = if (own?.getBoolean("litres") == true) int("fuel")?.let(::destroyer05Litres) else null
 
 /** Electric and fuel range together, as a hybrid uses both. Only with both reported: one alone isn't the total. */
