@@ -56,7 +56,8 @@ public final class HybridBattery {
     private static volatile double whPerKm = Double.NaN, kmPerFuelPercent = Double.NaN;
     /** The levels to choose from (%), and the one before a choice. */
     static final int[] HOLDS = {15, 20, 25, 30, 40, 50};
-    private static final int DEFAULT_HOLD = 25;
+    /** The Destroyer 05 keeps 20% in Auto (owner, 2026-12-20; standing it may dip to 18% before the engine charges). */
+    private static final int DEFAULT_HOLD = 20;
     /** A percentage in Maps' text: "66%", "-12 %", "−12%". */
     private static final Pattern PERCENT = Pattern.compile("([-−]?)(\\d+)(\\s*%)");
 
