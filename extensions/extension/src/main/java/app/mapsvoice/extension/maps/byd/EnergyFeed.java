@@ -66,6 +66,12 @@ public final class EnergyFeed {
             learnedEvFuelUse = Double.NaN;
     /** The road load Services learned from this car's driving (API 14, N and N per (m/s)²), NaN without. */
     private static volatile double roadRollingN = Double.NaN, roadDragN = Double.NaN;
+    /** Since Services API 15: Google's road load without the time-bound loads, and those as watts (NaN without). */
+    private static volatile double roadConstantN = Double.NaN, roadQuadraticN = Double.NaN, auxBaseW = Double.NaN,
+            auxAcWPerC = Double.NaN, learnedWhPerLitre = Double.NaN;
+    /** The climate from Services (API 15): A/C cooling (null: not reported), outside and set °C (null: not reported). */
+    private static volatile Boolean acOn;
+    private static volatile Integer outsideC, setC;
     private static volatile String lastNote;
     private static Handler reader;
 
@@ -164,6 +170,11 @@ public final class EnergyFeed {
         return fresh() ? learnedEvFuelUse : Double.NaN;
     }
 
+    /** Wh of driving one litre gives with the battery at the kept level, learned by Services (API 14); NaN without. */
+    static double learnedWhPerLitre() {
+        return fresh() ? learnedWhPerLitre : Double.NaN;
+    }
+
     /** The fuel tank (L), from Services; NaN without it. */
     static double tank() {
         return fresh() ? tank : Double.NaN;
@@ -249,17 +260,38 @@ public final class EnergyFeed {
                     learnedEvFuelUse = car.getDouble("learned_ev_fuel_use", Double.NaN);
                     roadRollingN = car.getDouble("road_rolling_n", Double.NaN);
                     roadDragN = car.getDouble("road_drag_n", Double.NaN);
+                    roadConstantN = car.getDouble("road_constant_n", Double.NaN);
+                    roadQuadraticN = car.getDouble("road_quadratic_n", Double.NaN);
+                    auxBaseW = car.getDouble("aux_base_w", Double.NaN);
+                    auxAcWPerC = car.getDouble("aux_ac_w_per_c", Double.NaN);
+                    learnedWhPerLitre = car.getDouble("learned_wh_per_litre", Double.NaN);
+                    acOn = car.containsKey("ac_on") ? car.getBoolean("ac_on") : null;
+                    outsideC = car.containsKey("temp_outside") ? car.getInt("temp_outside") : null;
+                    setC = car.containsKey("temp_set") ? car.getInt("temp_set") : null;
                     readAt = SystemClock.elapsedRealtime();
                     Car c = Car.forBattery(capacityWh);
-                    if (roadRollingN > 0 && roadDragN > 0) {
-                        // Learned from this car's driving (Services 1.5.0.dev-7, API 14): speed, traffic, its own load and the A/C as it is now.
-                        show(c.model(energyWh, roadRollingN, roadDragN));
+                    Climate climate = new Climate(acOn, outsideC, setC);
+                    if (roadConstantN > 0 && roadQuadraticN > 0 && auxBaseW >= 0 && auxAcWPerC >= 0) {
+                        // Learned from this car's driving, in Google's own parts (Services API 15): the road load at the
+                        // battery, and the car's own load and the A/C as watts over the trip's time.
+                        show(c.model(energyWh, roadConstantN, roadQuadraticN, Car.LEARNED_LOSSES, auxBaseW, auxAcWPerC, climate));
+                        note("learned: " + Math.round(roadConstantN) + " N + " + String.format(java.util.Locale.ROOT, "%.3f", roadQuadraticN)
+                                + " N per (m/s)², " + Math.round(auxBaseW) + " W + A/C " + Math.round(auxAcWPerC) + " W per °C; " + climate);
+                    } else if (roadRollingN > 0 && roadDragN > 0) {
+                        // Services API 14: the car's own load and the A/C are already in the road load, at the usual speed.
+                        show(c.model(energyWh, roadRollingN, roadDragN, Car.LEARNED_LOSSES, 0, 0, climate.withoutAc()));
                         note("road load learned: " + Math.round(roadRollingN) + " N + " + String.format(java.util.Locale.ROOT, "%.3f", roadDragN) + " N per (m/s)²");
                     } else {
                         double scale = c.scaleFor(learnedWhPerKm, learnedSpeed);
-                        show(c.model(energyWh, scale));
-                        if (scale != 1) note("road load × " + String.format(java.util.Locale.ROOT, "%.2f", scale)
-                                + " to match the learned " + Math.round(learnedWhPerKm) + " Wh/km at " + Math.round(learnedSpeed) + " km/h");
+                        if (scale != 1) {
+                            // Services API 12-13: scaled to the learned Wh/km, which holds everything.
+                            show(c.model(energyWh, c.rollingN * scale, c.dragN * scale, Car.LEARNED_LOSSES, 0, 0, climate.withoutAc()));
+                            note("road load × " + String.format(java.util.Locale.ROOT, "%.2f", scale)
+                                    + " to match the learned " + Math.round(learnedWhPerKm) + " Wh/km at " + Math.round(learnedSpeed) + " km/h");
+                        } else {
+                            // Nothing learned yet: the car's published figures at the wheels, with typical losses and loads.
+                            show(c.model(energyWh, c.rollingN, c.dragN, Car.ESTIMATED_LOSSES, Car.GUESS_BASE_W, Car.GUESS_AC_W_PER_C, climate));
+                        }
                     }
                     note("battery " + energyWh + " of " + capacityWh + " Wh, mode " + driveMode + ", Save level " + carHold);
                 }
@@ -335,27 +367,103 @@ public final class EnergyFeed {
             return Math.max(0.5, Math.min(3, whPerKm / modelWhPerKm));
         }
 
-        byte[] model(int energyWh) {
-            return model(energyWh, 1);
-        }
+        /** Losses as fractions of the power: [0] driving, [1] braking (regen). */
+        static final double[] LEARNED_LOSSES = {0, 0.3}, ESTIMATED_LOSSES = {0.12, 0.3};
+        /** Before anything is learned: the car's own load and the A/C per °C (Services' starting guess). */
+        static final double GUESS_BASE_W = 250, GUESS_AC_W_PER_C = 100;
 
-        byte[] model(int energyWh, double scale) {
-            return model(energyWh, rollingN * scale, dragN * scale);
-        }
-
-        /** With the road load given: a constant force [rolling] (N) and [drag] per (m/s)². */
-        byte[] model(int energyWh, double rolling, double drag) {
+        /**
+         * Google's energy model (its VehicleEnergyModel, as BYD's DiCarServer carries it; speeds in m/s, powers in W):
+         * 1 vehicle {2 mass, 3 battery Wh, 4 capacity Wh (each {1 mean}), 5 HVAC status (1 off, 2 on), 6 reference air
+         * density kg/m³, 7 outside °C, 9 motor W, 10 charging W}; 2 road load {1 constant N, 2 per m/s, 3 per (m/s)²,
+         * each {1 mean}}; 3 drivetrain losses {7 per speed: {1 m/s, 2 per power: {1 W (sint32), 2 loss {1 W}}}};
+         * 7 drain by outside temperature: {1 °C, 2 HVAC W, 4 total W (each {1 mean})}.
+         * <p>
+         * [losses]: what the drivetrain loses, as fractions of the power when driving and braking. Learned figures are
+         * measured at the battery, so they lose nothing more when driving; braking gets back 70% (a usual regen).
+         * [baseW], [acWPerC]: the car's own load and the A/C per °C the outside is above the set temperature (at least 1
+         * °C, as Services learns it); the A/C only while it cools. The air density is the outside air's, so Google keeps
+         * the drag as learned.
+         */
+        byte[] model(int energyWh, double constantN, double quadraticN, double[] losses, double baseW, double acWPerC,
+                Climate climate) {
+            float outside = climate.outside();
             Proto vehicle = new Proto()
                     .message(2, new Proto().number(1, massKg))
                     .message(3, new Proto().number(1, energyWh))
-                    .message(4, new Proto().number(1, capacityWh))
+                    .message(4, new Proto().number(1, capacityWh));
+            if (climate.ac != null) vehicle.number(5, climate.ac ? 2 : 1);
+            vehicle.decimal(6, Climate.airDensity(outside))
+                    .decimal(7, outside)
                     .number(9, motorW)
                     .number(10, chargingW);
             Proto road = new Proto()
-                    .message(1, new Proto().decimal(1, (float) rolling))
+                    .message(1, new Proto().decimal(1, (float) constantN))
                     .message(2, new Proto().decimal(1, 0f))
-                    .message(3, new Proto().decimal(1, (float) drag));
-            return new Proto().message(1, vehicle).message(2, road).bytes();
+                    .message(3, new Proto().decimal(1, (float) quadraticN));
+            Proto drivetrain = new Proto();
+            for (int speed = 0; speed <= 50; speed += 10) {
+                Proto series = new Proto().decimal(1, speed);
+                for (int kw : new int[]{-100, -75, -50, -25, 0, 25, 50, 75, 100, 150}) {
+                    int watts = kw * 1000;
+                    int loss = (int) Math.round(Math.abs(watts) * (watts < 0 ? losses[1] : losses[0]));
+                    series.message(2, new Proto().signed(1, watts).message(2, new Proto().number(1, loss)));
+                }
+                drivetrain.message(7, series);
+            }
+            Proto model = new Proto().message(1, vehicle).message(2, road).message(3, drivetrain);
+            for (int t = -10; t <= 45; t += 5) {
+                int hvac = (int) Math.round(climate.cooling(t) ? acWPerC * Math.max(1, t - climate.set()) : 0);
+                int total = (int) Math.round(baseW) + hvac;
+                model.message(7, new Proto().decimal(1, t)
+                        .message(2, new Proto().number(1, hvac))
+                        .message(4, new Proto().number(1, total)));
+            }
+            return model.bytes();
+        }
+    }
+
+    /**
+     * The climate for Google's model: whether the A/C cools (null: not reported), the outside and the set temperature.
+     * Without a reported outside temperature, the last one reported, else 30 °C; without a set one, 24 °C.
+     */
+    static final class Climate {
+        private static volatile float lastOutside = 30f;
+        final Boolean ac;
+        private final Integer outside, set;
+
+        Climate(Boolean ac, Integer outside, Integer set) {
+            this.ac = ac;
+            this.outside = outside;
+            this.set = set;
+            if (outside != null) lastOutside = outside;
+        }
+
+        Climate withoutAc() {
+            return new Climate(false, outside, set);
+        }
+
+        float outside() {
+            return outside != null ? outside : lastOutside;
+        }
+
+        int set() {
+            return set != null ? set : 24;
+        }
+
+        /** Whether the A/C draws power at [t] °C outside: as reported; not reported, from 24 °C up (a hot climate). */
+        boolean cooling(int t) {
+            return ac != null ? ac : t >= 24;
+        }
+
+        /** Dry air at sea level, kg/m³. */
+        static float airDensity(float celsius) {
+            return (float) (101325.0 / (287.05 * (celsius + 273.15)));
+        }
+
+        @Override
+        public String toString() {
+            return "A/C " + (ac == null ? "?" : ac ? "on" : "off") + ", outside " + outside() + " °C, set " + set() + " °C";
         }
     }
 
@@ -366,6 +474,13 @@ public final class EnergyFeed {
         Proto number(int field, int value) {
             tag(field, 0);
             unsigned(value);
+            return this;
+        }
+
+        /** A signed whole number (sint32: zigzag). */
+        Proto signed(int field, int value) {
+            tag(field, 0);
+            unsigned((value << 1) ^ (value >> 31));
             return this;
         }
 

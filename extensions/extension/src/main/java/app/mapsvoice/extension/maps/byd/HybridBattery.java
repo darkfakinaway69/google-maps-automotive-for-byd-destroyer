@@ -170,6 +170,13 @@ public final class HybridBattery {
             help = electricKm * evFuel / 100 / tank * 100;                         // percent of the tank
         }
         if (maps >= floor) return (int) Math.max(0, Math.round(fuel - help));   // the battery covers the rest
+        // Services 1.5.0.dev-8 (API 14) learned how much driving a litre gives with the battery at the kept level: the
+        // energy Maps' figure goes below that level (it already holds the speed, the A/C and the hills) over that.
+        double perLitre = EnergyFeed.learnedWhPerLitre();
+        if (perLitre > 0 && capacity > 0 && tank > 0) {
+            double litres = (floor - maps) / 100.0 * capacity / perLitre;
+            return (int) Math.max(0, Math.min(100, Math.round(fuel - help - litres / tank * 100)));
+        }
         if (!(capacity > 0) || !(wh > 0) || !(km > 0)) return -1;
         double neededKm = (floor - maps) / 100.0 * capacity / wh;
         return (int) Math.max(0, Math.min(100, Math.round(fuel - help - neededKm / km)));
