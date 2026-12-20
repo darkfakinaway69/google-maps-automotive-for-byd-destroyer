@@ -936,8 +936,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** The buttons for this playback state and song: which the app offers, and whether each is on. */
     private void showActions(PlaybackState s, MediaMetadata m) {
-        likeAction = CustomActions.find(s, new String[]{"like", "thumb", "heart", "favorite", "favourite", "save", "star"},
-                new String[]{"dislike", "thumbs down", "thumb down", "thumbs_down", "thumb_down", "unstar"});
+        // Whole words only (see CustomActions.find): "star" must not take Spotify's START_RADIO, which restarts the song.
+        // "collection": Spotify's ADD_TO_COLLECTION / REMOVE_FROM_COLLECTION.
+        likeAction = CustomActions.find(s,
+                new String[]{"like", "thumb", "heart", "favorite", "favourite", "save", "star", "collection", "unlike"},
+                new String[]{"dislike", "thumbs down", "thumb down", "unstar", "radio", "start"});
         shuffleAction = CustomActions.find(s, new String[]{"shuffle"}, null);
         repeatAction = CustomActions.find(s, new String[]{"repeat", "loop"}, null);
         long actions = s == null ? 0 : s.getActions();

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+### Fixed
+
+- **Live card: Now playing:** tapping **like** on Spotify no longer starts the song again. The card took Spotify's "Start radio" action for like (its id, START_RADIO, has "star" in it), so a tap started a radio from the song. Actions are now matched by whole words, and Spotify's Liked Songs action (ADD_TO_COLLECTION / REMOVE_FROM_COLLECTION) is found by name. Patch Maps again.
+
 ## 1.3.0
 
 ### Added
