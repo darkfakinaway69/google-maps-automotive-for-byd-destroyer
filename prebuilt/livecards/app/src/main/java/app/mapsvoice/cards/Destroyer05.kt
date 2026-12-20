@@ -155,15 +155,15 @@ private val AMBER = Color(0xFFFFA800)
  * The rear fog lamp: on the Destroyer 05 one only, at the back on the left, red (owner, 2026-12-20), in the bumper below
  * the trunk. Drawn on the left only, never mirrored, with a faint glow: far less than the headlights' light.
  */
-private val REAR_FOG = path("M41.6 250.4 C44.6 251 47.6 251.4 50.6 251.7")
-/** Its light: short, on the ground behind the lamp (owner, 2026-12-20: "small & short like the headlight"). */
-private val FOG_BEAM = path("M41 251 L51.2 252.2 L57.4 266 Q46 267.6 34.6 265.4Z")
+/** Where it is; its light is a soft glow only, on the ground behind it (owner, 2026-12-20: no red strip). */
+private val FOG_AT = Offset(46f, 251.4f)
 private val FOG_RED = Color(0xFFFF3030)
 /**
  * The tail lights: the Destroyer 05's light bar across the back, along the trunk's lower edge, lit with the position
  * lamps or the beams (owner, 2026-12-20: "a glowing red line behind").
  */
-private val TAIL = path("M26 233 C28.2 240.6 31.6 244.2 38 245.9 C47.6 248.4 58.4 249.5 70 249.5 C81.6 249.5 92.4 248.4 102 245.9 C108.4 244.2 111.8 240.6 114 233")
+// Parallel to the back of the body, further in from its edge (owner, 2026-12-20).
+private val TAIL = path("M28.6 231.4 C30.6 238 33.8 241.4 39.6 243 C48.8 245.4 59 246.4 70 246.4 C81 246.4 91.2 245.4 100.4 243 C106.2 241.4 109.4 238 111.4 231.4")
 private val TAIL_RED = Color(0xFFE5232F)
 /** The arrow beside the nose, on the left; green, as in the instrument cluster. It moves outwards by ARROW_WAY. */
 private val ARROW = path("M-2.6 8 L7.4 -1.6 Q9 -3 9 -0.9 L9 3.6 L17 3.6 Q18.6 3.6 18.6 5.2 L18.6 10.8 Q18.6 12.4 17 12.4 L9 12.4 L9 16.9 Q9 19 7.4 17.6Z")
@@ -405,12 +405,21 @@ private fun DrawScope.tailLights(by: Float) {
     }
 }
 
-/** The rear fog lamp, lit by [by] (0..1): the lamp and its short red light on the ground behind it, over the tail lights. */
+/**
+ * The rear fog lamp, lit by [by] (0..1): a glow only, like the headlights' light but red and short: bright at the lamp,
+ * spreading and fading on the ground behind it.
+ */
 private fun DrawScope.rearFog(by: Float) {
-    drawPath(FOG_BEAM, Brush.verticalGradient(listOf(FOG_RED.copy(alpha = 0.42f * by), FOG_RED.copy(alpha = 0f)), 251f, 267f))
-    for ((width, alpha) in listOf(5f to 0.16f, 3f to 0.26f, 1.6f to 1f)) {
-        drawPath(REAR_FOG, FOG_RED, alpha = alpha * by, style = Stroke(width, cap = StrokeCap.Round))
+    // Stretched backwards: the light falls on the road behind the car.
+    val centre = FOG_AT + Offset(0f, 3f)
+    scale(1f, 1.7f, FOG_AT) {
+        drawCircle(Brush.radialGradient(
+            0f to FOG_RED.copy(alpha = 0.55f * by), 0.35f to FOG_RED.copy(alpha = 0.26f * by), 1f to FOG_RED.copy(alpha = 0f),
+            center = centre, radius = 10f,
+        ), radius = 10f, center = centre)
     }
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFF6A5A).copy(alpha = 0.9f * by), FOG_RED.copy(alpha = 0f)), FOG_AT, 3.2f),
+        radius = 3.2f, center = FOG_AT)
 }
 
 /** A turn signal's arrow: a faint one stays, a bright one slides outwards with each flash. */

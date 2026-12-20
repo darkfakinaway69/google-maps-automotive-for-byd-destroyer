@@ -2179,6 +2179,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     private int minBigW = -1, minBigH;
+    private float minBigKey;
 
     /**
      * The large card's least height: all it shows - the icon row, title, artist, progress line, times and controls,
@@ -2186,9 +2187,16 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      * nothing on it is ever cut off or squeezed; where there isn't that much room, the small card shows instead.
      */
     private int minBigHeight() {
+        // The Car info page has its own least height: its parts that don't fit are scrolled to, so only its title and the
+        // battery and fuel must. Measuring the music card here kept the car card small for good on a denser screen
+        // (owner, 2026-12-20: Maps at 240 dpi).
+        if (car) return (int) (dp(CAR_LARGE_DP) * Math.max(1f, getResources().getConfiguration().fontScale));
         if (big == null || lyricsScroll == null || lyricsSpace == null) return dp(290);
         int w = openWidth();
-        if (w == minBigW) return minBigH;
+        // Measured again when the width or the screen's density or text size changes.
+        float key = getResources().getDisplayMetrics().density * 100 + getResources().getConfiguration().fontScale;
+        if (w == minBigW && key == minBigKey) return minBigH;
+        minBigKey = key;
         int lyrics = lyricsScroll.getVisibility(), space = lyricsSpace.getVisibility();
         lyricsScroll.setVisibility(GONE);
         lyricsSpace.setVisibility(GONE);
@@ -2207,8 +2215,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return minBigH;
     }
 
-    /** The small Car info page's height, at the usual text size. */
-    private static final int CAR_SMALL_DP = 116;
+    /** The small Car info page's height, at the usual text size; the large one's least height. */
+    private static final int CAR_SMALL_DP = 116, CAR_LARGE_DP = 250;
 
     /** The small card's height at the open width. */
     private int smallHeight() {
