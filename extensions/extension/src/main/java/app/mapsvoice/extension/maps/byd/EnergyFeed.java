@@ -59,6 +59,8 @@ public final class EnergyFeed {
     /** The car's energy mode and its Save level, from the same reading (Services API 10; null and -1 without). */
     private static volatile String driveMode;
     private static volatile int carHold = -1;
+    /** For fuel on arrival (HybridBattery): the battery in Wh and its size, and the car's own fuel and ranges. */
+    private static volatile int energyWh = -1, capacityWh = -1, fuel = -1, rangeFuel = -1, rangeElectric = -1;
     private static volatile String lastNote;
     private static Handler reader;
 
@@ -118,6 +120,28 @@ public final class EnergyFeed {
     static int carHold() {
         int h = carHold;
         return fresh() && h >= 10 && h <= 100 ? h : -1;
+    }
+
+    /** The battery (Wh) and its size (Wh) from a fresh reading, -1 without one. */
+    static int energyWh() {
+        return fresh() ? energyWh : -1;
+    }
+
+    static int capacityWh() {
+        return fresh() ? capacityWh : -1;
+    }
+
+    /** The car's fuel (%), fuel range and electric range (km) from a fresh reading, -1 without one. */
+    static int fuel() {
+        return fresh() ? fuel : -1;
+    }
+
+    static int rangeFuel() {
+        return fresh() ? rangeFuel : -1;
+    }
+
+    static int rangeElectric() {
+        return fresh() ? rangeElectric : -1;
     }
 
     private static boolean fresh() {
@@ -188,6 +212,11 @@ public final class EnergyFeed {
                     percent = Math.round(100f * energyWh / capacityWh);
                     driveMode = car.getString("drive_mode");
                     carHold = car.containsKey("battery_hold") ? car.getInt("battery_hold", -1) : -1;
+                    EnergyFeed.energyWh = energyWh;
+                    EnergyFeed.capacityWh = capacityWh;
+                    fuel = car.getInt("fuel", -1);
+                    rangeFuel = car.getInt("range_fuel", -1);
+                    rangeElectric = car.getInt("range_electric", -1);
                     readAt = SystemClock.elapsedRealtime();
                     show(Car.forBattery(capacityWh).model(energyWh));
                     note("battery " + energyWh + " of " + capacityWh + " Wh, mode " + driveMode + ", Save level " + carHold);
