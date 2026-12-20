@@ -68,7 +68,7 @@ code, patching stops with a "Saved Home and Work" message.
 - Maps connects to the music apps' players the way Android Auto does (their media browser service) while Maps is on
   screen, and lets them go 10 seconds after Maps leaves the screen. With several apps in the "Music apps" option it
   connects to each and shows the one that started playing last (paused, the one shown stays).
-- The music apps need **Live card: Now playing support** from [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer) (until 1.2.8 it
+- The music apps need **Live card: Now playing support** from [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer) (until 1.2.9 it
   was here): it lets Maps into their players and puts their lyrics in their media session's extras.
 - Lyrics, first choice: YouTube Music copies the lyrics Morphe's Third-party lyrics found (every line and its time,
   with your provider choice) and which line is being sung (with your lyrics offset) into its media session's extras,
@@ -145,7 +145,7 @@ code, patching stops with a "Saved Home and Work" message.
 **Which apps count as YouTube Music and Spotify** (the same way as BYD Destroyer Assistant finds Spotify):
 
 - Spotify: `com.spotify.music`, `app.morphe.spotify.music`, `com.spotify.music.morphe`, `com.spotify.musia`, any
-  other `com.spotify.*` or `*.spotify.music`, or any app whose player is Spotify's (fully renamed copies).
+  other `com.spotify.*`, `app.morphe.spotify.*` or `*.spotify.music`, or any app whose player is Spotify's (fully renamed copies).
 - YouTube Music: `com.google.android.apps.youtube.music`, `app.morphe.android.apps.youtube.music`,
   `app.revanced.android.apps.youtube.music`, any other name with `youtube.music`, or any app whose player is YouTube
   Music's.
@@ -276,8 +276,23 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
 - **Hybrid, charging stops**: Maps adds charging stops by itself on a route longer than the battery, when one Google flag
   is on. The flag's getter passes its value through `HybridBattery.daisyChain`: with **Don't add** (the default) it is
   off, Google's own state without automatic stops; chargers can still be searched and added.
+- **Hybrid, fuel on arrival**: in the same battery-on-arrival text, after the battery, " · ⛽ 62%" (BYD Settings →
+  Battery → Fuel on arrival, Show at first). The battery Maps' figure goes below the kept level (or below the battery
+  now, when lower) is what the engine makes. It becomes kilometres at the car's own Wh per km (the battery above the kept
+  level over the car's electric range, `range_electric`; only while that range is 10 km or more) and fuel at the car's
+  own km per fuel percent (`range_fuel` over `fuel`), all from `get_car_info`; the last good figures are kept for
+  readings without them. When Maps' figure stays above the kept level, the fuel on arrival is the fuel now. Assumes
+  the car's electric range counts down to the kept level; check against real trips.
+- **Station shortcut**: the search card's shortcut row comes from one of three lists in Maps' server settings, the
+  electric car's (charging stations), the plug-in hybrid's or everyone else's (fuel stations), picked by two questions to
+  the vehicle: electric only? plug-in hybrid? With the planner on, Maps sees its demo electric car and shows charging
+  stations. In the places that pick the row and its number of shortcuts (three in 26.11, found as the methods asking the
+  hybrid question right where the electric-only question, answered no, branches to, all reading the same settings),
+  both answers pass through `HybridBattery.shortcutElectric` / `shortcutHybrid`: **Fuel** answers no to both (the
+  regular row), **Charging** yes to the first, **Automatic** (the default) keeps Maps' answers. Nothing else Maps asks
+  the vehicle changes. Applies the next time the search card opens or Maps starts.
 - **BYD Settings → Battery**: **Off** (stock Maps), **EV** (Maps' planner as it is) or **Hybrid**; Off until you choose, the
-  kept level and the charging stops. On/off and the charging stops apply after Maps restarts (Maps reads the vehicle
+  kept level and the charging stops, and the **Station shortcut** (Automatic, Fuel or Charging, in every mode). On/off and the charging stops apply after Maps restarts (Maps reads the vehicle
   when it starts).
 - Don't apply it together with another patch that feeds Maps the battery. Logcat tags `MapsEnergyFeed` and
   `MapsHybridBattery`.
@@ -370,7 +385,7 @@ Moved to [files-by-google-for-byd-destroyer](https://github.com/darkfakinaway69/
 ## YouTube Music and Spotify
 
 Their patches, **Live card: Now playing support** and **Assistant autoplay** included, are in
-[spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer) (until 1.2.8 those two were here). The Live card in Maps works with them under any
+[ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer) (until 1.2.9 those two were here). The Live card in Maps works with them under any
 package name.
 
 ## Patch log

@@ -67,7 +67,7 @@ final class MusicApps {
         for (String n : YOUTUBE_MUSIC_NAMES) if (n.equals(pkg)) return NowPlayingSettings.LiveApps.YOUTUBE_MUSIC;
         for (String n : SPOTIFY_NAMES) if (n.equals(pkg)) return NowPlayingSettings.LiveApps.SPOTIFY;
         if (pkg.contains("youtube.music")) return NowPlayingSettings.LiveApps.YOUTUBE_MUSIC;
-        if (pkg.startsWith("com.spotify.") || pkg.endsWith(".spotify.music")) return NowPlayingSettings.LiveApps.SPOTIFY;
+        if (pkg.startsWith("com.spotify.") || pkg.startsWith("app.morphe.spotify.") || pkg.endsWith(".spotify.music")) return NowPlayingSettings.LiveApps.SPOTIFY;
         return null;
     }
 

@@ -26,6 +26,16 @@ import app.mapsvoice.extension.settings.SettingsPage;
  * <li>charging stops: Maps adds them by itself on a route longer than the battery. With "Don't add" (the default) Google's
  * flag for that is off ({@link #daisyChain}), so Maps plans without them; a charger can still be added by search.</li>
  * </ul>
+ * Hybrid, fuel on arrival (owner, 2026-12-20: fuel and charge percentages in place of the battery estimate): Maps'
+ * figure, read as an electric car's, says how much battery the trip needs; what it needs below the level the car keeps,
+ * the engine makes, from fuel. That energy becomes kilometres through the car's own electric range, and the kilometres
+ * fuel through the car's own fuel range, so the text reads "25% · ⛽ 62%" ({@link #fuelOnArrival}). Off in BYD Settings →
+ * Battery → Fuel on arrival.
+ * <p>
+ * The search card's station shortcut (owner, 2026-12-20): Maps shows charging stations there for an electric car, which
+ * it thinks this is once the planner is on, and fuel stations otherwise. BYD Settings → Battery → Station shortcut
+ * chooses Automatic (Maps' choice), Fuel or Charging, whatever the Battery choice ({@link #shortcutElectric},
+ * {@link #shortcutHybrid}).
  * Off, and the charging stops choice, apply after Maps restarts. Logcat tag {@code MapsHybridBattery}.
  */
 @SuppressWarnings("unused")
@@ -33,10 +43,17 @@ public final class HybridBattery {
     private static final String TAG = "MapsHybridBattery";
     public static final String TITLE = "Battery";
     private static final String PREFS = "byd_hybrid_battery";
-    private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_HOLD = "hold", KEY_STOPS = "maps_adds_stops";
+    private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_HOLD = "hold", KEY_STOPS = "maps_adds_stops",
+            KEY_SHORTCUT = "station_shortcut", KEY_FUEL = "fuel_on_arrival";
     static final int OFF = 0, EV = 1, HYBRID = 2;
     private static final String[] MODE_LABELS = {"Off", "EV", "Hybrid"};
     private static final String[] STOP_LABELS = {"Don't add", "Maps adds them"};
+    static final int SHORTCUT_AUTO = 0, SHORTCUT_FUEL = 1, SHORTCUT_CHARGING = 2;
+    private static final String[] SHORTCUT_LABELS = {"Automatic", "Fuel", "Charging"};
+    private static volatile int lastShortcut = -1;
+    private static final String[] FUEL_LABELS = {"Hide", "Show"};
+    /** The car's last good figures, for when a reading lacks one (no electric range at the kept level, say). */
+    private static volatile double whPerKm = Double.NaN, kmPerFuelPercent = Double.NaN;
     /** The levels to choose from (%), and the one before a choice. */
     static final int[] HOLDS = {15, 20, 25, 30, 40, 50};
     private static final int DEFAULT_HOLD = 25;
@@ -105,7 +122,75 @@ public final class HybridBattery {
         return p != null && p.getBoolean(KEY_STOPS, false);
     }
 
+    /** The station shortcut choice (Automatic until chosen). */
+    static int shortcut() {
+        SharedPreferences p = prefs();
+        int s = p == null ? SHORTCUT_AUTO : p.getInt(KEY_SHORTCUT, SHORTCUT_AUTO);
+        return s >= SHORTCUT_AUTO && s <= SHORTCUT_CHARGING ? s : SHORTCUT_AUTO;
+    }
+
+    /** Whether Hybrid shows the fuel on arrival beside the battery (default: yes). */
+    static boolean showFuel() {
+        SharedPreferences p = prefs();
+        return p == null || p.getBoolean(KEY_FUEL, true);
+    }
+
+    /**
+     * The fuel on arrival (%), or -1 when it can't be worked out. [maps]: Maps' battery on arrival as for an electric car;
+     * [now]: the battery now; [kept]: the level the car keeps. The battery Maps' figure goes below that level (or below the
+     * battery now, when that is lower) is made by the engine. It becomes kilometres at the car's own Wh per km (its battery
+     * above the kept level over its electric range) and fuel at the car's own km per fuel percent (its fuel range over
+     * its fuel). Both from BYD Destroyer Services; the last good ones are kept for readings without them.
+     */
+    static int fuelOnArrival(int maps, int now, int kept) {
+        int fuel = EnergyFeed.fuel();
+        if (fuel < 0) return -1;
+        int energy = EnergyFeed.energyWh(), capacity = EnergyFeed.capacityWh();
+        int electric = EnergyFeed.rangeElectric(), rangeFuel = EnergyFeed.rangeFuel();
+        if (energy >= 0 && capacity > 0 && electric >= 10) {
+            double above = energy - capacity * kept / 100.0;
+            if (above > 0) whPerKm = above / electric;
+        }
+        if (rangeFuel > 0 && fuel > 0) kmPerFuelPercent = (double) rangeFuel / fuel;
+        int floor = now >= 0 ? Math.min(now, kept) : kept;
+        if (maps >= floor) return fuel;                        // the battery covers it: no fuel used
+        double wh = whPerKm, km = kmPerFuelPercent;
+        if (!(capacity > 0) || !(wh > 0) || !(km > 0)) return -1;
+        double neededKm = (floor - maps) / 100.0 * capacity / wh;
+        return (int) Math.max(0, Math.min(100, Math.round(fuel - neededKm / km)));
+    }
+
     // ---- Injection points ----
+
+    /**
+     * The search card's shortcut row, Maps' first question: is the car electric only (its row with charging stations)?
+     * Fuel: no; Charging: yes; Automatic: Maps' answer.
+     */
+    public static boolean shortcutElectric(boolean maps) {
+        try {
+            int s = shortcut();
+            boolean result = s == SHORTCUT_FUEL ? false : s == SHORTCUT_CHARGING || maps;
+            if (lastShortcut != s) {
+                lastShortcut = s;
+                Log.i(TAG, "Station shortcut: " + SHORTCUT_LABELS[s] + " (Maps' car electric only: " + maps + ")");
+            }
+            return result;
+        } catch (Throwable t) {
+            return maps;
+        }
+    }
+
+    /**
+     * Its second question, asked when the first says no: is the car a plug-in hybrid (the hybrid row)? With Fuel no, so
+     * Maps takes its regular row, with fuel stations; otherwise Maps' answer.
+     */
+    public static boolean shortcutHybrid(boolean maps) {
+        try {
+            return shortcut() != SHORTCUT_FUEL && maps;
+        } catch (Throwable t) {
+            return maps;
+        }
+    }
 
     /** The end of Maps' battery-on-arrival constructor: its percentage text, in Hybrid never below the kept level. */
     public static CharSequence arrivalText(Object icon, CharSequence text) {
@@ -118,14 +203,16 @@ public final class HybridBattery {
             int now = EnergyFeed.percent();
             int kept = levelKept();
             int estimate = estimate(maps, now, kept);
-            if (estimate == maps) return text;
+            int fuel = showFuel() ? fuelOnArrival(maps, now, kept) : -1;
+            if (estimate == maps && fuel < 0) return text;
             String note = "Maps " + maps + "% -> " + estimate + "% (battery now " + now + "%, kept " + kept + "%"
-                    + (carSaveLevel() ? ", the car's Save level)" : ")");
+                    + (carSaveLevel() ? ", the car's Save level)" : ")") + (fuel < 0 ? "" : ", fuel " + fuel + "%");
             if (!note.equals(lastLog)) {
                 lastLog = note;
                 Log.i(TAG, note);
             }
-            return s.substring(0, m.start()) + estimate + m.group(3) + s.substring(m.end());
+            return s.substring(0, m.start()) + estimate + m.group(3) + (fuel < 0 ? "" : " \u00B7 \u26FD " + fuel + "%")
+                    + s.substring(m.end());
         } catch (Throwable t) {
             return text;
         }
@@ -171,6 +258,11 @@ public final class HybridBattery {
     // ---- Settings ----
 
     public static String summary(Context context) {
+        int s = shortcut();
+        return modeSummary() + (s == SHORTCUT_FUEL ? " · fuel shortcut" : s == SHORTCUT_CHARGING ? " · charging shortcut" : "");
+    }
+
+    private static String modeSummary() {
         switch (mode()) {
             case OFF:
                 return "Off";
@@ -190,6 +282,17 @@ public final class HybridBattery {
                 return "Maps' electric-car planner with the car's battery. On a hybrid it can go below 0%";
             default:
                 return "Maps' planner, but the battery on arrival stops at the level the car keeps";
+        }
+    }
+
+    private static String shortcutText(int shortcut) {
+        switch (shortcut) {
+            case SHORTCUT_FUEL:
+                return "The search card's shortcut finds fuel stations";
+            case SHORTCUT_CHARGING:
+                return "The search card's shortcut finds charging stations";
+            default:
+                return "Maps' choice: charging stations while Battery is on, fuel stations when it is off";
         }
     }
 
@@ -216,10 +319,19 @@ public final class HybridBattery {
                                 : "Maps doesn't add charging stops: the engine takes over. Chargers can still be searched",
                         STOP_LABELS, mapsAddsStops() ? 1 : 0,
                         i -> { if (p != null) p.edit().putBoolean(KEY_STOPS, i == 1).apply(); }));
+                rows.add(SettingsPage.Row.segmented("Fuel on arrival",
+                        showFuel() ? "Beside the battery on arrival, the fuel left, as \"25% \u00B7 \u26FD 62%\": the engine makes "
+                                + "what the trip needs below the kept level, at the car's own electric and fuel ranges"
+                                : "Only the battery on arrival", FUEL_LABELS, showFuel() ? 1 : 0,
+                        i -> { if (p != null) p.edit().putBoolean(KEY_FUEL, i == 1).apply(); }));
             }
+            int shortcut = shortcut();
+            rows.add(SettingsPage.Row.segmented("Station shortcut", shortcutText(shortcut), SHORTCUT_LABELS, shortcut,
+                    i -> { if (p != null) p.edit().putInt(KEY_SHORTCUT, i).apply(); }));
             rows.add(SettingsPage.Row.note("Uses the battery and its size from BYD Destroyer Services (set the size "
                     + "there: Dynamic, Premium or your own). Everything shown is Maps' own. Turning Battery on or off and "
-                    + "the charging stops choice apply the next time Maps starts."));
+                    + "the charging stops choice apply the next time Maps starts; the station shortcut, the next time "
+                    + "the search card opens (or Maps starts)."));
             return rows;
         });
     }
