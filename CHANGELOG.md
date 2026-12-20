@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.1-dev.16
+## 1.3.1-dev.17
 
 ### Added
 
@@ -22,6 +22,8 @@
 - **BYD battery planner:** the battery level the car keeps is **20%** unless chosen otherwise (the Destroyer 05 keeps 20% in Auto).
 - **Live card: Car info:** the fuel shows as a **percent**, with the litres small beside it to two decimals ("25.44 / 48 L"; the gauge counts whole percents, so the real fuel is within 0.48 L above). BYD Settings → Car info → Litres beside the fuel turns the litres off.
 - **Live card: Car info, the car's drawing:** the **tail lights** follow the back of the car, just inside its outline; the **rear fog lamp** is a small lamp with a short red light behind it, over the tail lights, and its **sign** (amber) shows beside the headlights' sign. **Turn signals and hazards** light **in sequence**, from the inside out. The car no longer moves in the card when the headlights come on (the signs' row keeps its height).
+- **BYD battery planner: Google's full energy model from your driving.** With BYD Destroyer Services 1.5.0.dev-9, Maps gets the learned figures in Google's own parts instead of one road load squeezed to fit: the **road load** (rolling and traffic, plus the air drag, per (m/s)², the unit Google uses), the car's **own load and the A/C as watts over the trip's time** (so a slow, jammed trip costs more per km, as it really does), a table of the A/C's draw **by outside temperature** (from how far it is above the set temperature), the **outside temperature** itself (it was never sent, so Google took 0 °C) with the air density for it, whether the A/C is on, and a drivetrain table (braking gets back 70%; driving loses nothing more, as the learned figures are measured at the battery). Before anything is learned, the car's published figures go with typical losses (12%) and loads (250 W, 100 W per °C of A/C). Older Services versions work as before.
+- **BYD battery planner: fuel on arrival** uses the fuel Services learned per kWh with the battery at the kept level (1.5.0.dev-8 and newer) when it has it: what Maps' battery figure goes below that level, over the learned Wh per litre.
 - **BYD battery planner:** with BYD Destroyer Services 1.5.0.dev-7, Maps plans with the **road load learned from your driving** (speed, traffic, the car's own load and the A/C as it is now) instead of a scaled estimate.
 - **Live card: Car info:** its parts (battery and fuel, gear and range, fuel use, distance, doors and windows, the tyre card) are now shared with BYD Destroyer Services 1.5.0.dev-6, whose Car section shows exactly the same card from the same values. Nothing changes on the card itself.
 
