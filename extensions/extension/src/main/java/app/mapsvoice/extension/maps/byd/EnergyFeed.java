@@ -62,7 +62,8 @@ public final class EnergyFeed {
     /** For fuel on arrival (HybridBattery): the battery in Wh and its size, and the car's own fuel and ranges. */
     private static volatile int energyWh = -1, capacityWh = -1, fuel = -1, rangeFuel = -1, rangeElectric = -1;
     /** Learned by BYD Destroyer Services while driving (API 12), NaN until it has enough: Wh/km and km/h on electricity, L/100 km in hybrid, the tank (L). */
-    private static volatile double learnedWhPerKm = Double.NaN, learnedSpeed = Double.NaN, learnedFuelUse = Double.NaN, tank = Double.NaN;
+    private static volatile double learnedWhPerKm = Double.NaN, learnedSpeed = Double.NaN, learnedFuelUse = Double.NaN, tank = Double.NaN,
+            learnedEvFuelUse = Double.NaN;
     private static volatile String lastNote;
     private static Handler reader;
 
@@ -156,6 +157,11 @@ public final class EnergyFeed {
         return fresh() ? learnedFuelUse : Double.NaN;
     }
 
+    /** L/100 km while the car counts the km as electric (the engine helps at times), learned by Services (API 13); NaN without. */
+    static double learnedEvFuelUse() {
+        return fresh() ? learnedEvFuelUse : Double.NaN;
+    }
+
     /** The fuel tank (L), from Services; NaN without it. */
     static double tank() {
         return fresh() ? tank : Double.NaN;
@@ -238,6 +244,7 @@ public final class EnergyFeed {
                     learnedSpeed = car.getDouble("learned_ev_speed", Double.NaN);
                     learnedFuelUse = car.getDouble("learned_fuel_use", Double.NaN);
                     tank = car.getDouble("tank", Double.NaN);
+                    learnedEvFuelUse = car.getDouble("learned_ev_fuel_use", Double.NaN);
                     readAt = SystemClock.elapsedRealtime();
                     Car c = Car.forBattery(capacityWh);
                     double scale = c.scaleFor(learnedWhPerKm, learnedSpeed);

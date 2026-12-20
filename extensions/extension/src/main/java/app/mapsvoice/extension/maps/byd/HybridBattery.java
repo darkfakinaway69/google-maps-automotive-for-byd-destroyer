@@ -153,15 +153,23 @@ public final class HybridBattery {
         }
         if (rangeFuel > 0 && fuel > 0) kmPerFuelPercent = (double) rangeFuel / fuel;
         int floor = now >= 0 ? Math.min(now, kept) : kept;
-        if (maps >= floor) return fuel;                        // the battery covers it: no fuel used
         double wh = whPerKm, km = kmPerFuelPercent;
         // What Services learned while driving comes first (API 12): Wh/km on electricity, and L/100 km with the tank.
         double learnedWh = EnergyFeed.learnedWhPerKm(), learnedFuel = EnergyFeed.learnedFuelUse(), tank = EnergyFeed.tank();
         if (learnedWh > 0) wh = learnedWh;
         if (learnedFuel > 0 && tank > 0) km = tank / 100 / (learnedFuel / 100);   // km per 1% of the tank
+        // Above the kept level the car drives on the battery, but its engine still helps at times (owner's drive log,
+        // 2026-12-20: 1% of fuel over 5 "electric" km): the fuel Services learned for those km (API 13), when it has.
+        double help = 0;
+        double evFuel = EnergyFeed.learnedEvFuelUse();
+        if (evFuel > 0 && capacity > 0 && wh > 0 && tank > 0 && now >= 0) {
+            double electricKm = Math.max(0, now - Math.max(maps, floor)) / 100.0 * capacity / wh;
+            help = electricKm * evFuel / 100 / tank * 100;                         // percent of the tank
+        }
+        if (maps >= floor) return (int) Math.max(0, Math.round(fuel - help));   // the battery covers the rest
         if (!(capacity > 0) || !(wh > 0) || !(km > 0)) return -1;
         double neededKm = (floor - maps) / 100.0 * capacity / wh;
-        return (int) Math.max(0, Math.min(100, Math.round(fuel - neededKm / km)));
+        return (int) Math.max(0, Math.min(100, Math.round(fuel - help - neededKm / km)));
     }
 
     // ---- Injection points ----
@@ -215,8 +223,16 @@ public final class HybridBattery {
                 lastLog = note;
                 Log.i(TAG, note);
             }
-            return s.substring(0, m.start()) + estimate + m.group(3) + (fuel < 0 ? "" : " \u00B7 \u26FD " + fuel + "%")
-                    + s.substring(m.end());
+            // Fuel first, then the battery: Maps draws its battery icon right after the text (owner's photo, 2026-12-20:
+            // "35% · ⛽ 53% 🔋" read as a 53% battery). The fuel gets a plain pump in the text's colour ([FuelIcon]).
+            if (fuel < 0) return s.substring(0, m.start()) + estimate + m.group(3) + s.substring(m.end());
+            android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(s.substring(0, m.start()));
+            int at = b.length();
+            b.append(FuelIcon.FALLBACK);
+            b.setSpan(new FuelIcon(), at, b.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            b.append(" ").append(String.valueOf(fuel)).append(m.group(3)).append(" \u00B7 ")
+                    .append(String.valueOf(estimate)).append(m.group(3)).append(s.substring(m.end()));
+            return b;
         } catch (Throwable t) {
             return text;
         }
@@ -324,7 +340,7 @@ public final class HybridBattery {
                         STOP_LABELS, mapsAddsStops() ? 1 : 0,
                         i -> { if (p != null) p.edit().putBoolean(KEY_STOPS, i == 1).apply(); }));
                 rows.add(SettingsPage.Row.segmented("Fuel on arrival",
-                        showFuel() ? "Beside the battery on arrival, the fuel left, as \"25% \u00B7 \u26FD 62%\": the engine makes "
+                        showFuel() ? "Before the battery on arrival, the fuel left, as \"\u26FD 62% \u00B7 25%\": the engine makes "
                                 + "what the trip needs below the kept level, at the car's own electric and fuel ranges"
                                 : "Only the battery on arrival", FUEL_LABELS, showFuel() ? 1 : 0,
                         i -> { if (p != null) p.edit().putBoolean(KEY_FUEL, i == 1).apply(); }));
