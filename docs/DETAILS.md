@@ -276,6 +276,13 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
 - **Hybrid, charging stops**: Maps adds charging stops by itself on a route longer than the battery, when one Google flag
   is on. The flag's getter passes its value through `HybridBattery.daisyChain`: with **Don't add** (the default) it is
   off, Google's own state without automatic stops; chargers can still be searched and added.
+- **Hybrid, fuel on arrival**: in the same battery-on-arrival text, after the battery, " · ⛽ 62%" (BYD Settings →
+  Battery → Fuel on arrival, Show at first). The battery Maps' figure goes below the kept level (or below the battery
+  now, when lower) is what the engine makes. It becomes kilometres at the car's own Wh per km (the battery above the kept
+  level over the car's electric range, `range_electric`; only while that range is 10 km or more) and fuel at the car's
+  own km per fuel percent (`range_fuel` over `fuel`), all from `get_car_info`; the last good figures are kept for
+  readings without them. When Maps' figure stays above the kept level, the fuel on arrival is the fuel now. Assumes
+  the car's electric range counts down to the kept level; check against real trips.
 - **Station shortcut**: the search card's shortcut row comes from one of three lists in Maps' server settings, the
   electric car's (charging stations), the plug-in hybrid's or everyone else's (fuel stations), picked by two questions to
   the vehicle: electric only? plug-in hybrid? With the planner on, Maps sees its demo electric car and shows charging

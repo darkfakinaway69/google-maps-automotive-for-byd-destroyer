@@ -4,6 +4,7 @@
 
 ### Added
 
+- **BYD battery planner: fuel on arrival** (Hybrid): beside Maps' battery on arrival, the fuel left, as "25% · ⛽ 62%", wherever Maps shows the battery on arrival. What the trip needs below the level the car keeps is made by the engine; it is turned into fuel with the car's own electric range and fuel range from BYD Destroyer Services, so it follows how the car has been driving. BYD Settings → Battery → Fuel on arrival (Show at first). Not yet tried while driving.
 - **BYD battery planner: Station shortcut** in BYD Settings → Battery: the search card's shortcut finds **Fuel** stations or **Charging** stations, as you choose. **Automatic** (the default) keeps Maps' own choice: charging stations while Battery is on (Maps then sees an electric car), fuel stations when it is off. The planner itself is unchanged. Applies the next time the search card opens or Maps starts. Patch Maps again.
 
 ### Fixed
