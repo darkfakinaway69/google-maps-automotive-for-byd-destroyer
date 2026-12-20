@@ -4,6 +4,7 @@
 
 ### Added
 
+- **BYD battery planner learns from your driving:** BYD Destroyer Services 1.5.0 (test version 1.5.0.dev-1) learns the car's real battery use per km on electricity and fuel use in hybrid mode. Maps then plans with them: its battery model is scaled to the learned Wh/km, and the fuel on arrival uses the learned figures instead of the car's ranges. Until Services has 20 km on electricity (30 km in hybrid), everything works as before.
 - **BYD battery planner: fuel on arrival** (Hybrid): beside Maps' battery on arrival, the fuel left, as "25% · ⛽ 62%", wherever Maps shows the battery on arrival. What the trip needs below the level the car keeps is made by the engine; it is turned into fuel with the car's own electric range and fuel range from BYD Destroyer Services, so it follows how the car has been driving. BYD Settings → Battery → Fuel on arrival (Show at first). Not yet tried while driving.
 - **BYD battery planner: Station shortcut** in BYD Settings → Battery: the search card's shortcut finds **Fuel** stations or **Charging** stations, as you choose. **Automatic** (the default) keeps Maps' own choice: charging stations while Battery is on (Maps then sees an electric car), fuel stations when it is off. The planner itself is unchanged. Applies the next time the search card opens or Maps starts. Patch Maps again.
 
