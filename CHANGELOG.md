@@ -1,9 +1,10 @@
 # Changelog
 
-## 1.3.1-dev.8
+## 1.3.1-dev.9
 
 ### Added
 
+- **Live card: Car info:** the car's drawing shows the **tail lights**, a glowing red line across the back, when the position lamps or the beams are on. The front driving lights are always lit, as on the Destroyer 05. Needs BYD Destroyer Services 1.5.0.dev-5 or newer (dev-2 to dev-4 reported the position lamps as always on).
 - **Live card: Car info:** the car's drawing shows the **rear fog lamp** (rear left, red, with a faint glow) when it is on, with room below the car for its glow. Needs BYD Destroyer Services 1.5.0.dev-4 or newer. The front position lamps show as always on with that version, as they are on the Destroyer 05.
 - **BYD battery planner learns from your driving:** BYD Destroyer Services 1.5.0 (test version 1.5.0.dev-1) learns the car's real battery use per km on electricity and fuel use in hybrid mode. Maps then plans with them: its battery model is scaled to the learned Wh/km, and the fuel on arrival uses the learned figures instead of the car's ranges. Until Services has 20 km on electricity (30 km in hybrid), everything works as before.
 - **BYD battery planner: fuel on arrival** (Hybrid): before Maps' battery on arrival, the fuel left, as "⛽ 62% · 25%" (fuel first, so Maps' battery icon sits next to the battery; a plain pump in the text's colour), wherever Maps shows the battery on arrival. The fuel also drops for the engine's help on km the car counts as electric, once BYD Destroyer Services 1.5.0.dev-2 has learned it. What the trip needs below the level the car keeps is made by the engine; it is turned into fuel with the car's own electric range and fuel range from BYD Destroyer Services, so it follows how the car has been driving. BYD Settings → Battery → Fuel on arrival (Show at first). Not yet tried while driving.
