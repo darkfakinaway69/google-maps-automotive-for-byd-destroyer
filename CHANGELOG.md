@@ -2,6 +2,10 @@
 
 ## 1.3.1
 
+### Added
+
+- **BYD battery planner: Station shortcut** in BYD Settings → Battery: the search card's shortcut finds **Fuel** stations or **Charging** stations, as you choose. **Automatic** (the default) keeps Maps' own choice: charging stations while Battery is on (Maps then sees an electric car), fuel stations when it is off. The planner itself is unchanged. Applies the next time the search card opens or Maps starts. Patch Maps again.
+
 ### Fixed
 
 - **Live card: Now playing:** tapping **like** on Spotify no longer starts the song again. The card took Spotify's "Start radio" action for like (its id, START_RADIO, has "star" in it), so a tap started a radio from the song. Actions are now matched by whole words, and Spotify's Liked Songs action (ADD_TO_COLLECTION / REMOVE_FROM_COLLECTION) is found by name. Patch Maps again.
