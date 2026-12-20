@@ -1,6 +1,17 @@
 # Changelog
 
-## 1.2.9-dev.1
+## 1.3.1-dev.1
+
+### Added
+
+- **BYD battery planner: fuel on arrival** (Hybrid): beside Maps' battery on arrival, the fuel left, as "25% · ⛽ 62%", wherever Maps shows the battery on arrival. What the trip needs below the level the car keeps is made by the engine; it is turned into fuel with the car's own electric range and fuel range from BYD Destroyer Services, so it follows how the car has been driving. BYD Settings → Battery → Fuel on arrival (Show at first). Not yet tried while driving.
+- **BYD battery planner: Station shortcut** in BYD Settings → Battery: the search card's shortcut finds **Fuel** stations or **Charging** stations, as you choose. **Automatic** (the default) keeps Maps' own choice: charging stations while Battery is on (Maps then sees an electric car), fuel stations when it is off. The planner itself is unchanged. Applies the next time the search card opens or Maps starts. Patch Maps again.
+
+### Fixed
+
+- **Live card: Now playing:** tapping **like** on Spotify no longer starts the song again. The card took Spotify's "Start radio" action for like (its id, START_RADIO, has "star" in it), so a tap started a radio from the song. Actions are now matched by whole words, and Spotify's Liked Songs action (ADD_TO_COLLECTION / REMOVE_FROM_COLLECTION) is found by name. Patch Maps again.
+
+## 1.3.0
 
 ### Added
 
@@ -8,11 +19,17 @@
 
 ### Removed
 
-- **YouTube Music and Spotify patches:** Live card: Now playing support and Assistant autoplay moved to [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer) (Spotify 1.1.0, YouTube Music 1.2.0), with the rest of Spotify's patches. Patch the music apps from that source; this one now patches only Google Maps Automotive.
+- **YouTube Music and Spotify patches:** Live card: Now playing support and Assistant autoplay moved to [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer) (Spotify 1.1.0, YouTube Music 1.2.0; until 1.2.9 they were here), with the rest of Spotify's patches. Patch the music apps from that source; this one now patches only Google Maps Automotive.
 
 ### Changed
 
-- **Live card: Now playing:** YouTube Music and Spotify are found the same way as BYD Destroyer Assistant finds Spotify: by their known names (`com.spotify.musia`, `app.morphe.spotify.music` and the others), any `com.spotify.*` or `*.spotify.music` name, any name with `youtube.music`, or by their player under any name.
+- **Live card: Now playing:** YouTube Music and Spotify are found the same way as BYD Destroyer Assistant finds Spotify: by their known names (`com.spotify.musia`, `app.morphe.spotify.music` and the others), any `com.spotify.*`, `app.morphe.spotify.*` or `*.spotify.music` name, any name with `youtube.music`, or by their player under any name.
+
+## 1.2.9
+
+### Fixed
+
+- **Live card: Now playing** also finds a Spotify named `app.morphe.spotify.…` (such as `app.morphe.spotify.music`), like the BYD Destroyer Assistant, besides `com.spotify.…`. Patch Maps again.
 
 ## 1.2.8
 
@@ -30,7 +47,7 @@
 
 ### Removed
 
-- **Spotify from BYD Multi Patcher** (`com.spotify.musia`, 9.1.82 and 8.9.76) is no longer supported. Spotify is supported only as Spotify 9.2.14 with [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer).
+- **Spotify from BYD Multi Patcher** (`com.spotify.musia`, 9.1.82 and 8.9.76) is no longer supported. Spotify is supported only as Spotify 9.2.14 with [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer).
 
 ## 1.2.6
 
@@ -56,7 +73,7 @@
 
 ### Changed
 
-- The Spotify 9.2.14 patches (**Package name**, **Sign-in on head units**, **Song on the BYD instrument cluster**, **Player location**) moved to their own patch source: [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer). Add it in Morphe Manager. **Live card: Now playing support** and **Assistant autoplay** stay here.
+- The Spotify 9.2.14 patches (**Package name**, **Sign-in on head units**, **Song on the BYD instrument cluster**, **Player location**) moved to their own patch source: [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). Add it in Morphe Manager. **Live card: Now playing support** and **Assistant autoplay** stay here.
 
 ## 1.2.2
 

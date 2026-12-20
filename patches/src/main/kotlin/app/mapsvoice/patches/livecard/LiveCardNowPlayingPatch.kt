@@ -36,8 +36,8 @@ import java.util.logging.Logger
 
 // "Live card: Now playing" (Google Maps Automotive) shows a card with the song YouTube Music is playing: its picture,
 // title and artist, previous / play-pause / next, a seek bar, and the song's lyrics, scrolling with it.
-// The music apps' side, "Live card: Now playing support" (Spotify, YouTube Music), is in spotify-for-byd-destroyer
-// (until 1.2.8 it was here): it lets Maps connect to their players and puts their lyrics in the session's extras.
+// The music apps' side, "Live card: Now playing support" (Spotify, YouTube Music), is in ytmusic-spotify-for-byd-destroyer
+// (until 1.2.9 it was here): it lets Maps connect to their players and puts their lyrics in the session's extras.
 // - Maps: a starter (NowPlaying, a content provider Android creates when Maps starts) puts the card on Maps' main
 //   screen and, while Maps is on screen, connects to YouTube Music's player (its MediaBrowserService, as Android Auto
 //   does), to every music app of the "Music apps" option, and follows the one playing. The lyrics: those YouTube Music
