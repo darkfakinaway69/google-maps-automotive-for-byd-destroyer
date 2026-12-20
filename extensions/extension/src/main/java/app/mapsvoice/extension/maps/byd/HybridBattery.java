@@ -239,6 +239,29 @@ public final class HybridBattery {
     }
 
     /**
+     * The place card's sentences, "Arrive with 20%" and "Return with 9%" (owner's photo, 2026-12-20: on a hybrid the
+     * engine keeps the battery, so 9% never happens): in Hybrid the same as [arrivalText], never below the kept level,
+     * with the fuel after it ("Arrive with 25% · ⛽ 52%"). Plain text: these are Strings.
+     */
+    public static String arrivalSentence(String text) {
+        try {
+            if (text == null || mode() != HYBRID) return text;
+            Matcher m = PERCENT.matcher(text);
+            if (!m.find()) return text;
+            int maps = Integer.parseInt(m.group(2)) * (m.group(1).isEmpty() ? 1 : -1);
+            int now = EnergyFeed.percent();
+            int kept = levelKept();
+            int estimate = estimate(maps, now, kept);
+            int fuel = showFuel() ? fuelOnArrival(maps, now, kept) : -1;
+            if (estimate == maps && fuel < 0) return text;
+            return text.substring(0, m.start()) + estimate + m.group(3)
+                    + (fuel < 0 ? "" : " \u00B7 " + FuelIcon.FALLBACK + " " + fuel + "%") + text.substring(m.end());
+        } catch (Throwable t) {
+            return text;
+        }
+    }
+
+    /**
      * [maps]: Maps' battery on arrival as for an electric car; [now]: the battery now (-1 unknown); [hold]: the level the
      * car keeps in hybrid mode. Maps' figure until it reaches that level, then that level; already below it, about where
      * it is now.
