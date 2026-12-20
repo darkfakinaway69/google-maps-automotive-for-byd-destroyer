@@ -89,10 +89,11 @@ internal fun destroyer05Ground(dark: Boolean): Brush = Brush.verticalGradient(
     if (dark) listOf(Color(0xFF15171D), Color(0xFF30333B)) else listOf(Color(0xFFC3CCDD), Color(0xFFE6E9F2)),
 )
 
-// The drawing is WIDTH x HEIGHT, the car itself starting at TOP: above it, the headlights' light. SWING is kept free on
-// both sides for the open doors, so that nothing beside the drawing is ever under one.
+// The drawing is WIDTH x HEIGHT, the car itself starting at TOP: above it, the headlights' light; below it (the car is
+// 253.4 long) room for the rear fog lamp's glow (owner, 2026-12-20: there was little space below the car). SWING is kept
+// free on both sides for the open doors, so that nothing beside the drawing is ever under one.
 private const val WIDTH = 140f
-private const val HEIGHT = 290f
+private const val HEIGHT = 302f
 private const val TOP = 34f
 private const val SWING = 9f
 internal const val DESTROYER_05_ASPECT = (WIDTH + 2 * SWING) / HEIGHT
@@ -347,9 +348,10 @@ private fun DrawScope.signal(shape: Path, at: Float) {
 
 /** The rear fog lamp, lit by [by] (0..1): the lamp and a faint red glow on the ground behind it. */
 private fun DrawScope.rearFog(by: Float) {
+    // The glow: on the ground behind the lamp, within the room below the car.
     drawCircle(
-        Brush.radialGradient(listOf(FOG_RED.copy(alpha = 0.22f * by), FOG_RED.copy(alpha = 0f)), Offset(46f, 252f), 11f),
-        radius = 11f, center = Offset(46f, 252f),
+        Brush.radialGradient(listOf(FOG_RED.copy(alpha = 0.24f * by), FOG_RED.copy(alpha = 0f)), Offset(46f, 254f), 12f),
+        radius = 12f, center = Offset(46f, 254f),
     )
     for ((width, alpha) in listOf(5f to 0.12f, 3f to 0.2f, 1.4f to 0.9f)) {
         drawPath(REAR_FOG, FOG_RED, alpha = alpha * by, style = Stroke(width, cap = StrokeCap.Round))
