@@ -14,6 +14,7 @@
 
 ### Changed
 
+- **BYD Settings:** the **Battery** page is now **EV/Hybrid**. Its mode (Off, EV, Hybrid), charging stops and station shortcut only apply after Maps restarts: changing one now asks **Restart Maps?** (Restart now / Later) instead of needing a force close. Checked every other BYD Settings choice: Voice engine and Display already asked; the rest apply by themselves (Live cards at once, GPS and Vehicle icon from the next navigation, the navigation voice from the next spoken direction).
 - **Live card: Car info:** its title row no longer has the shortcut to BYD Destroyer Services (the split button is there instead).
 - **Live cards at a higher dpi (240):** the large card, music or Car info, stayed small for good: the large music card needed room for 2-3 lines of lyrics and a 112 dp cover, more than Maps leaves at that density. On a short room it now shows one line of lyrics and a smaller cover instead of turning small.
 - **Live cards: the Car info page at other screen densities:** it chose its size by the music card's least height (cover, lyrics, controls), so with Maps at a higher dpi (240) it stayed small for good and couldn't be made large. It now has its own, smaller least height; the music card's is measured again when the density or text size changes.

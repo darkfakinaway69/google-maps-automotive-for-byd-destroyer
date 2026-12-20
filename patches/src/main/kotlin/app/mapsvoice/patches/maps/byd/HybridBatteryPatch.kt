@@ -18,7 +18,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import java.util.logging.Logger
 
 // Maps' own electric-car planner for a BYD plug-in hybrid (owner, 2026-12-19: only the stock planner's look and
-// elements). Three parts, each in BYD Settings → Battery (Off, EV or Hybrid):
+// elements). Three parts, each in BYD Settings → EV/Hybrid (Off, EV or Hybrid):
 // - the car's battery for Maps' planner (EnergyFeedHooks.kt): Maps sees an electric car and reads its energy model from
 //   this app, built from BYD Destroyer Services' battery_energy and battery_capacity;
 // - Hybrid: battery on arrival never below the level a DM-i keeps. Maps shows every battery-on-arrival percentage
@@ -45,7 +45,7 @@ val hybridBatteryPatch = patch(
     description = "Maps' own electric-car planner (battery on arrival, charging) with the car's battery and battery size " +
         "from BYD Destroyer Services. For plug-in hybrids (DM-i) the battery on arrival stops at the level the car keeps, " +
         "and Maps adds no charging stops unless chosen. The search card's shortcut shows fuel or charging stations, as chosen. " +
-        "Off, EV or Hybrid in BYD Settings → Battery. " +
+        "Off, EV or Hybrid in BYD Settings → EV/Hybrid. " +
         "Don't use it with another patch that feeds Maps the battery.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)

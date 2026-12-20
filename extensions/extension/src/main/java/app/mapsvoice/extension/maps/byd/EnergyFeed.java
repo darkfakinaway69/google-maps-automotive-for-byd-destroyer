@@ -22,7 +22,7 @@ import java.util.Arrays;
  * Maps plans for an electric car only with an energy model from the car maker (content://google_maps_energy/model). A BYD
  * head unit has none, so the patch connects Maps to this class instead:
  * <ul>
- * <li>{@link #attach}: Maps' Application, before any of Maps' code. The choice (BYD Settings → Battery not Off, Maps'
+ * <li>{@link #attach}: Maps' Application, before any of Maps' code. The choice (BYD Settings → EV/Hybrid not Off, Maps'
  * main process) is made here once, so every hook gives the same answer all along;</li>
  * <li>{@link #connectorTypes}: Maps sees an electric car with a Type 2 plug;</li>
  * <li>{@link #energyListener}, {@link #energyAuthority}, {@link #energyPermission}: Maps creates its energy-model
