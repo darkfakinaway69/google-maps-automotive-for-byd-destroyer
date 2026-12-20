@@ -1673,8 +1673,16 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     private int lyricsLines() {
-        return coverLayout ? 2 : 3;
+        return lean ? 1 : coverLayout ? 2 : 3;
     }
+
+    /**
+     * The large card on a short room (owner, 2026-12-20: at 240 dpi both cards stayed small): one line of lyrics, and in
+     * the cover layout a smaller cover, instead of turning small. Set by {@link #largeHeight}.
+     */
+    private boolean lean;
+    /** A cover this small still shows the picture; the large card's least height counts it in the cover layout. */
+    private static final int LEAN_COVER_DP = 56;
 
     /** The lyrics' text size: the same in both layouts, so switching never rewraps them. */
     private float lyricsSize() {
@@ -2211,8 +2219,19 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         int line = lyricsLine(lyricsSize());
         int backdrop = lyricsOn ? 3 * line + dp(32) : 0;
         int cover = (lyricsOn ? 2 * line + dp(32) : 0) + dp(COVER_MIN_DP);
-        minBigH = h + Math.max(backdrop, cover);
+        fullBigH = h + Math.max(backdrop, cover);
+        // The least it can be: one line of lyrics and a small cover (see lean).
+        minBigH = h + Math.max(lyricsOn ? line + dp(32) : 0, (lyricsOn ? line + dp(32) : 0) + dp(LEAN_COVER_DP));
         return minBigH;
+    }
+
+    private int fullBigH;
+
+    /** The large card's height with all its lyrics lines and a full cover. */
+    private int fullBigHeight() {
+        if (car) return minBigHeight();
+        minBigHeight();
+        return Math.max(fullBigH, minBigH);
     }
 
     /** The small Car info page's height, at the usual text size; the large one's least height. */
@@ -2275,7 +2294,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 want = Math.min(want, logo.top - buttonGap() - dp(EDGE_DP));
             }
         }
-        return Math.max(1, Math.max(want, Math.min(minBigHeight(), roomH(sc))));
+        int h = Math.max(1, Math.max(want, Math.min(minBigHeight(), roomH(sc))));
+        boolean l = !car && h < fullBigHeight();
+        if (l != lean) {
+            lean = l;
+            post(() -> { if (lyricsScroll != null) lyricsBox(); });
+        }
+        return h;
     }
 
     /** The card's width at rest. */
