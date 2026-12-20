@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -186,15 +188,20 @@ private fun GearAndRange(gear: String?, km: Int?) {
 private fun Gear(gear: String, modifier: Modifier) = Tile(modifier) {
     Title("Gear")
     val letters = listOf("P", "R", "N", "D").let { if (gear in it) it else it + gear }
-    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Each letter gets an equal share of the tile, and its circle stays round: as wide as tall, at most 36 dp, smaller in
+    // a narrow tile (owner's photo, 2026-12-20: four fixed 36 dp circles didn't fit, and D's was squeezed out of shape).
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         for (g in letters) {
             val on = g == gear
-            Box(
-                Modifier.size(36.dp).then(if (on) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(g, style = MaterialTheme.typography.titleLarge, maxLines = 1,
-                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.widthIn(max = 36.dp).fillMaxWidth().aspectRatio(1f)
+                        .then(if (on) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(g, style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false,
+                        color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
