@@ -61,6 +61,8 @@ public final class EnergyFeed {
     private static volatile int carHold = -1;
     /** For fuel on arrival (HybridBattery): the battery in Wh and its size, and the car's own fuel and ranges. */
     private static volatile int energyWh = -1, capacityWh = -1, fuel = -1, rangeFuel = -1, rangeElectric = -1;
+    /** Learned by BYD Destroyer Services while driving (API 12), NaN until it has enough: Wh/km and km/h on electricity, L/100 km in hybrid, the tank (L). */
+    private static volatile double learnedWhPerKm = Double.NaN, learnedSpeed = Double.NaN, learnedFuelUse = Double.NaN, tank = Double.NaN;
     private static volatile String lastNote;
     private static Handler reader;
 
@@ -144,6 +146,21 @@ public final class EnergyFeed {
         return fresh() ? rangeElectric : -1;
     }
 
+    /** Wh/km on electricity, learned by Services; NaN until it has enough driving. */
+    static double learnedWhPerKm() {
+        return fresh() ? learnedWhPerKm : Double.NaN;
+    }
+
+    /** L/100 km in hybrid mode, learned by Services; NaN until it has enough driving. */
+    static double learnedFuelUse() {
+        return fresh() ? learnedFuelUse : Double.NaN;
+    }
+
+    /** The fuel tank (L), from Services; NaN without it. */
+    static double tank() {
+        return fresh() ? tank : Double.NaN;
+    }
+
     private static boolean fresh() {
         return SystemClock.elapsedRealtime() - readAt <= FRESH_MS;
     }
@@ -217,8 +234,16 @@ public final class EnergyFeed {
                     fuel = car.getInt("fuel", -1);
                     rangeFuel = car.getInt("range_fuel", -1);
                     rangeElectric = car.getInt("range_electric", -1);
+                    learnedWhPerKm = car.getDouble("learned_wh_per_km", Double.NaN);
+                    learnedSpeed = car.getDouble("learned_ev_speed", Double.NaN);
+                    learnedFuelUse = car.getDouble("learned_fuel_use", Double.NaN);
+                    tank = car.getDouble("tank", Double.NaN);
                     readAt = SystemClock.elapsedRealtime();
-                    show(Car.forBattery(capacityWh).model(energyWh));
+                    Car c = Car.forBattery(capacityWh);
+                    double scale = c.scaleFor(learnedWhPerKm, learnedSpeed);
+                    show(c.model(energyWh, scale));
+                    if (scale != 1) note("road load × " + String.format(java.util.Locale.ROOT, "%.2f", scale)
+                            + " to match the learned " + Math.round(learnedWhPerKm) + " Wh/km at " + Math.round(learnedSpeed) + " km/h");
                     note("battery " + energyWh + " of " + capacityWh + " Wh, mode " + driveMode + ", Save level " + carHold);
                 }
             }
@@ -280,7 +305,24 @@ public final class EnergyFeed {
          * Maps' energy model (protobuf): 1 vehicle {2 mass kg, 3 battery Wh, 4 capacity Wh, each as {1 value};
          * 9 motor W; 10 charging W}, 2 road load {1 rolling N, 2 per m/s, 3 per (m/s)², each as {1 float}}.
          */
+        /**
+         * How much to scale the road load so its Wh per km at the learned average speed [kmh] matches the [whPerKm]
+         * Services learned while driving on electricity (1 without it). The road load alone gives Wh per km = force (N) /
+         * 3.6; Maps may add losses of its own on top, so its figures can stay a little above the learned ones. Kept
+         * between 0.5 and 3.
+         */
+        double scaleFor(double whPerKm, double kmh) {
+            if (!(whPerKm > 0) || !(kmh > 0)) return 1;
+            double v = kmh / 3.6;
+            double modelWhPerKm = (rollingN + dragN * v * v) / 3.6;
+            return Math.max(0.5, Math.min(3, whPerKm / modelWhPerKm));
+        }
+
         byte[] model(int energyWh) {
+            return model(energyWh, 1);
+        }
+
+        byte[] model(int energyWh, double scale) {
             Proto vehicle = new Proto()
                     .message(2, new Proto().number(1, massKg))
                     .message(3, new Proto().number(1, energyWh))
@@ -288,9 +330,9 @@ public final class EnergyFeed {
                     .number(9, motorW)
                     .number(10, chargingW);
             Proto road = new Proto()
-                    .message(1, new Proto().decimal(1, rollingN))
+                    .message(1, new Proto().decimal(1, (float) (rollingN * scale)))
                     .message(2, new Proto().decimal(1, 0f))
-                    .message(3, new Proto().decimal(1, dragN));
+                    .message(3, new Proto().decimal(1, (float) (dragN * scale)));
             return new Proto().message(1, vehicle).message(2, road).bytes();
         }
     }

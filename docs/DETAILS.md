@@ -283,6 +283,11 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   own km per fuel percent (`range_fuel` over `fuel`), all from `get_car_info`; the last good figures are kept for
   readings without them. When Maps' figure stays above the kept level, the fuel on arrival is the fuel now. Assumes
   the car's electric range counts down to the kept level; check against real trips.
+- **Learned from driving** (BYD Destroyer Services API 12, `Learning.kt` there): `learned_wh_per_km` and
+  `learned_ev_speed` (on electricity, from 20 km), `learned_fuel_use` (L/100 km in hybrid, from 30 km) and `tank`. The
+  model's road load (rolling and drag) is scaled so its Wh per km at the learned average speed (force / 3.6) matches the
+  learned Wh/km (× 0.5 to 3; logged as "road load × …"); Maps may add losses of its own on top. Fuel on arrival uses the
+  learned Wh/km and L/100 km (with the tank) in place of the range-based figures when they are there.
 - **Station shortcut**: the search card's shortcut row comes from one of three lists in Maps' server settings, the
   electric car's (charging stations), the plug-in hybrid's or everyone else's (fuel stations), picked by two questions to
   the vehicle: electric only? plug-in hybrid? With the planner on, Maps sees its demo electric car and shows charging
