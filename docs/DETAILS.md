@@ -276,8 +276,16 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
 - **Hybrid, charging stops**: Maps adds charging stops by itself on a route longer than the battery, when one Google flag
   is on. The flag's getter passes its value through `HybridBattery.daisyChain`: with **Don't add** (the default) it is
   off, Google's own state without automatic stops; chargers can still be searched and added.
+- **Station shortcut**: the search card's shortcut row comes from one of three lists in Maps' server settings, the
+  electric car's (charging stations), the plug-in hybrid's or everyone else's (fuel stations), picked by two questions to
+  the vehicle: electric only? plug-in hybrid? With the planner on, Maps sees its demo electric car and shows charging
+  stations. In the places that pick the row and its number of shortcuts (three in 26.11, found as the methods asking the
+  hybrid question right where the electric-only question, answered no, branches to, all reading the same settings),
+  both answers pass through `HybridBattery.shortcutElectric` / `shortcutHybrid`: **Fuel** answers no to both (the
+  regular row), **Charging** yes to the first, **Automatic** (the default) keeps Maps' answers. Nothing else Maps asks
+  the vehicle changes. Applies the next time the search card opens or Maps starts.
 - **BYD Settings → Battery**: **Off** (stock Maps), **EV** (Maps' planner as it is) or **Hybrid**; Off until you choose, the
-  kept level and the charging stops. On/off and the charging stops apply after Maps restarts (Maps reads the vehicle
+  kept level and the charging stops, and the **Station shortcut** (Automatic, Fuel or Charging, in every mode). On/off and the charging stops apply after Maps restarts (Maps reads the vehicle
   when it starts).
 - Don't apply it together with another patch that feeds Maps the battery. Logcat tags `MapsEnergyFeed` and
   `MapsHybridBattery`.

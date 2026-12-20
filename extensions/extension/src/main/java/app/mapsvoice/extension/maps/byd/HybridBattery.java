@@ -26,6 +26,10 @@ import app.mapsvoice.extension.settings.SettingsPage;
  * <li>charging stops: Maps adds them by itself on a route longer than the battery. With "Don't add" (the default) Google's
  * flag for that is off ({@link #daisyChain}), so Maps plans without them; a charger can still be added by search.</li>
  * </ul>
+ * The search card's station shortcut (owner, 2026-12-20): Maps shows charging stations there for an electric car, which
+ * it thinks this is once the planner is on, and fuel stations otherwise. BYD Settings → Battery → Station shortcut
+ * chooses Automatic (Maps' choice), Fuel or Charging, whatever the Battery choice ({@link #shortcutElectric},
+ * {@link #shortcutHybrid}).
  * Off, and the charging stops choice, apply after Maps restarts. Logcat tag {@code MapsHybridBattery}.
  */
 @SuppressWarnings("unused")
@@ -33,10 +37,14 @@ public final class HybridBattery {
     private static final String TAG = "MapsHybridBattery";
     public static final String TITLE = "Battery";
     private static final String PREFS = "byd_hybrid_battery";
-    private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_HOLD = "hold", KEY_STOPS = "maps_adds_stops";
+    private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_HOLD = "hold", KEY_STOPS = "maps_adds_stops",
+            KEY_SHORTCUT = "station_shortcut";
     static final int OFF = 0, EV = 1, HYBRID = 2;
     private static final String[] MODE_LABELS = {"Off", "EV", "Hybrid"};
     private static final String[] STOP_LABELS = {"Don't add", "Maps adds them"};
+    static final int SHORTCUT_AUTO = 0, SHORTCUT_FUEL = 1, SHORTCUT_CHARGING = 2;
+    private static final String[] SHORTCUT_LABELS = {"Automatic", "Fuel", "Charging"};
+    private static volatile int lastShortcut = -1;
     /** The levels to choose from (%), and the one before a choice. */
     static final int[] HOLDS = {15, 20, 25, 30, 40, 50};
     private static final int DEFAULT_HOLD = 25;
@@ -105,7 +113,44 @@ public final class HybridBattery {
         return p != null && p.getBoolean(KEY_STOPS, false);
     }
 
+    /** The station shortcut choice (Automatic until chosen). */
+    static int shortcut() {
+        SharedPreferences p = prefs();
+        int s = p == null ? SHORTCUT_AUTO : p.getInt(KEY_SHORTCUT, SHORTCUT_AUTO);
+        return s >= SHORTCUT_AUTO && s <= SHORTCUT_CHARGING ? s : SHORTCUT_AUTO;
+    }
+
     // ---- Injection points ----
+
+    /**
+     * The search card's shortcut row, Maps' first question: is the car electric only (its row with charging stations)?
+     * Fuel: no; Charging: yes; Automatic: Maps' answer.
+     */
+    public static boolean shortcutElectric(boolean maps) {
+        try {
+            int s = shortcut();
+            boolean result = s == SHORTCUT_FUEL ? false : s == SHORTCUT_CHARGING || maps;
+            if (lastShortcut != s) {
+                lastShortcut = s;
+                Log.i(TAG, "Station shortcut: " + SHORTCUT_LABELS[s] + " (Maps' car electric only: " + maps + ")");
+            }
+            return result;
+        } catch (Throwable t) {
+            return maps;
+        }
+    }
+
+    /**
+     * Its second question, asked when the first says no: is the car a plug-in hybrid (the hybrid row)? With Fuel no, so
+     * Maps takes its regular row, with fuel stations; otherwise Maps' answer.
+     */
+    public static boolean shortcutHybrid(boolean maps) {
+        try {
+            return shortcut() != SHORTCUT_FUEL && maps;
+        } catch (Throwable t) {
+            return maps;
+        }
+    }
 
     /** The end of Maps' battery-on-arrival constructor: its percentage text, in Hybrid never below the kept level. */
     public static CharSequence arrivalText(Object icon, CharSequence text) {
@@ -171,6 +216,11 @@ public final class HybridBattery {
     // ---- Settings ----
 
     public static String summary(Context context) {
+        int s = shortcut();
+        return modeSummary() + (s == SHORTCUT_FUEL ? " · fuel shortcut" : s == SHORTCUT_CHARGING ? " · charging shortcut" : "");
+    }
+
+    private static String modeSummary() {
         switch (mode()) {
             case OFF:
                 return "Off";
@@ -190,6 +240,17 @@ public final class HybridBattery {
                 return "Maps' electric-car planner with the car's battery. On a hybrid it can go below 0%";
             default:
                 return "Maps' planner, but the battery on arrival stops at the level the car keeps";
+        }
+    }
+
+    private static String shortcutText(int shortcut) {
+        switch (shortcut) {
+            case SHORTCUT_FUEL:
+                return "The search card's shortcut finds fuel stations";
+            case SHORTCUT_CHARGING:
+                return "The search card's shortcut finds charging stations";
+            default:
+                return "Maps' choice: charging stations while Battery is on, fuel stations when it is off";
         }
     }
 
@@ -217,9 +278,13 @@ public final class HybridBattery {
                         STOP_LABELS, mapsAddsStops() ? 1 : 0,
                         i -> { if (p != null) p.edit().putBoolean(KEY_STOPS, i == 1).apply(); }));
             }
+            int shortcut = shortcut();
+            rows.add(SettingsPage.Row.segmented("Station shortcut", shortcutText(shortcut), SHORTCUT_LABELS, shortcut,
+                    i -> { if (p != null) p.edit().putInt(KEY_SHORTCUT, i).apply(); }));
             rows.add(SettingsPage.Row.note("Uses the battery and its size from BYD Destroyer Services (set the size "
                     + "there: Dynamic, Premium or your own). Everything shown is Maps' own. Turning Battery on or off and "
-                    + "the charging stops choice apply the next time Maps starts."));
+                    + "the charging stops choice apply the next time Maps starts; the station shortcut, the next time "
+                    + "the search card opens (or Maps starts)."));
             return rows;
         });
     }
