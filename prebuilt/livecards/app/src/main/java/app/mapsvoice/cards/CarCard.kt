@@ -54,7 +54,8 @@ import kotlin.math.roundToInt
 // error), "dark", "compact" (the small card), with ok "car": the reply of BYD Destroyer Services' get_car_info as it is
 // (its keys are in that app's CarApi; what the car doesn't report is left out), and only on a BYD Destroyer 05
 // "destroyer05", its settings: "order" (of the parts) and "hidden" (the parts turned off, see PARTS), "litres" (the fuel), and "colour" and
-// "sunroof" (of its drawing, see Destroyer05). Another car shows every part, without them.
+// "sunroof" (of its drawing, see Destroyer05). Another car shows every part, without them. "can_split": the music card can
+// show too, above or below this one (its button "split"; owner, 2026-12-20: two cards at a time).
 
 /** What can be turned off. The ids are the extension's (Destroyer05.PARTS). */
 private val PARTS = listOf("levels", "range", "tyres", "fuel_use", "distance", "openings")
@@ -76,7 +77,7 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
                 when {
                     shown != "ok" -> Message(shown, compact, action)
                     compact -> Small(car, own, hidden, action)
-                    else -> Large(car, own, values.getBoolean("dark", true), hidden, action)
+                    else -> Large(car, own, values.getBoolean("dark", true), hidden, values.getBoolean("can_split"), action)
                 }
             }
         }
@@ -120,9 +121,9 @@ private fun SmallLevel(icon: ImageVector, name: String, percent: Int?, litres: P
 // The large card.
 
 @Composable
-private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>, action: (String) -> Unit) {
+private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>, split: Boolean, action: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 10.dp)) {
-        Header(action)
+        Header(split, action)
         val parts = (own?.getStringArray("order")?.toList() ?: PARTS).filter { it !in hidden }
         if (parts.isEmpty()) Note(ALL_OFF)
         // The car's drawing gives way, so that the other parts fit.
@@ -140,12 +141,13 @@ private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>,
 }
 
 @Composable
-private fun Header(action: (String) -> Unit) {
+private fun Header(split: Boolean, action: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 10.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Car, null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(12.dp))
         Text("Car info", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-        IconButton({ action("open") }) { Icon(Icons.Open, "Open BYD Destroyer Services") }
+        // No shortcut to BYD Destroyer Services here (owner, 2026-12-20); the music card above or below this one instead.
+        if (split) IconButton({ action("split") }) { Icon(Icons.Split, "Show the music card too") }
         IconButton({ action("close") }) { Icon(Icons.Close, "Close the card") }
     }
 }
@@ -165,7 +167,7 @@ private fun Message(status: String, compact: Boolean, action: (String) -> Unit) 
         else -> Triple("Could not read the car's information", "Open", "open")
     }
     Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = if (compact) 0.dp else 10.dp, bottom = 10.dp)) {
-        if (!compact) Header(action)
+        if (!compact) Header(false, action)
         Row(Modifier.weight(1f).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (status == "loading") {
                 LoadingIndicator()

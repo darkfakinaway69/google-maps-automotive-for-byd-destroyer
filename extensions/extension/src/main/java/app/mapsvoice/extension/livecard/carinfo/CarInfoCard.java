@@ -29,6 +29,9 @@ public final class CarInfoCard {
         void onCarInfoButton();
 
         void onCarInfoClose();
+
+        /** Its split button: show the music card too, the two at a time (owner, 2026-12-20). */
+        void onCarInfoSplit();
     }
 
     private static final long READ_MS = 2_000;
@@ -45,7 +48,7 @@ public final class CarInfoCard {
     private final Runnable read = this::read;
     private CardModule module;
     private View view;
-    private boolean loading, active, reading, again, compact;
+    private boolean loading, active, reading, again, compact, canSplit;
     /**
      * BYD Destroyer Services 1.4.10 or newer says when the gear, lights, doors or windows change (it listens to the car
      * while this card reads it): read again at once instead of on the next 2-second reading (owner, 2026-12-19).
@@ -98,6 +101,7 @@ public final class CarInfoCard {
     private void onAction(String action) {
         host.onCarInfoButton();
         if ("close".equals(action)) host.onCarInfoClose();
+        else if ("split".equals(action)) host.onCarInfoSplit();
         else if ("open".equals(action)) CarInfo.openApp(context);
         else if ("allow".equals(action)) worker.execute(() -> CarInfo.requestAccess(context));
     }
@@ -114,6 +118,13 @@ public final class CarInfoCard {
             Log.i(CarInfo.TAG, "no change signal: " + missing);
         }
         if (on) read();
+    }
+
+    /** Whether its split button shows (a song plays and the music card isn't shown with it yet). */
+    public void setCanSplit(boolean on) {
+        if (canSplit == on) return;
+        canSplit = on;
+        show();
     }
 
     public void setCompact(boolean on) {
@@ -184,6 +195,7 @@ public final class CarInfoCard {
             Bundle all = new Bundle(values);
             all.putBoolean("dark", dark());
             all.putBoolean("compact", compact);
+            all.putBoolean("can_split", canSplit);
             Bundle info = values.getBundle("info");
             if (Destroyer05.is(info)) all.putBundle("destroyer05", Destroyer05.values(preferences, info));
             module.update(view, all);

@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Live cards: two cards at a time.** The music card and Car info can show together, one above the other on the card's side. The new **split button** (two boxes, in the music card's top row or Car info's title row) adds the other card. Drag the **line between them** to share the height (it snaps to a third, a half or two thirds; double-tap it for half), and **hold** it to swap which card is on top. A card's **X** takes just that card away; the other gets all the room. Each card turns small by itself when its part is too short. With too little room for both, the music card shows alone until there is room again.
 - **Live card: Car info:** the car's drawing shows the **tail lights**, a glowing red line across the back, when the position lamps or the beams are on. The front driving lights are always lit, as on the Destroyer 05. Needs BYD Destroyer Services 1.5.0.dev-5 or newer (dev-2 to dev-4 reported the position lamps as always on).
 - **Live card: Car info:** the car's drawing shows the **rear fog lamp** (rear left, red, with a faint glow) when it is on, with room below the car for its glow. Needs BYD Destroyer Services 1.5.0.dev-4 or newer. The front position lamps show as always on with that version, as they are on the Destroyer 05.
 - **BYD battery planner learns from your driving:** BYD Destroyer Services 1.5.0 (test version 1.5.0.dev-1) learns the car's real battery use per km on electricity and fuel use in hybrid mode. Maps then plans with them: its battery model is scaled to the learned Wh/km, and the fuel on arrival uses the learned figures instead of the car's ranges. Until Services has 20 km on electricity (30 km in hybrid), everything works as before.
@@ -12,6 +13,7 @@
 
 ### Changed
 
+- **Live card: Car info:** its title row no longer has the shortcut to BYD Destroyer Services (the split button is there instead).
 - **Live cards at a higher dpi (240):** the large card, music or Car info, stayed small for good: the large music card needed room for 2-3 lines of lyrics and a 112 dp cover, more than Maps leaves at that density. On a short room it now shows one line of lyrics and a smaller cover instead of turning small.
 - **Live cards: the Car info page at other screen densities:** it chose its size by the music card's least height (cover, lyrics, controls), so with Maps at a higher dpi (240) it stayed small for good and couldn't be made large. It now has its own, smaller least height; the music card's is measured again when the density or text size changes.
 - **Car drawing:** the rear fog lamp is a soft red glow only (no red strip), and the tail light sits further in from the back edge.
