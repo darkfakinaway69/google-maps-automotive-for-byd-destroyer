@@ -39,6 +39,10 @@ import java.util.logging.Logger
 // Steps 1 and 2 must find exactly one; otherwise the patch fails.
 
 private const val DEMO_CAR_LOG = "no EvConnectorType named"
+// Instance field reads. (Not by name: in Kotlin, Opcode.name is dexlib2's own "iget-object", not the enum's name.)
+private val FIELD_READS = setOf(
+    Opcode.IGET, Opcode.IGET_WIDE, Opcode.IGET_OBJECT, Opcode.IGET_BOOLEAN, Opcode.IGET_BYTE, Opcode.IGET_CHAR, Opcode.IGET_SHORT,
+)
 private val logger = Logger.getLogger("app.mapsvoice.patches.maps.byd.StationShortcutHooks")
 
 private fun Instruction.booleanCallOn(type: String) = methodRef()?.takeIf {
@@ -103,7 +107,7 @@ internal fun chooseStationShortcuts(hybrid: String) {
     }
     val shared = sites.map { site ->
         site.method.implementation!!.instructions.mapNotNull { i ->
-            i.fieldRef()?.definingClass?.takeIf { i.opcode.name.startsWith("IGET") && isMapsCode(it) }
+            i.fieldRef()?.definingClass?.takeIf { i.opcode in FIELD_READS && isMapsCode(it) }
         }.toSet()
     }.reduce { a, b -> a intersect b }
     if (shared.isEmpty()) throw PatchException("The shortcut-row choices $names read no settings class in common")
