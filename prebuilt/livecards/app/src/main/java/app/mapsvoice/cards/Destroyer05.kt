@@ -146,6 +146,12 @@ private val AMBER = Color(0xFFFFA800)
  */
 private val REAR_FOG = path("M41 249.4 C44.6 250.2 48 250.7 51.6 251.1")
 private val FOG_RED = Color(0xFFFF3030)
+/**
+ * The tail lights: the Destroyer 05's light bar across the back, along the trunk's lower edge, lit with the position
+ * lamps or the beams (owner, 2026-12-20: "a glowing red line behind").
+ */
+private val TAIL = path("M33 238.6 C42 244.6 56 247 70 247.2 C84 247 98 244.6 107 238.6")
+private val TAIL_RED = Color(0xFFE5232F)
 /** The arrow beside the nose, on the left; green, as in the instrument cluster. It moves outwards by ARROW_WAY. */
 private val ARROW = path("M-2.6 8 L7.4 -1.6 Q9 -3 9 -0.9 L9 3.6 L17 3.6 Q18.6 3.6 18.6 5.2 L18.6 10.8 Q18.6 12.4 17 12.4 L9 12.4 L9 16.9 Q9 19 7.4 17.6Z")
 private const val ARROW_WAY = 5f
@@ -201,7 +207,9 @@ private val LENS = Color(0xFF2B313C)
  * [lights]: what the car reports, 1 = on: parking lights, low beam, high beam, left and right turn signal, front and rear
  * fog lamp; null (nothing reported) draws them off. BYD Destroyer Services sends the turn signals since 1.3.0 (API 7), the
  * fog lamps since 1.5.0 (API 13). The Destroyer 05 has no front fog lamps (owner, 2026-12-20), so only the rear one is drawn.
- * The parking lights light the strip of the driving light only, the beams also the road, the high beam more strongly.
+ * The front driving lights are always lit, as on the Destroyer 05 (owner, 2026-12-20: on whatever the switch says); the
+ * parking lights (the position lamps, first in [lights]) and the beams light the tail lights' red line at the back, the
+ * beams also the road, the high beam more strongly.
  * [doors]: 1 = open: left front, right front, left rear, right rear, hood, trunk. They swing open and shut,
  * within the drawing (SWING).
  */
@@ -211,7 +219,8 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
         animateFloatAsState(if (doors?.getOrNull(i) == 1) 1f else 0f, spring(0.75f, Spring.StiffnessLow), label = "door")
     }
     val beam by animateFloatAsState(if (lights != null && (lights.getOrNull(1) == 1 || lights.getOrNull(2) == 1)) 1f else 0f, label = "beam")
-    val lamps by animateFloatAsState(if (lights != null && lights.take(3).any { it == 1 }) 1f else 0f, label = "lamps")
+    val lamps = 1f   // the driving lights: always on on the Destroyer 05
+    val tail by animateFloatAsState(if (lights != null && lights.take(3).any { it == 1 }) 1f else 0f, label = "tail lights")
     val high by animateFloatAsState(if (lights.highBeam()) 1f else 0f, label = "high beam")
     val fog by animateFloatAsState(if (lights?.getOrNull(6) == 1) 1f else 0f, label = "rear fog")
     // One clock for both sides, so hazards blink together (owner, 2026-12-18: they didn't).
@@ -293,6 +302,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
                 }
                 drawPath(RAIL, body)
             }
+            if (tail > 0f) tailLights(tail)
             if (fog > 0f) rearFog(fog)
             for (side in 0..1) side(side) { arrow(signalAt(side), dark) }
             drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = beam)
@@ -343,6 +353,17 @@ private fun DrawScope.signal(shape: Path, at: Float) {
     if (by <= 0f) return
     for ((width, alpha) in listOf(8f to 0.14f, 5f to 0.22f, 1.8f to 1f)) {
         drawPath(shape, AMBER, alpha = alpha * by, style = Stroke(width, cap = StrokeCap.Round))
+    }
+}
+
+/** The tail lights, lit by [by] (0..1): a glowing red line across the back and a faint glow on the ground behind it. */
+private fun DrawScope.tailLights(by: Float) {
+    drawCircle(
+        Brush.radialGradient(listOf(TAIL_RED.copy(alpha = 0.12f * by), TAIL_RED.copy(alpha = 0f)), Offset(70f, 252f), 16f),
+        radius = 16f, center = Offset(70f, 252f),
+    )
+    for ((width, alpha) in listOf(5f to 0.12f, 2.8f to 0.24f, 1.1f to 1f)) {
+        drawPath(TAIL, TAIL_RED, alpha = alpha * by, style = Stroke(width, cap = StrokeCap.Round))
     }
 }
 
