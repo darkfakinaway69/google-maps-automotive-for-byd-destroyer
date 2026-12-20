@@ -295,6 +295,22 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   model's road load (rolling and drag) is scaled so its Wh per km at the learned average speed (force / 3.6) matches the
   learned Wh/km (× 0.5 to 3; logged as "road load × …"); Maps may add losses of its own on top. Fuel on arrival uses the
   learned Wh/km and L/100 km (with the tank) in place of the range-based figures when they are there.
+- **Google's full model from the learned formula** (Services API 15, `EnergyFeed.Car.model`). Google's
+  `VehicleEnergyModel` (the proto BYD's DiCarServer carries, `com.google.maps.automotive.proto`), as Maps 26.11 parses
+  it (`afhe`) and sends it to Google with the route request (`dlp`): 1 vehicle {2 mass, 3 battery Wh, 4 capacity Wh,
+  5 HVAC 1 off / 2 on (only when Services reports `ac_on`), 6 reference air density, 7 outside °C, 9 motor W, 10
+  charging W}; 2 road load {1 constant N, 2 per m/s (0), 3 per (m/s)²}; 3 drivetrain losses, 7 per speed 0-50 m/s
+  {1 m/s, 2 per power {1 W, sint32 zigzag, −100…150 kW; 2 loss W}}; 7 drain by outside temperature, −10…45 °C every 5
+  {1 °C, 2 HVAC W, 4 total W}. Speeds are **m/s**: MG4Link's model (Cd 0.287 → ~0.4 N per (m/s)²) predicted within a
+  few % with Maps, and BYD's own 128 and 420 files agree (their 81, 215 and 251 have ~13× too small a drag).
+  From Services: `road_constant_n` = 3.6 × (ROAD + traffic Wh/km), `road_quadratic_n` = 46.656 × SPEED, `aux_base_w`
+  = BASE, `aux_ac_w_per_c` = AC; HVAC row = AC × max(1, T − set) when the A/C cools (as reported; unknown: from 24 °C up),
+  total = BASE + HVAC. The learned figures are at the battery, so driving loses 0 and braking 30%. Air density
+  101325 / (287.05 · (T + 273.15)) at the sent outside temperature (last known, else 30 °C), so Google's drag stays as
+  learned. Force × km / 3.6 + watts × hours equals Services' formula exactly (Services' LearningTest checks it).
+  Older Services: API 14 `road_rolling_n` / `road_drag_n`, or API 12 scaled, both with no drain table. Nothing learned:
+  the published figures with 12% losses, 250 W and 100 W per °C. Fuel on arrival: with `learned_wh_per_litre` (the kept
+  level's), litres = the Wh Maps' figure goes below the floor / that.
 - **Station shortcut**: the search card's shortcut row comes from one of three lists in Maps' server settings, the
   electric car's (charging stations), the plug-in hybrid's or everyone else's (fuel stations), picked by two questions to
   the vehicle: electric only? plug-in hybrid? With the planner on, Maps sees its demo electric car and shows charging
