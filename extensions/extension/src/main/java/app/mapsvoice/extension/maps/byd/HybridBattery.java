@@ -155,6 +155,10 @@ public final class HybridBattery {
         int floor = now >= 0 ? Math.min(now, kept) : kept;
         if (maps >= floor) return fuel;                        // the battery covers it: no fuel used
         double wh = whPerKm, km = kmPerFuelPercent;
+        // What Services learned while driving comes first (API 12): Wh/km on electricity, and L/100 km with the tank.
+        double learnedWh = EnergyFeed.learnedWhPerKm(), learnedFuel = EnergyFeed.learnedFuelUse(), tank = EnergyFeed.tank();
+        if (learnedWh > 0) wh = learnedWh;
+        if (learnedFuel > 0 && tank > 0) km = tank / 100 / (learnedFuel / 100);   // km per 1% of the tank
         if (!(capacity > 0) || !(wh > 0) || !(km > 0)) return -1;
         double neededKm = (floor - maps) / 100.0 * capacity / wh;
         return (int) Math.max(0, Math.min(100, Math.round(fuel - neededKm / km)));
