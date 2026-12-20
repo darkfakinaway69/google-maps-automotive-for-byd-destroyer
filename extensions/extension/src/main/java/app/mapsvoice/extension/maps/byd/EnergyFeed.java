@@ -64,6 +64,8 @@ public final class EnergyFeed {
     /** Learned by BYD Destroyer Services while driving (API 12), NaN until it has enough: Wh/km and km/h on electricity, L/100 km in hybrid, the tank (L). */
     private static volatile double learnedWhPerKm = Double.NaN, learnedSpeed = Double.NaN, learnedFuelUse = Double.NaN, tank = Double.NaN,
             learnedEvFuelUse = Double.NaN;
+    /** The road load Services learned from this car's driving (API 14, N and N per (m/s)²), NaN without. */
+    private static volatile double roadRollingN = Double.NaN, roadDragN = Double.NaN;
     private static volatile String lastNote;
     private static Handler reader;
 
@@ -245,12 +247,20 @@ public final class EnergyFeed {
                     learnedFuelUse = car.getDouble("learned_fuel_use", Double.NaN);
                     tank = car.getDouble("tank", Double.NaN);
                     learnedEvFuelUse = car.getDouble("learned_ev_fuel_use", Double.NaN);
+                    roadRollingN = car.getDouble("road_rolling_n", Double.NaN);
+                    roadDragN = car.getDouble("road_drag_n", Double.NaN);
                     readAt = SystemClock.elapsedRealtime();
                     Car c = Car.forBattery(capacityWh);
-                    double scale = c.scaleFor(learnedWhPerKm, learnedSpeed);
-                    show(c.model(energyWh, scale));
-                    if (scale != 1) note("road load × " + String.format(java.util.Locale.ROOT, "%.2f", scale)
-                            + " to match the learned " + Math.round(learnedWhPerKm) + " Wh/km at " + Math.round(learnedSpeed) + " km/h");
+                    if (roadRollingN > 0 && roadDragN > 0) {
+                        // Learned from this car's driving (Services 1.5.0.dev-7, API 14): speed, traffic, its own load and the A/C as it is now.
+                        show(c.model(energyWh, roadRollingN, roadDragN));
+                        note("road load learned: " + Math.round(roadRollingN) + " N + " + String.format(java.util.Locale.ROOT, "%.3f", roadDragN) + " N per (m/s)²");
+                    } else {
+                        double scale = c.scaleFor(learnedWhPerKm, learnedSpeed);
+                        show(c.model(energyWh, scale));
+                        if (scale != 1) note("road load × " + String.format(java.util.Locale.ROOT, "%.2f", scale)
+                                + " to match the learned " + Math.round(learnedWhPerKm) + " Wh/km at " + Math.round(learnedSpeed) + " km/h");
+                    }
                     note("battery " + energyWh + " of " + capacityWh + " Wh, mode " + driveMode + ", Save level " + carHold);
                 }
             }
@@ -330,6 +340,11 @@ public final class EnergyFeed {
         }
 
         byte[] model(int energyWh, double scale) {
+            return model(energyWh, rollingN * scale, dragN * scale);
+        }
+
+        /** With the road load given: a constant force [rolling] (N) and [drag] per (m/s)². */
+        byte[] model(int energyWh, double rolling, double drag) {
             Proto vehicle = new Proto()
                     .message(2, new Proto().number(1, massKg))
                     .message(3, new Proto().number(1, energyWh))
@@ -337,9 +352,9 @@ public final class EnergyFeed {
                     .number(9, motorW)
                     .number(10, chargingW);
             Proto road = new Proto()
-                    .message(1, new Proto().decimal(1, (float) (rollingN * scale)))
+                    .message(1, new Proto().decimal(1, (float) rolling))
                     .message(2, new Proto().decimal(1, 0f))
-                    .message(3, new Proto().decimal(1, (float) (dragN * scale)));
+                    .message(3, new Proto().decimal(1, (float) drag));
             return new Proto().message(1, vehicle).message(2, road).bytes();
         }
     }

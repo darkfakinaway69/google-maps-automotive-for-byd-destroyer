@@ -12,6 +12,9 @@
 
 ### Changed
 
+- **Live card: Car info:** the fuel shows as a **percent**, with the litres small beside it to two decimals ("25.44 / 48 L"; the gauge counts whole percents, so the real fuel is within 0.48 L above). BYD Settings → Car info → Litres beside the fuel turns the litres off.
+- **Live card: Car info, the car's drawing:** the **tail lights** follow the back of the car, just inside its outline; the **rear fog lamp** is a small lamp with a short red light behind it, over the tail lights, and its **sign** (amber) shows beside the headlights' sign. **Turn signals and hazards** light **in sequence**, from the inside out. The car no longer moves in the card when the headlights come on (the signs' row keeps its height).
+- **BYD battery planner:** with BYD Destroyer Services 1.5.0.dev-7, Maps plans with the **road load learned from your driving** (speed, traffic, the car's own load and the A/C as it is now) instead of a scaled estimate.
 - **Live card: Car info:** its parts (battery and fuel, gear and range, fuel use, distance, doors and windows, the tyre card) are now shared with BYD Destroyer Services 1.5.0.dev-6, whose Car section shows exactly the same card from the same values. Nothing changes on the card itself.
 
 ### Fixed
