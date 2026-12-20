@@ -273,7 +273,7 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   result passes through `HybridBattery.arrivalSentence` (same floor, plus the fuel).
 - **The level the car keeps** follows the car's energy mode. In **Save** (the driver sets a level in the car) it is the
   car's own level, read from BYD Destroyer Services (API 10: `drive_mode` "keep" and `battery_hold`). In **Auto** (the
-  car's own choice), or with an older Services, it is the level chosen in BYD Settings → Battery (15 to 50%, 25% at
+  car's own choice), or with an older Services, it is the level chosen in BYD Settings → EV/Hybrid (15 to 50%, 25% at
   first), until drive logs show what Auto keeps. Not yet checked while driving.
 - **Hybrid, charging stops**: Maps adds charging stops by itself on a route longer than the battery, when one Google flag
   is on. The flag's getter passes its value through `HybridBattery.daisyChain`: with **Don't add** (the default) it is
@@ -303,7 +303,7 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   both answers pass through `HybridBattery.shortcutElectric` / `shortcutHybrid`: **Fuel** answers no to both (the
   regular row), **Charging** yes to the first, **Automatic** (the default) keeps Maps' answers. Nothing else Maps asks
   the vehicle changes. Applies the next time the search card opens or Maps starts.
-- **BYD Settings → Battery**: **Off** (stock Maps), **EV** (Maps' planner as it is) or **Hybrid**; Off until you choose, the
+- **BYD Settings → EV/Hybrid**: **Off** (stock Maps), **EV** (Maps' planner as it is) or **Hybrid**; Off until you choose, the
   kept level and the charging stops, and the **Station shortcut** (Automatic, Fuel or Charging, in every mode). On/off and the charging stops apply after Maps restarts (Maps reads the vehicle
   when it starts).
 - Don't apply it together with another patch that feeds Maps the battery. Logcat tags `MapsEnergyFeed` and

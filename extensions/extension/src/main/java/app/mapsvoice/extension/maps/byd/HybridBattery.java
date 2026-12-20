@@ -10,13 +10,14 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import app.mapsvoice.extension.settings.RestartPrompt;
 import app.mapsvoice.extension.settings.SettingsPage;
 
 /**
  * Maps' own electric-car planner, fed the car's battery, for a plug-in hybrid (owner, 2026-12-19: only the stock planner's
  * look and elements).
  * <p>
- * BYD Settings → Battery chooses Off (stock Maps: no electric car, no battery shown), EV (Maps' planner as it is, with
+ * BYD Settings → EV/Hybrid chooses Off (stock Maps: no electric car, no battery shown), EV (Maps' planner as it is, with
  * the car's battery from BYD Destroyer Services: {@link EnergyFeed}) or Hybrid (the same, with two changes for a DM-i):
  * <ul>
  * <li>battery on arrival: Maps' figure assumes the battery is the car's only power, so it is right until the battery
@@ -33,7 +34,7 @@ import app.mapsvoice.extension.settings.SettingsPage;
  * Battery → Fuel on arrival.
  * <p>
  * The search card's station shortcut (owner, 2026-12-20): Maps shows charging stations there for an electric car, which
- * it thinks this is once the planner is on, and fuel stations otherwise. BYD Settings → Battery → Station shortcut
+ * it thinks this is once the planner is on, and fuel stations otherwise. BYD Settings → EV/Hybrid → Station shortcut
  * chooses Automatic (Maps' choice), Fuel or Charging, whatever the Battery choice ({@link #shortcutElectric},
  * {@link #shortcutHybrid}).
  * Off, and the charging stops choice, apply after Maps restarts. Logcat tag {@code MapsHybridBattery}.
@@ -41,7 +42,8 @@ import app.mapsvoice.extension.settings.SettingsPage;
 @SuppressWarnings("unused")
 public final class HybridBattery {
     private static final String TAG = "MapsHybridBattery";
-    public static final String TITLE = "Battery";
+    /** The page name (owner, 2026-12-20: "EV/Hybrid"; it was "Battery"). */
+    public static final String TITLE = "EV/Hybrid";
     private static final String PREFS = "byd_hybrid_battery";
     private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_HOLD = "hold", KEY_STOPS = "maps_adds_stops",
             KEY_SHORTCUT = "station_shortcut", KEY_FUEL = "fuel_on_arrival";
@@ -321,7 +323,7 @@ public final class HybridBattery {
     private static String modeText(int mode) {
         switch (mode) {
             case OFF:
-                return "Stock Maps: no electric car, no battery shown. Maps restarts to apply";
+                return "Stock Maps: no electric car, no battery shown";
             case EV:
                 return "Maps' electric-car planner with the car's battery. On a hybrid it can go below 0%";
             default:
@@ -344,8 +346,12 @@ public final class HybridBattery {
         SettingsPage.open(host, null, TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
             SharedPreferences p = prefs();
-            rows.add(SettingsPage.Row.segmented("Battery", modeText(mode()), MODE_LABELS, mode(),
-                    i -> { if (p != null) p.edit().putInt(KEY_MODE, i).apply(); }));
+            // Read once as Maps starts (EnergyFeed decides then): Maps asks to restart (owner, 2026-12-20).
+            rows.add(SettingsPage.Row.segmented("Mode", modeText(mode()), MODE_LABELS, mode(), i -> {
+                if (p == null || i == mode()) return;
+                p.edit().putInt(KEY_MODE, i).commit();
+                RestartPrompt.ask(host, TITLE, "Maps uses " + MODE_LABELS[i] + " after it restarts.");
+            }));
             if (mode() == HYBRID) {
                 String[] labels = new String[HOLDS.length];
                 int chosen = 0;
@@ -361,8 +367,11 @@ public final class HybridBattery {
                 rows.add(SettingsPage.Row.segmented("Charging stops",
                         mapsAddsStops() ? "Maps adds charging stops on long routes, as for an electric car"
                                 : "Maps doesn't add charging stops: the engine takes over. Chargers can still be searched",
-                        STOP_LABELS, mapsAddsStops() ? 1 : 0,
-                        i -> { if (p != null) p.edit().putBoolean(KEY_STOPS, i == 1).apply(); }));
+                        STOP_LABELS, mapsAddsStops() ? 1 : 0, i -> {
+                            if (p == null || (i == 1) == mapsAddsStops()) return;
+                            p.edit().putBoolean(KEY_STOPS, i == 1).commit();
+                            RestartPrompt.ask(host, "Charging stops", "Maps reads this when it starts.");
+                        }));
                 rows.add(SettingsPage.Row.segmented("Fuel on arrival",
                         showFuel() ? "Before the battery on arrival, the fuel left, as \"\u26FD 62% \u00B7 25%\": the engine makes "
                                 + "what the trip needs below the kept level, at the car's own electric and fuel ranges"
@@ -370,12 +379,14 @@ public final class HybridBattery {
                         i -> { if (p != null) p.edit().putBoolean(KEY_FUEL, i == 1).apply(); }));
             }
             int shortcut = shortcut();
-            rows.add(SettingsPage.Row.segmented("Station shortcut", shortcutText(shortcut), SHORTCUT_LABELS, shortcut,
-                    i -> { if (p != null) p.edit().putInt(KEY_SHORTCUT, i).apply(); }));
+            rows.add(SettingsPage.Row.segmented("Station shortcut", shortcutText(shortcut), SHORTCUT_LABELS, shortcut, i -> {
+                if (p == null || i == shortcut()) return;
+                p.edit().putInt(KEY_SHORTCUT, i).commit();
+                RestartPrompt.ask(host, "Station shortcut", "Maps keeps its search card's shortcuts until it restarts.");
+            }));
             rows.add(SettingsPage.Row.note("Uses the battery and its size from BYD Destroyer Services (set the size "
-                    + "there: Dynamic, Premium or your own). Everything shown is Maps' own. Turning Battery on or off and "
-                    + "the charging stops choice apply the next time Maps starts; the station shortcut, the next time "
-                    + "the search card opens (or Maps starts)."));
+                    + "there: Dynamic, Premium or your own). Everything shown is Maps' own. The mode, the charging stops "
+                    + "and the station shortcut apply after Maps restarts: it asks when you change them."));
             return rows;
         });
     }
