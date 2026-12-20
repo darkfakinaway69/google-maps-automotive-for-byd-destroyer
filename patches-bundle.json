@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T16:13:20",
+  "created_at": "2026-12-20T09:38:25",
   "description": "Morphe patches for Google Maps Automotive on BYD head units.",
-  "download_url": "https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer/releases/download/v1.3.0/patches-1.3.0.mpp",
+  "download_url": "https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer/releases/download/v1.3.1-dev.9/patches-1.3.1-dev.9.mpp",
   "signature_download_url": "",
-  "version": "1.3.0"
+  "version": "1.3.1-dev.9"
 }
