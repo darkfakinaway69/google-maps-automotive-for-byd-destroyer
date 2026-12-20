@@ -276,7 +276,12 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
 - **Hybrid, charging stops**: Maps adds charging stops by itself on a route longer than the battery, when one Google flag
   is on. The flag's getter passes its value through `HybridBattery.daisyChain`: with **Don't add** (the default) it is
   off, Google's own state without automatic stops; chargers can still be searched and added.
-- **Hybrid, fuel on arrival**: in the same battery-on-arrival text, after the battery, " · ⛽ 62%" (BYD Settings →
+- **Hybrid, fuel on arrival**: in the same battery-on-arrival text, before the battery: "⛽ 62% · 25%" (Maps draws its
+  battery icon right after the text, so the battery comes last; owner's photo, 2026-12-20). The pump is Maps' own
+  local_gas_station icon in the text's colour (`FuelIcon`, a ReplacementSpan over "⛽︎", which shows where spans are lost).
+  Above the kept level the engine still helps at times while the car counts the km as electric (owner's drive log,
+  2026-12-20); with Services' `learned_ev_fuel_use` (API 13) that fuel is taken off too, for the km the battery covers.
+  Older wording: after the battery, " · ⛽ 62%" (BYD Settings →
   Battery → Fuel on arrival, Show at first). The battery Maps' figure goes below the kept level (or below the battery
   now, when lower) is what the engine makes. It becomes kilometres at the car's own Wh per km (the battery above the kept
   level over the car's electric range, `range_electric`; only while that range is 10 km or more) and fuel at the car's
