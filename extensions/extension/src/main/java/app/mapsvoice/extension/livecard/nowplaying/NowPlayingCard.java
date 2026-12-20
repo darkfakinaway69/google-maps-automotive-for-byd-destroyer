@@ -289,7 +289,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private boolean dividing, dividerMoved, dividerSwapped;
     private float dividerDownY;
     private long dividerUpTime;
-    private final Runnable dividerHeld = () -> {
+    private final Runnable dividerHeld = this::swapCards;
+
+    /** The line between the cards held: the two swap places. */
+    private void swapCards() {
         if (!dividing || dividerMoved) return;
         dividerSwapped = true;
         carOnTop = !carOnTop;
@@ -297,7 +300,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
         requestLayout();
         invalidate();
-    };
+    }
 
     /** Both cards are chosen and can show: Car info is on and a song plays. */
     private boolean splitWanted() {
