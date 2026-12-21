@@ -89,7 +89,7 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
             ) { (shownSize, shown) ->
                 when {
                     shown != "ok" -> Message(shown, shownSize == "third", action)
-                    shownSize == "third" -> Small(car, hidden, values.appIcon(), action)
+                    shownSize == "third" -> Small(car, hidden, values.appIcon(), values.getBoolean("can_split"), action)
                     else -> Large(car, own, values.getBoolean("dark", true), hidden, values.getBoolean("can_split"),
                         values.appIcon(), shownSize == "two_thirds", action)
                 }
@@ -98,61 +98,59 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
     }
 }
 
-// The card at a third (owner, 2026-12-21: built like the music card's): its top row the music card's top row, here the
-// combined range with BYD Destroyer Services' icon where the song's cover is, and X; under it, battery and fuel where
-// the music card has its controls. The same sizes and places as the music card's, its rows in the middle of the card.
+// The card at a third (owner, 2026-12-21: no empty room, the tiles of the larger sizes): its top row as at every size,
+// then battery, fuel and the gear (with the combined range) side by side, filling the rest of the card.
 
 @Composable
-private fun Small(car: Bundle, hidden: Set<String>, icon: ImageBitmap?, action: (String) -> Unit) {
-    val range = if ("range" in hidden) null else car.combinedRange()
-    Column(Modifier.fillMaxSize().padding(start = 24.dp, top = 20.dp, end = 7.dp, bottom = 14.dp), verticalArrangement = Arrangement.Center) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f).padding(end = 4.dp)) {
-                if (range != null) Row {
-                    Text(range.toString(), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                        fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(" km", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                } else Text("Car info", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(if (range != null) "Combined range" else "BYD Destroyer Services", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun Small(car: Bundle, hidden: Set<String>, icon: ImageBitmap?, split: Boolean, action: (String) -> Unit) =
+    Column(Modifier.fillMaxSize()) {
+        Header(split, icon, action)
+        val levels = "levels" !in hidden
+        val range = if ("range" in hidden) null else car.combinedRange()
+        val gear = car.getString("gear")
+        Row(Modifier.weight(1f).padding(start = 14.dp, end = 14.dp, top = TILES_TOP, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val tile = Modifier.fillMaxHeight()
+            if (levels) {
+                LevelTile(Icons.Bolt, "Battery", car.int("battery"), car.int("range_electric"), tile.weight(1f))
+                LevelTile(Icons.Fuel, "Fuel", car.int("fuel"), car.int("range_fuel"), tile.weight(1f))
             }
-            if (icon != null) Image(icon, null, Modifier.align(Alignment.CenterVertically).padding(start = 8.dp, end = 10.dp).size(52.dp)
-                .clip(RoundedCornerShape(10.dp)))
-            CloseUp(action)
-        }
-        // Where the music card has its controls (64 dp, 6 dp under the top row).
-        Row(Modifier.padding(top = 6.dp, end = 17.dp).height(64.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            if ("levels" in hidden) Note("Battery and fuel are turned off in the settings")
-            else {
-                SmallLevel(Icons.Bolt, "Battery", car.int("battery"), null, car.int("range_electric"), Modifier.weight(1f))
-                SmallLevel(Icons.Fuel, "Fuel", car.int("fuel"), null, car.int("range_fuel"), Modifier.weight(1f))
-            }
+            if (gear != null || range != null) GearTile(gear, range, tile.weight(if (levels) 0.8f else 1f))
+            if (!levels && gear == null && range == null) Note("Battery, fuel and range are turned off in the settings")
         }
     }
-}
 
-/** The X as the music card has it: a 48 dp button reaching 17 dp up and right past its row. */
+/** Battery or fuel on a third: the percent, its bar and its range, in the middle of the tile. */
 @Composable
-private fun CloseUp(action: (String) -> Unit) =
-    Box(Modifier.layout { m, c ->
-        val p = m.measure(c)
-        val up = 17.dp.roundToPx()
-        layout(p.width, p.height - up) { p.place(0, -up) }
-    }) { IconButton({ action("close") }) { Icon(Icons.Close, "Close the card") } }
-
-@Composable
-private fun SmallLevel(icon: ImageVector, name: String, percent: Int?, litres: Pair<String, String>?, range: Int?, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun LevelTile(icon: ImageVector, name: String, percent: Int?, range: Int?, modifier: Modifier) = Tile(modifier) {
+    Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, name, Modifier.size(20.dp), tint = levelColor(percent))
+            Icon(icon, null, Modifier.size(18.dp), tint = levelColor(percent))
             Spacer(Modifier.width(6.dp))
-            Text(litres?.run { "$first $second" } ?: percent(percent), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            if (range != null) Note("$range km")
+            Title(name)
         }
-        Bar(percent, 8.dp)
+        Text(percent(percent), style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+        Bar(percent, 8.dp, Modifier.padding(vertical = 2.dp))
+        Text(range?.let { "$it km" } ?: "–", style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
+
+/** The gear in its circle and, under it, the combined range. */
+@Composable
+private fun GearTile(gear: String?, range: Int?, modifier: Modifier) = Tile(modifier) {
+    Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+        Title(if (gear != null) "Gear" else "Range")
+        if (gear != null) Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+            Text(gear, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1)
+        }
+        if (range != null) Text("$range km", style = if (gear != null) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.headlineMedium,
+            color = if (gear != null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, maxLines = 1)
+    }
+}
+
+/** Between the top row and the tiles, at every size. */
+private val TILES_TOP = 12.dp
 
 // The large card.
 
@@ -173,7 +171,7 @@ private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>,
         // The car's drawing gives way, so that the other parts fit (on the small tyre card it has a fixed size). At two
         // thirds what doesn't fit isn't there (owner's photo, 2026-12-21: the next part peeked in at the bottom).
         else Sections(parts, "tyres".takeIf { own != null && !small },
-            Modifier.weight(1f).padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 14.dp), scrolls = !twoThirds) { part ->
+            Modifier.weight(1f).padding(start = 14.dp, end = 14.dp, top = TILES_TOP, bottom = 14.dp), scrolls = !twoThirds) { part ->
             when (part) {
                 "levels" -> Levels(car, own)
                 "range" -> GearAndRange(car.getString("gear"), car.combinedRange())
@@ -197,8 +195,11 @@ private fun Bundle.appIcon(): ImageBitmap? = (get("app_icon") as? Bitmap)?.asIma
 private fun Header(split: Boolean, icon: ImageBitmap?, action: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, top = 7.dp, end = 7.dp), verticalAlignment = Alignment.Top) {
         val at = Modifier.padding(top = 17.dp).size(32.dp)
+        // BYD Destroyer Services' icon; without it (not installed, or in the preview pictures) one in its shape.
         if (icon != null) Image(icon, "Car info", at.clip(RoundedCornerShape(8.dp)))
-        else Icon(Icons.Car, "Car info", at, tint = MaterialTheme.colorScheme.primary)
+        else Box(at.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Car, "Car info", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
+        }
         Spacer(Modifier.weight(1f))
         // No shortcut to BYD Destroyer Services here (owner, 2026-12-20); the music card above or below this one instead.
         if (split) {
