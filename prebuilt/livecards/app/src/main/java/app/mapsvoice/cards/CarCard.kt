@@ -115,7 +115,22 @@ private fun Small(car: Bundle, hidden: Set<String>, icon: ImageBitmap?, split: B
                 LevelTile(Icons.Bolt, "Battery", car.int("battery"), car.int("range_electric"), tile.weight(1f))
                 LevelTile(Icons.Fuel, "Fuel", car.int("fuel"), car.int("range_fuel"), tile.weight(1f))
             }
-            if (gear != null || range != null) GearTile(gear, range, tile.weight(if (levels) 0.8f else 1f))
+            // The gear and the combined range: two small tiles, one above the other (owner, 2026-12-21).
+            if (gear != null || range != null) Column(tile.weight(if (levels) 0.8f else 1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val half = Modifier.fillMaxWidth().weight(1f)
+                if (gear != null) SmallTile("Gear", half) {
+                    Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                        Text(gear, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1)
+                    }
+                }
+                if (range != null) SmallTile("Range", half) {
+                    Row {
+                        Text("$range", Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                        Text(" km", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    }
+                }
+            }
             if (!levels && gear == null && range == null) Note("Battery, fuel and range are turned off in the settings")
         }
     }
@@ -136,18 +151,15 @@ private fun LevelTile(icon: ImageVector, name: String, percent: Int?, range: Int
     }
 }
 
-/** The gear in its circle and, under it, the combined range. */
+/** A half-height tile: its title above, its value under it. */
 @Composable
-private fun GearTile(gear: String?, range: Int?, modifier: Modifier) = Tile(modifier) {
-    Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-        Title(if (gear != null) "Gear" else "Range")
-        if (gear != null) Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
-            Text(gear, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1)
+private fun SmallTile(title: String, modifier: Modifier, value: @Composable () -> Unit) =
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Title(title)
+            value()
         }
-        if (range != null) Text("$range km", style = if (gear != null) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.headlineMedium,
-            color = if (gear != null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, maxLines = 1)
     }
-}
 
 /** Between the top row and the tiles, at every size. */
 private val TILES_TOP = 12.dp
