@@ -275,9 +275,10 @@ internal fun TyresSmall(car: Bundle, own: Bundle, dark: Boolean, modifier: Modif
                 corner("Front left", 0, Alignment.End); corner("Front right", 1, Alignment.End) } },
         ) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                // Two fixed places, fog lamp then beams (as on the full card): a sign coming on never moves the other.
                 Row(Modifier.height(20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (lights.rearFog()) FogSign(dark, Modifier.size(20.dp))
-                    if (lights.highBeam() || lights.lowBeam()) BeamSign(lights.highBeam(), dark, Modifier.size(20.dp))
+                    Box(Modifier.size(20.dp)) { if (lights.rearFog()) FogSign(dark, Modifier.size(20.dp)) }
+                    Box(Modifier.size(20.dp)) { if (lights.highBeam() || lights.lowBeam()) BeamSign(lights.highBeam(), dark, Modifier.size(20.dp)) }
                 }
                 // The drawing stands upright; turned a quarter clockwise its front points right. As large as fits.
                 Layout({ Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, null, null, Modifier.fillMaxSize()) },
