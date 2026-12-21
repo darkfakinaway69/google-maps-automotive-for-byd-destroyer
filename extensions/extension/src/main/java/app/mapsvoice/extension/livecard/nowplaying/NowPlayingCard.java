@@ -2974,11 +2974,18 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             tapOk = !closed && !onControl(e);
             tapOnCar = onCarPart(e);
             tapOpen = closed;
+            removeCallbacks(cardHeld);
+            if (tapOk) postDelayed(cardHeld, android.view.ViewConfiguration.getLongPressTimeout());
         } else if (action == MotionEvent.ACTION_MOVE) {
-            if (Math.hypot(e.getRawX() - tapX, e.getRawY() - tapY) > slop) tapOk = tapOpen = false;
+            if (Math.hypot(e.getRawX() - tapX, e.getRawY() - tapY) > slop) {
+                tapOk = tapOpen = false;
+                removeCallbacks(cardHeld);
+            }
         } else if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
             tapOk = tapOpen = false;
+            removeCallbacks(cardHeld);
         }
+        if (action == MotionEvent.ACTION_UP) removeCallbacks(cardHeld);
         boolean handled = super.dispatchTouchEvent(e);
         if (action == MotionEvent.ACTION_UP && tapOk && !draggedThisTouch && e.getEventTime() - tapTime < 500) {
             tapOk = false;
@@ -2996,6 +3003,29 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** This touch started on the closed bar (a tap opens the card). */
     private boolean tapOpen;
+
+    /**
+     * A card held (owner, 2026-12-21: the cards have no buttons any more, so two cards couldn't be opened): one card shows
+     * the other too, music and Car info one above the other; with two, the one held stays alone.
+     */
+    private final Runnable cardHeld = this::holdCard;
+
+    private void holdCard() {
+        if (!tapOk || closed || morphing || draggedThisTouch) return;
+        tapOk = false;   // the finger lifting is not a tap
+        if (splitOn()) {
+            setCarFront(tapOnCar);   // the card held is the one left
+            setSplit(false);
+        } else {
+            if (carView == null || !CarInfo.on(preferences) || !hasSong) return;   // the other card has nothing to show
+            setSplit(true);
+            if (!splitOn()) {   // no room for both here: not chosen either (it would come by itself later)
+                applySplit(false);
+                return;
+            }
+        }
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+    }
 
     private boolean onControl(MotionEvent e) {
         for (View v : notTaps) {

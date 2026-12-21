@@ -98,7 +98,9 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
 @Composable
 private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitmap?, size: String) =
     Column(Modifier.fillMaxSize()) {
-        Header(icon)
+        // At a third no icon row, as the music card's third has none (owner, 2026-12-21: the cards are the same, only
+        // their contents differ): the tiles start where the music card's cover does, 20 dp from the top.
+        if (size != "third") Header(icon) else Spacer(Modifier.height(20.dp - TILES_TOP))
         val sides = Modifier.padding(horizontal = 14.dp)
         if (size == "third") {
             Row(sides.padding(top = TILES_TOP).weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -229,7 +231,7 @@ private fun Message(status: String, compact: Boolean, icon: ImageBitmap?, action
         else -> Triple("Could not read the car's information", "Open", "open")
     }
     Column(Modifier.fillMaxSize().padding(bottom = 10.dp)) {
-        Header(icon)
+        if (!compact) Header(icon)
         Row(Modifier.weight(1f).padding(start = 24.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             if (status == "loading") {
                 LoadingIndicator()

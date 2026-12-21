@@ -71,7 +71,7 @@ final class Icon extends Drawable {
     /** splitscreen (two rounded boxes, one above the other) */
     private static final String SVG_SPLIT =
             "M760-120H200q-33 0-56.5-23.5T120-200v-240h720v240q0 33-23.5 56.5T760-120Zm0-80v-160H200v160h560ZM120-520v-240q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v240H120Zm80-80h560v-160H200v160Z";
-    private static final Path[] symbols = new Path[15];
+    private static final Path[] symbols = new Path[FUEL + 1];   // every kind (it was 15: the bolt and fuel showed as notes)
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
