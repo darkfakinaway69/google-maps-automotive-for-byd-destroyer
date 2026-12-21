@@ -24,7 +24,8 @@ import java.util.logging.Logger
 // Its answer, in that class only, passes through VehicleIcon.enabled, which writes the choice from BYD Settings where
 // Maps reads it and says yes when a model is chosen. Found by the class's own debug text "NavatarDisplayer:" (its dump
 // prints isEnabled: switch.isEnabled() first): the first boolean question asked after that text is the switch. Not
-// found, or not asked anywhere else in that class, the patch fails.
+// found, or not asked anywhere else in that class, the patch does nothing and says why in the log (owner, 2026-12-21:
+// it failed the whole patching on the car; Maps must still patch, with the arrow as before).
 
 private const val VEHICLE_ICON = "Lapp/mapsvoice/extension/maps/byd/VehicleIcon;"
 private const val NAVATAR_DUMP = "NavatarDisplayer:"
@@ -40,8 +41,18 @@ val vehicleIconPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        addToBydSettings(VEHICLE_ICON)
+        val done = try { hook() } catch (e: PatchException) {
+            logger.warning("Vehicle icon left out, the arrow stays: ${e.message}")
+            false
+        }
+        // The choice in BYD Settings only when it can work.
+        if (done) addToBydSettings(VEHICLE_ICON)
+    }
+}
 
+/** Hooks the Navatar's switch; true when done. */
+private fun hook(): Boolean {
+    run {
         // 1. The Navatar's dump, and the switch it prints first.
         val dumps = mapsMethodsWhere { it.stringRef()?.contains(NAVATAR_DUMP) == true }
         val (navatar, dump) = dumps.singleOrNull()
@@ -50,7 +61,8 @@ val vehicleIconPatch = patch(
         val text = code.indexOfFirst { it.stringRef()?.contains(NAVATAR_DUMP) == true }
         val switch = code.drop(text + 1).firstNotNullOfOrNull { i ->
             i.methodRef()?.takeIf {
-                (i.opcode == Opcode.INVOKE_INTERFACE || i.opcode == Opcode.INVOKE_VIRTUAL) &&
+                // The /range forms too: a long dump method keeps its object in a high register (v16 and up).
+                i.opcode in ASKS &&
                     it.parameterTypes.isEmpty() && it.returnType == "Z"
             }
         } ?: throw PatchException("The Navatar's dump in ${navatar.type} asks no yes/no question after its text")
@@ -82,5 +94,8 @@ val vehicleIconPatch = patch(
         }
         if (hooked == 0) throw PatchException("${navatar.type} asks ${switch.definingClass}->${switch.name} only in its dump")
         logger.info("Vehicle icon: ${navatar.type}, switch ${switch.definingClass}->${switch.name}, $hooked place(s)")
+        return true
     }
 }
+
+private val ASKS = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE_RANGE, Opcode.INVOKE_VIRTUAL_RANGE)
