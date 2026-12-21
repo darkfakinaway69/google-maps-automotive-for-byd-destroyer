@@ -90,7 +90,8 @@ final class WavyProgress extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        float left = getPaddingLeft() + stroke, right = getWidth() - getPaddingRight() - stroke;
+        float inset = Math.max(stroke, handle * 1.35f);
+        float left = getPaddingLeft() + inset, right = getWidth() - getPaddingRight() - inset;
         float cy = getHeight() / 2f;
         if (right <= left) return;
         float fraction = max > 0 ? (float) progress / max : 0f;
@@ -158,7 +159,8 @@ final class WavyProgress extends View {
     }
 
     private void scrub(float px, boolean done) {
-        float left = getPaddingLeft() + stroke, right = getWidth() - getPaddingRight() - stroke;
+        float inset = Math.max(stroke, handle * 1.35f);
+        float left = getPaddingLeft() + inset, right = getWidth() - getPaddingRight() - inset;
         float fraction = Math.max(0f, Math.min(1f, (px - left) / Math.max(1f, right - left)));
         progress = (long) (fraction * max);
         invalidate();
