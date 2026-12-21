@@ -3008,7 +3008,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      * A card held (owner, 2026-12-21: the cards have no buttons any more, so two cards couldn't be opened): one card shows
      * the other too, music and Car info one above the other; with two, the one held stays alone.
      */
-    private final Runnable cardHeld = () -> {
+    private final Runnable cardHeld = this::holdCard;
+
+    private void holdCard() {
         if (!tapOk || closed || morphing || draggedThisTouch) return;
         tapOk = false;   // the finger lifting is not a tap
         if (splitOn()) {
@@ -3023,7 +3025,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             }
         }
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-    };
+    }
 
     private boolean onControl(MotionEvent e) {
         for (View v : notTaps) {
