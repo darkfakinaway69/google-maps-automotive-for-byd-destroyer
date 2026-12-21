@@ -216,8 +216,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
                 @Override
                 public void onCarInfoSplit() {
+                    setSplit(true);        // first, so that the music card comes in beside the car card (moveSplit)
                     setCarFront(false);
-                    setSplit(true);
                 }
             });
             carInfo.load();
@@ -291,15 +291,88 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private long dividerUpTime;
     private final Runnable dividerHeld = this::swapCards;
 
+    // The two cards move to their places (owner, 2026-12-21: a smoother way into two cards): showing the other card,
+    // a tap, the line snapping or the cards swapping. The regions splitRegions works out are where they go; the ones
+    // drawn (shown*) run there from where they were. Each card is laid out at its new size at once and shows through
+    // its moving region; a card that wasn't there fades in.
+    private final Spring splitSpring = new Spring(new float[]{0.9f, 420f}, 0.001f, this::splitFrame);
+    private float splitT = 1f;
+    /** Where the regions start: music top and height, car top and height (pixels from the card's top). */
+    private final float[] splitFrom = new float[4];
+    private int shownMusicTop, shownMusicH, shownCarTop, shownCarH;
+    /** Fading in: 1 the car card, 2 the music card, 0 neither. */
+    private int splitFading;
+
+    private void splitFrame(float t) {
+        splitT = t;
+        float in = clamp(t * 1.6f);
+        if (splitFading == 1 && carView != null) carView.setAlpha(in);
+        if (splitFading == 2) for (View v : new View[]{big, small, art0, scrim0}) v.setAlpha(in);
+        if (!splitSpring.running()) {
+            splitT = 1f;
+            if (carView != null) carView.setAlpha(1f);
+            for (View v : new View[]{big, small, art0, scrim0}) v.setAlpha(1f);
+            splitFading = 0;
+        }
+        requestLayout();
+        invalidate();
+    }
+
+    /**
+     * Runs [change] (it may show the other card, or move or swap the cards) and moves the regions from where they were
+     * to their new places.
+     */
+    private void moveSplit(Runnable change) {
+        boolean before = splitOn() && !morphing && getHeight() > 0;
+        boolean carAlone = car;
+        int oldH = getHeight();
+        float oldY = getTranslationY();
+        float[] from = before ? new float[]{shownMusicTop, shownMusicH, shownCarTop, shownCarH} : null;
+        change.run();
+        if (!splitOn() || morphing || !isAttachedToWindow()) {
+            splitSpring.stop();
+            splitT = 1f;
+            return;
+        }
+        // Where the old card was, in the new card's pixels (it may have moved or grown).
+        float shift = oldY - getTranslationY();
+        if (from == null) {
+            if (oldH <= 0) return;                      // nothing was shown: no motion
+            // One card had all the room; the other starts as a line at its edge.
+            if (carAlone) from = new float[]{carOnTop ? oldH : 0, 0, 0, oldH};
+            else from = new float[]{0, oldH, carOnTop ? 0 : oldH, 0};
+            splitFading = carAlone ? 2 : 1;
+            if (carAlone) for (View v : new View[]{big, small, art0, scrim0}) v.setAlpha(0f);
+            else if (carView != null) carView.setAlpha(0f);
+        }
+        from[0] += shift;
+        from[2] += shift;
+        System.arraycopy(from, 0, splitFrom, 0, 4);
+        splitSpring.snapTo(0f);
+        splitSpring.animateTo(1f);
+    }
+
+    /** A tap on the music card while both show: it takes two thirds (its large card), or a third again (small). */
+    private void tapSplit() {
+        if (!NowPlayingSettings.TapResize.on(preferences)) return;
+        moveSplit(() -> {
+            musicShare = splitMusicSmall ? 2 / 3f : 1 / 3f;
+            preferences.edit().putFloat(SPLIT_SHARE_KEY, musicShare).apply();
+            applyCompact();
+        });
+    }
+
     /** The line between the cards held: the two swap places. */
     private void swapCards() {
         if (!dividing || dividerMoved) return;
         dividerSwapped = true;
-        carOnTop = !carOnTop;
-        preferences.edit().putBoolean(SPLIT_CAR_TOP_KEY, carOnTop).apply();
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-        requestLayout();
-        invalidate();
+        moveSplit(() -> {
+            carOnTop = !carOnTop;
+            preferences.edit().putBoolean(SPLIT_CAR_TOP_KEY, carOnTop).apply();
+            requestLayout();
+            invalidate();
+        });
     }
 
     /** Both cards are chosen and can show: Car info is on and a song plays. */
@@ -314,6 +387,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private void setSplit(boolean on) {
         if (splitChosen == on) return;
+        if (on) {
+            moveSplit(() -> applySplit(true));
+            return;
+        }
+        applySplit(false);
+    }
+
+    private void applySplit(boolean on) {
         splitChosen = on;
         preferences.edit().putBoolean(SPLIT_KEY, on).apply();
         Log.i("MapsNowPlaying", on ? "card: music and Car info together" : "card: one card");
@@ -373,12 +454,23 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             lean = l;
             post(() -> { if (lyricsScroll != null) lyricsBox(); });
         }
+        if (splitT < 1f) {
+            shownMusicTop = Math.round(lerp(splitFrom[0], musicTop, splitT));
+            shownMusicH = Math.max(0, Math.round(lerp(splitFrom[1], musicH, splitT)));
+            shownCarTop = Math.round(lerp(splitFrom[2], carTop, splitT));
+            shownCarH = Math.max(0, Math.round(lerp(splitFrom[3], carH, splitT)));
+        } else {
+            shownMusicTop = musicTop;
+            shownMusicH = musicH;
+            shownCarTop = carTop;
+            shownCarH = carH;
+        }
         float radius = dp(CORNER_DP);
         int w = getWidth() > 0 ? getWidth() : openWidth();
         musicClip.reset();
-        musicClip.addRoundRect(new RectF(0, musicTop, w, musicTop + musicH), radius, radius, Path.Direction.CW);
+        musicClip.addRoundRect(new RectF(0, shownMusicTop, w, shownMusicTop + shownMusicH), radius, radius, Path.Direction.CW);
         carClip.reset();
-        carClip.addRoundRect(new RectF(0, carTop, w, carTop + carH), radius, radius, Path.Direction.CW);
+        carClip.addRoundRect(new RectF(0, shownCarTop, w, shownCarTop + shownCarH), radius, radius, Path.Direction.CW);
     }
 
     /** Whether a touch is on the car card, or on the line between the two. */
@@ -416,18 +508,21 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 main.removeCallbacks(dividerHeld);
                 dividing = false;
                 if (dividerSwapped || e.getActionMasked() == MotionEvent.ACTION_CANCEL) break;
-                if (!dividerMoved) {
-                    if (e.getEventTime() - dividerUpTime < 350) musicShare = 0.5f;   // a double tap
-                    dividerUpTime = e.getEventTime();
-                } else {
-                    float best = SPLIT_STOPS[0];
-                    for (float stop : SPLIT_STOPS) if (Math.abs(stop - musicShare) < Math.abs(best - musicShare)) best = stop;
-                    musicShare = best;
-                }
-                preferences.edit().putFloat(SPLIT_SHARE_KEY, musicShare).apply();
-                applyCompact();
-                requestLayout();
-                invalidate();
+                boolean doubleTap = !dividerMoved && e.getEventTime() - dividerUpTime < 350;
+                if (!dividerMoved) dividerUpTime = e.getEventTime();
+                if (!dividerMoved && !doubleTap) break;
+                moveSplit(() -> {
+                    if (doubleTap) musicShare = 0.5f;
+                    else {
+                        float best = SPLIT_STOPS[0];
+                        for (float stop : SPLIT_STOPS) if (Math.abs(stop - musicShare) < Math.abs(best - musicShare)) best = stop;
+                        musicShare = best;
+                    }
+                    preferences.edit().putFloat(SPLIT_SHARE_KEY, musicShare).apply();
+                    applyCompact();
+                    requestLayout();
+                    invalidate();
+                });
         }
     }
 
@@ -437,14 +532,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             float radius = dp(CORNER_DP);
             int w = getWidth();
             splitPaint.setColor(scrimBackground);
-            canvas.drawRoundRect(0, musicTop, w, musicTop + musicH, radius, radius, splitPaint);
+            splitPaint.setAlpha(splitFading == 2 ? Math.round(255 * clamp(splitT * 1.6f)) : 255);
+            canvas.drawRoundRect(0, shownMusicTop, w, shownMusicTop + shownMusicH, radius, radius, splitPaint);
             splitPaint.setColor(carInfo != null ? carInfo.color() : Color.DKGRAY);
-            canvas.drawRoundRect(0, carTop, w, carTop + carH, radius, radius, splitPaint);
+            splitPaint.setAlpha(splitFading == 1 ? Math.round(255 * clamp(splitT * 1.6f)) : 255);
+            canvas.drawRoundRect(0, shownCarTop, w, shownCarTop + shownCarH, radius, radius, splitPaint);
+            splitPaint.setAlpha(255);
         }
         super.dispatchDraw(canvas);
         if (splitOn() && !morphing) {
             // The line between them: a short pill in the middle of the gap, to drag.
-            float y = (carOnTop ? carTop + carH : musicTop + musicH) + dp(SPLIT_GAP_DP) / 2f;
+            float y = (carOnTop ? shownCarTop + shownCarH : shownMusicTop + shownMusicH) + dp(SPLIT_GAP_DP) / 2f;
             float half = dp(24), thick = dp(4);
             splitPaint.setColor(dividing ? 0xFFFFFFFF : 0xCCFFFFFF);
             splitPaint.setShadowLayer(dp(2), 0, dp(1), 0x66000000);
@@ -2328,11 +2426,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         super.onLayout(changed, left, top, right, bottom);
         if (splitOn() && !morphing) {
             int w = right - left;
-            for (View v : new View[]{art0, scrim0, big}) v.layout(0, musicTop, w, musicTop + musicH);
+            // At their new sizes, where their regions are now (see moveSplit); the clips cut what is outside.
+            for (View v : new View[]{art0, scrim0, big}) v.layout(0, shownMusicTop, w, shownMusicTop + musicH);
             int sh = small.getMeasuredHeight();
-            small.layout(0, musicTop + musicH - sh, w, musicTop + musicH);
-            if (carView != null) carView.layout(0, carTop, w, carTop + carH);
-            appDots.setTranslationY(musicTop);
+            small.layout(0, shownMusicTop + shownMusicH - sh, w, shownMusicTop + shownMusicH);
+            if (carView != null) carView.layout(0, shownCarTop, w, shownCarTop + carH);
+            appDots.setTranslationY(shownMusicTop);
         } else if (appDots.getTranslationY() != 0f) appDots.setTranslationY(0f);
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             setSystemGestureExclusionRects(closed ? java.util.Collections.singletonList(
@@ -2661,7 +2760,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         boolean handled = super.dispatchTouchEvent(e);
         if (action == MotionEvent.ACTION_UP && tapOk && !draggedThisTouch && e.getEventTime() - tapTime < 500) {
             tapOk = false;
-            nextStyle();
+            // Two cards: the music card takes two thirds or a third (its large or small card), not a size of its own
+            // (owner, 2026-12-21: a tap tried to make it large and the split put it back at once).
+            if (splitOn()) tapSplit();
+            else nextStyle();
         }
         if (action == MotionEvent.ACTION_UP && tapOpen && !draggedThisTouch && e.getEventTime() - tapTime < 500) {
             tapOpen = false;
