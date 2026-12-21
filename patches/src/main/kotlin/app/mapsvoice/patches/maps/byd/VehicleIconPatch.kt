@@ -59,13 +59,18 @@ private fun hook(): Boolean {
             ?: throw PatchException("Expected one method with '$NAVATAR_DUMP', found ${dumps.map { "${it.first.type}->${it.second.name}" }}")
         val code = dump.implementation!!.instructions.toList()
         val text = code.indexOfFirst { it.stringRef()?.contains(NAVATAR_DUMP) == true }
-        val switch = code.drop(text + 1).firstNotNullOfOrNull { i ->
+        // Maps 26.11 compiles the dump's string template by calling isEnabled() before creating the StringBuilder;
+        // check after the text first (older/other builds), then before it.
+        val isSwitch: (com.android.tools.smali.dexlib2.iface.instruction.Instruction) -> com.android.tools.smali.dexlib2.iface.reference.MethodReference? = { i ->
             i.methodRef()?.takeIf {
                 // The /range forms too: a long dump method keeps its object in a high register (v16 and up).
                 i.opcode in ASKS &&
                     it.parameterTypes.isEmpty() && it.returnType == "Z"
             }
-        } ?: throw PatchException("The Navatar's dump in ${navatar.type} asks no yes/no question after its text")
+        }
+        val switch = code.drop(text + 1).firstNotNullOfOrNull(isSwitch)
+            ?: code.take(text).firstNotNullOfOrNull(isSwitch)
+            ?: throw PatchException("The Navatar's dump in ${navatar.type} asks no yes/no question")
 
         // 2. Every place in that class asking it, but the dump: the answer passes through VehicleIcon.enabled.
         val classDef = mutableClassDefBy(navatar.type)

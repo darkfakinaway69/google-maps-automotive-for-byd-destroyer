@@ -399,13 +399,18 @@ private fun DrawScope.signal(which: Int, at: Float) {
     }
 }
 
-/** The tail lights, lit by [by] (0..1): a glowing red line along the back and a faint glow on the ground behind it. */
+/** The tail lights, lit by [by] (0..1): a glowing red bar along the back with a subtle red glow behind it. */
 private fun DrawScope.tailLights(by: Float) {
-    drawCircle(
-        Brush.radialGradient(listOf(TAIL_RED.copy(alpha = 0.12f * by), TAIL_RED.copy(alpha = 0f)), Offset(70f, 256f), 16f),
-        radius = 16f, center = Offset(70f, 256f),
-    )
-    for ((width, alpha) in listOf(2.6f to 0.24f, 1.1f to 1f)) {
+    scale(1.8f, 0.72f, Offset(70f, 254f)) {
+        drawCircle(
+            Brush.radialGradient(
+                listOf(TAIL_RED.copy(alpha = 0.16f * by), TAIL_RED.copy(alpha = 0.06f * by), TAIL_RED.copy(alpha = 0f)),
+                Offset(70f, 254f), 22f,
+            ),
+            radius = 22f, center = Offset(70f, 254f),
+        )
+    }
+    for ((width, alpha) in listOf(10f to 0.08f, 6f to 0.16f, 3.2f to 0.30f, 1.3f to 1f)) {
         drawPath(TAIL, TAIL_RED, alpha = alpha * by, style = Stroke(width, cap = StrokeCap.Round))
     }
 }

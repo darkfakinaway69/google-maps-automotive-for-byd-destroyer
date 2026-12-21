@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.1-dev.26
+## 1.3.1
 
 ### Added
 
@@ -20,6 +20,7 @@
 
 ### Changed
 
+- **Live cards: sizing and motion.** Individual toggles for `1/3`, `2/3`, and `3/3` in BYD Settings; smoother continuous transitions between sizes and split view; dragging a split card all the way past `1/3` closes it and gives the other card the full height; fixed lyric area space on the `1/3` music card so text never shifts when lines wrap.
 - **Live cards: the new look** (the mockup chosen on 2026-12-21). **One layout at every size** for both cards, only the middle changes:
   - **Top:** the app's icon, a **pill** in the middle and the page dots at the right. **No buttons** there any more (no X, split, layout or lyrics button).
   - **Music:** the **cover beside the title and artist**, the **lyrics** filling the middle (at two thirds too; at a third the line being sung, wrapping onto a second line), and at the bottom the seek bar and **play/pause, previous, next**. No like, shuffle and repeat row.
@@ -52,6 +53,8 @@
 
 ### Fixed
 
+- **BYD vehicle icon:** found Google's `isEnabled` check in Maps `26.11.300005.E` when it is evaluated before the `"NavatarDisplayer:"` debug text, so the patch now applies cleanly instead of being skipped.
+- **Live card: music (1/3 size):** aligned the playback buttons' bottom spacing with the 2/3 and 3/3 cards (`14 dp`).
 - **Live cards: two cards at a time** could no longer be opened: the new look took away the buttons, the split button with them. Now **hold a card** (a long press) to show the other card too, music and Car info one above the other; with two cards, holding one leaves just that one.
 - **Live cards: the closed Car info tab** showed music notes instead of its battery and fuel signs (the bolt and the pump weren't in the card's list of symbols).
 - **Live card: Car info at a third** has no icon row any more, like the music card at a third: the cards are the same, only their contents differ.

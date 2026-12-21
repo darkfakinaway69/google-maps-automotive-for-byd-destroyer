@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.graphicsLayer
@@ -372,7 +373,7 @@ internal fun TyrePair(
 internal fun Tyre(name: String, psi: String?, temp: String?, unit: String, side: Alignment.Horizontal, modifier: Modifier) =
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = side) {
         Note(name)
-        Big(psi ?: "–", unit, MaterialTheme.typography.titleLarge, 4.dp)      // fits beside the drawing on one line
+        Big(psi ?: "–", unit, MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), 4.dp)      // fits beside the drawing on one line
         if (temp != null) Line(temp)
     }
 

@@ -2,9 +2,13 @@ package app.mapsvoice.cards
 
 import android.os.Bundle
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -79,12 +83,15 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
             // Its size (owner, 2026-12-21): a third, two thirds or the full height, as every card has.
             val size = values.getString("size") ?: if (values.getBoolean("compact")) "third" else "full"
             AnimatedContent(
-                targetState = size to status,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "card",
-            ) { (shownSize, shown) ->
-                if (shown != "ok") Message(shown, shownSize == "third", values.appIcon(), action)
-                else OneLayout(car, own, values.getBoolean("dark", true), values.appIcon(), shownSize)
+                targetState = status,
+                transitionSpec = {
+                    (fadeIn(tween(240)) + scaleIn(initialScale = 0.96f, animationSpec = tween(260))) togetherWith
+                        (fadeOut(tween(160)) + scaleOut(targetScale = 0.97f, animationSpec = tween(160)))
+                },
+                label = "status",
+            ) { shown ->
+                if (shown != "ok") Message(shown, size == "third", values.appIcon(), action)
+                else OneLayout(car, own, values.getBoolean("dark", true), values.appIcon(), size)
             }
         }
     }
@@ -95,49 +102,40 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
 // battery and the fuel, side by side. The middle: nothing at a third, the four tyres as tiles at two thirds, the tyres
 // around the car's drawing at the full height. At the bottom, always in the same place: the gear and the range.
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitmap?, size: String) =
     Column(Modifier.fillMaxSize()) {
-        // At a third no icon row, as the music card's third has none (owner, 2026-12-21: the cards are the same, only
-        // their contents differ): the tiles start where the music card's cover does, 20 dp from the top.
-        if (size != "third") Header(icon) else Spacer(Modifier.height(20.dp - TILES_TOP))
+        // Keep header, Battery/Fuel, and Gear/Range mounted so they glide smoothly instead of vanishing on resize.
+        AnimatedContent(
+            targetState = size != "third",
+            transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },
+            label = "header",
+        ) { showHeader ->
+            if (showHeader) Header(icon) else Spacer(Modifier.height((14.dp - TILES_TOP).coerceAtLeast(0.dp)))
+        }
         val sides = Modifier.padding(horizontal = 14.dp)
-        if (size == "third") {
-            Row(sides.padding(top = TILES_TOP).weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ShortLevel(Icons.Bolt, "Battery", car.int("battery"), car.int("range_electric"), "electric", Modifier.fillMaxHeight().weight(1f))
-                ShortLevel(Icons.Fuel, "Fuel", car.int("fuel"), car.int("range_fuel"), "on fuel", Modifier.fillMaxHeight().weight(1f))
-            }
-        } else {
-            Row(sides.padding(top = TILES_TOP), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Level(Icons.Bolt, "Battery", car.int("battery"), null, car.int("range_electric"), Modifier.weight(1f))
-                Level(Icons.Fuel, "Fuel", car.int("fuel"), null, car.int("range_fuel"), Modifier.weight(1f))
-            }
-            Box(sides.padding(top = 8.dp).fillMaxWidth().weight(1f)) {
-                if (size == "two_thirds") TyreTiles(car, Modifier.fillMaxSize())
-                else Tyres(car, own, dark, Modifier.fillMaxSize())
+        Row(sides.padding(top = TILES_TOP), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Level(Icons.Bolt, "Battery", car.int("battery"), null, car.int("range_electric"), Modifier.weight(1f))
+            Level(Icons.Fuel, "Fuel", car.int("fuel"), null, car.int("range_fuel"), Modifier.weight(1f))
+        }
+        AnimatedContent(
+            targetState = size,
+            modifier = sides.padding(top = if (size == "third") 0.dp else 8.dp).fillMaxWidth().weight(1f),
+            transitionSpec = {
+                ((fadeIn(tween(240, delayMillis = 50)) + scaleIn(initialScale = 0.94f, animationSpec = tween(260))) togetherWith
+                    (fadeOut(tween(140)) + scaleOut(targetScale = 0.96f, animationSpec = tween(140))))
+                    .using(SizeTransform(clip = false))
+            },
+            label = "middle",
+        ) { shownSize ->
+            when (shownSize) {
+                "third" -> Spacer(Modifier.fillMaxSize())
+                "two_thirds" -> TyreTiles(car, Modifier.fillMaxSize())
+                else -> Tyres(car, own, dark, Modifier.fillMaxSize())
             }
         }
         GearAndRangeRow(car.getString("gear"), car.combinedRange())
-    }
-
-/** Battery or fuel at a third: name, then the percent with its range beside it, then the bar. */
-@Composable
-private fun ShortLevel(icon: ImageVector, name: String, percent: Int?, range: Int?, what: String, modifier: Modifier) =
-    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.SpaceEvenly) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, Modifier.size(22.dp), tint = levelColor(percent))
-                Spacer(Modifier.width(6.dp))
-                Title(name)
-            }
-            Row {
-                Text(percent(percent), Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
-                Spacer(Modifier.width(8.dp))
-                Text(range?.let { "$it km $what" } ?: "", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Bar(percent, 6.dp)
-        }
     }
 
 /** The four tyres as tiles, two by two (two thirds): pressure and temperature, each where its wheel is. */
@@ -158,7 +156,7 @@ private fun TyreTiles(car: Bundle, modifier: Modifier) {
                     color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
                         Title(names[i])
-                        Text(psi(i) + temp(i), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        Text(psi(i) + temp(i), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
                     }
                 }
             }
@@ -177,7 +175,7 @@ private fun GearAndRangeRow(gear: String?, range: Int?) =
                     val on = g == gear
                     Box(Modifier.size(34.dp).then(if (on) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
                         contentAlignment = Alignment.Center) {
-                        Text(g, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                        Text(g, style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Medium), maxLines = 1,
                             color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -187,8 +185,8 @@ private fun GearAndRangeRow(gear: String?, range: Int?) =
         if (range != null) Row {
             Text("Range ", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Text("$range", Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge, maxLines = 1)
-            Text(" km", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium,
+            Text("$range", Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+            Text(" km", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }

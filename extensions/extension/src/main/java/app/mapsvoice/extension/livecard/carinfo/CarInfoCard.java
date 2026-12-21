@@ -252,21 +252,9 @@ public final class CarInfoCard {
             int size = Math.round(32 * density);
             android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
             android.graphics.Canvas canvas = new android.graphics.Canvas(b);
-            android.content.res.Resources theirs = c.getPackageManager().getResourcesForApplication(CarInfo.SERVICES);
-            int id = theirs.getIdentifier("ic_mono", "drawable", CarInfo.SERVICES);
-            if (id != 0) {
-                android.graphics.drawable.Drawable wheel = theirs.getDrawable(id, null).mutate();
-                wheel.setTint(look == 1 ? 0xFFFFFFFF : 0xFF1F1F1F);
-                // The wheel fills a little over half of the icon's square (its 108 grid, the safe circle): drawn larger,
-                // centred, so the wheel itself is about 30 dp across.
-                int big = Math.round(56 * density), off = (big - size) / 2;
-                wheel.setBounds(-off, -off, big - off, big - off);
-                wheel.draw(canvas);
-            } else {
-                android.graphics.drawable.Drawable d = c.getPackageManager().getApplicationIcon(CarInfo.SERVICES);
-                d.setBounds(0, 0, size, size);
-                d.draw(canvas);
-            }
+            android.graphics.drawable.Drawable d = c.getPackageManager().getApplicationIcon(CarInfo.SERVICES);
+            d.setBounds(0, 0, size, size);
+            d.draw(canvas);
             appIcons[look] = b;
         } catch (Throwable t) {
             return null;
