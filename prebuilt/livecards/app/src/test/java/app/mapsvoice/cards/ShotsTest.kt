@@ -89,6 +89,9 @@ class ShotsTest {
     @Test fun scrolled() = shot("scrolled", 500, 930, { v ->
         repeat(3) { touch(v, 250f, (0..20).map { 850f - 35f * it }); idle(40) }
     }) { f -> setContent { CarCard(values(intArrayOf(1, 0, 0, 0, 0, 0)), f) {} } }
+    /** At two thirds of the height (two cards at a time): the small tyre card (not in the README). */
+    @Test fun medium() = shot("medium", 500, 690) { f -> setContent { CarCard(values(IntArray(6)), f) {} } }
+    @Test fun mediumKpa() = shot("medium-kpa", 500, 690) { f -> setContent { CarCard(values(IntArray(6), "kpa"), f) {} } }
     /** In kPa, to see that it fits (not in the README). */
     @Test fun kpa() = shot("kpa", 500, 930) { f -> setContent { CarCard(values(IntArray(6), "kpa"), f) {} } }
     @Test fun settings() = shot("settings", 1100, WRAP_CONTENT) { f -> setContent { CarSettings(values(IntArray(6)), f) {} } }

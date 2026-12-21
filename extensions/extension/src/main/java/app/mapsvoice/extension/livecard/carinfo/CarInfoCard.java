@@ -189,6 +189,30 @@ public final class CarInfoCard {
         });
     }
 
+    private android.graphics.Bitmap appIcon;
+    private boolean appIconTried;
+
+    /**
+     * BYD Destroyer Services' icon, for the card's top row (owner, 2026-12-21: like the music card, which shows its
+     * app's icon and no title). Read once, at 32 dp; null without the app.
+     */
+    private android.graphics.Bitmap appIcon() {
+        if (appIconTried) return appIcon;
+        appIconTried = true;
+        try {
+            Context c = view.getContext();
+            android.graphics.drawable.Drawable d = c.getPackageManager().getApplicationIcon(CarInfo.SERVICES);
+            int size = Math.round(32 * c.getResources().getDisplayMetrics().density);
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, size, size);
+            d.draw(new android.graphics.Canvas(b));
+            appIcon = b;
+        } catch (Throwable t) {
+            appIcon = null;
+        }
+        return appIcon;
+    }
+
     private void show() {
         if (view == null || module == null) return;
         try {
@@ -196,6 +220,8 @@ public final class CarInfoCard {
             all.putBoolean("dark", dark());
             all.putBoolean("compact", compact);
             all.putBoolean("can_split", canSplit);
+            android.graphics.Bitmap icon = appIcon();
+            if (icon != null) all.putParcelable("app_icon", icon);
             Bundle info = values.getBundle("info");
             if (Destroyer05.is(info)) all.putBundle("destroyer05", Destroyer05.values(preferences, info));
             module.update(view, all);
