@@ -68,7 +68,7 @@ internal fun Levels(car: Bundle, own: Bundle?) = Row(horizontalArrangement = Arr
 internal fun Level(icon: ImageVector, name: String, percent: Int?, litres: Pair<String, String>?, range: Int?, modifier: Modifier) {
     Tile(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, Modifier.size(20.dp), tint = levelColor(percent))
+            Icon(icon, null, Modifier.size(22.dp), tint = levelColor(percent))
             Spacer(Modifier.width(6.dp))
             Title(name)
         }
