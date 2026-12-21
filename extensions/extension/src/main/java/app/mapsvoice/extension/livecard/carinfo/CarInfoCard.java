@@ -234,28 +234,44 @@ public final class CarInfoCard {
         });
     }
 
-    private android.graphics.Bitmap appIcon;
-    private boolean appIconTried;
+    /** The icon drawn for each look: [0] by day, [1] at night. */
+    private final android.graphics.Bitmap[] appIcons = new android.graphics.Bitmap[2];
 
     /**
-     * BYD Destroyer Services' icon, for the card's top row (owner, 2026-12-21: like the music card, which shows its
-     * app's icon and no title). Read once, at 32 dp; null without the app.
+     * BYD Destroyer Services' steering wheel for the card's top row (owner, 2026-12-21: like the music card's app icon;
+     * a vector that follows dark mode, no tile behind it): Services' own one-colour icon (drawable ic_mono), in the
+     * card's text colour, dark by day and white at night, the wheel about 30 dp across in a 32 dp square. An older
+     * Services without it: its launcher icon. Null without the app.
      */
     private android.graphics.Bitmap appIcon() {
-        if (appIconTried) return appIcon;
-        appIconTried = true;
+        int look = dark() ? 1 : 0;
+        if (appIcons[look] != null) return appIcons[look];
         try {
             Context c = view.getContext();
-            android.graphics.drawable.Drawable d = c.getPackageManager().getApplicationIcon(CarInfo.SERVICES);
-            int size = Math.round(32 * c.getResources().getDisplayMetrics().density);
+            float density = c.getResources().getDisplayMetrics().density;
+            int size = Math.round(32 * density);
             android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
-            d.setBounds(0, 0, size, size);
-            d.draw(new android.graphics.Canvas(b));
-            appIcon = b;
+            android.graphics.Canvas canvas = new android.graphics.Canvas(b);
+            android.content.res.Resources theirs = c.getPackageManager().getResourcesForApplication(CarInfo.SERVICES);
+            int id = theirs.getIdentifier("ic_mono", "drawable", CarInfo.SERVICES);
+            if (id != 0) {
+                android.graphics.drawable.Drawable wheel = theirs.getDrawable(id, null).mutate();
+                wheel.setTint(look == 1 ? 0xFFFFFFFF : 0xFF1F1F1F);
+                // The wheel fills a little over half of the icon's square (its 108 grid, the safe circle): drawn larger,
+                // centred, so the wheel itself is about 30 dp across.
+                int big = Math.round(56 * density), off = (big - size) / 2;
+                wheel.setBounds(-off, -off, big - off, big - off);
+                wheel.draw(canvas);
+            } else {
+                android.graphics.drawable.Drawable d = c.getPackageManager().getApplicationIcon(CarInfo.SERVICES);
+                d.setBounds(0, 0, size, size);
+                d.draw(canvas);
+            }
+            appIcons[look] = b;
         } catch (Throwable t) {
-            appIcon = null;
+            return null;
         }
-        return appIcon;
+        return appIcons[look];
     }
 
     private void show() {
