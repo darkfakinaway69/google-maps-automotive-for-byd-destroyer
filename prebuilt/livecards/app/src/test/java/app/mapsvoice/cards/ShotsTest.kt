@@ -94,6 +94,9 @@ class ShotsTest {
     @Test fun third() = shot("third", 500, 275) { f -> setContent { CarCard(sized("third"), f) {} } }
     @Test fun medium() = shot("medium", 500, 570) { f -> setContent { CarCard(sized("two_thirds"), f) {} } }
     @Test fun full() = shot("full", 500, 865) { f -> setContent { CarCard(sized("full"), f) {} } }
+    /** The rear fog lamp on too: the beam sign must not move. */
+    @Test fun mediumFog() = shot("medium-fog", 500, 570) { f -> setContent { CarCard(sized("two_thirds").apply {
+        getBundle("car")!!.putIntArray("lights", intArrayOf(1, 1, 0, 0, 0, 0, 1)) }, f) {} } }
     @Test fun mediumKpa() = shot("medium-kpa", 500, 570) { f -> setContent { CarCard(sized("two_thirds", "kpa"), f) {} } }
     /** In kPa, to see that it fits (not in the README). */
     @Test fun kpa() = shot("kpa", 500, 930) { f -> setContent { CarCard(values(IntArray(6), "kpa"), f) {} } }

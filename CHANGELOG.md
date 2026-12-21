@@ -1,10 +1,10 @@
 # Changelog
 
-## 1.3.1-dev.20
+## 1.3.1-dev.21
 
 ### Added
 
-- **Live cards: three sizes for every card, a third, two thirds and the full height.** The music card and Car info have the same three heights (and every card to come will): a third, the gap between two cards and two thirds make the full height, so one card and two cards line up. **A tap on a card** goes to the next size (a third → two thirds → full → a third). With **two cards**, one has the third and the other the two thirds; **a tap on the one with the third** gives it the two thirds (dragging the line between them does the same; holding it still swaps them). The **music card at two thirds** has cover, title, progress and controls (no like, shuffle and repeat row, no lyrics). **Car info at a third** is built like the music card's third: the combined range and BYD Destroyer Services' icon where the song's cover is, battery and fuel where the controls are. **At two thirds** its tyres are on a small card with the car lying across it (the light signs above the car), and nothing else peeks in below.
+- **Live cards: three sizes for every card, a third, two thirds and the full height.** The music card and Car info have the same three heights (and every card to come will): a third, the gap between two cards and two thirds make the full height, so one card and two cards line up. **A tap on a card** goes to the next size (a third → two thirds → full → a third). With **two cards**, one has the third and the other the two thirds; **a tap on the one with the third** gives it the two thirds (dragging the line between them does the same; holding it still swaps them). The **music card at two thirds** has cover, title, progress and controls (no like, shuffle and repeat row, no lyrics). **Car info at a third** has the same top row as its other sizes and fills the card with three tiles: battery, fuel, and the gear with the combined range under it. **At two thirds** its tyres are on a small card with the car lying across it (the light signs above the car, each in its own place, so one coming on never moves the other), and nothing else peeks in below.
 - **Live cards: the same top row on every card**: the app's icon in the same place and the buttons and X at the same spots on the music card and Car info.
 - **Live cards: Google Sans everywhere.** The cards bring their own Google Sans (Flex, Open Font License) instead of borrowing Maps' font, which on the car wasn't always Google Sans.
 
