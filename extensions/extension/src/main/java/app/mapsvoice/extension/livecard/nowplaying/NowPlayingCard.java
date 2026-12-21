@@ -260,7 +260,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The car is read only while its page is on the screen. */
     private void carActive() {
         if (carInfo == null) return;
-        carInfo.setCompact(splitOn() ? splitCarSmall : isCompact());
+        carInfo.setSize(splitOn() ? (splitCarSmall ? "third" : "two_thirds")
+                : isCompact() ? "third" : size == TWO_THIRDS ? "two_thirds" : "full");
         carInfo.setActive((car || splitOn()) && !closed && getVisibility() == VISIBLE && getWindowVisibility() == VISIBLE
                 && isAttachedToWindow());
     }
@@ -278,8 +279,74 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private static final float[] SPLIT_STOPS = {1 / 3f, 0.5f, 2 / 3f};
     /** The large Car info card's least height (its title, battery and fuel); below it, its small card. */
     private boolean splitChosen, carOnTop;
-    /** The music card's part of the height (the rest, without the gap, is the car card's). */
+    /** While the line between the cards is dragged: the music card's part of the height. */
     private float musicShare = 0.5f;
+
+    // Sizes (owner, 2026-12-21): every card has the same three heights, a third, two thirds and all of the card's full
+    // height, so that a third, the gap between two cards and two thirds make the full height. One card: a tap goes to
+    // the next size; two cards: the one tapped takes the two thirds.
+    static final int THIRD = 0, TWO_THIRDS = 1, FULL = 2;
+    private static final String SIZE_KEY = "size", SPLIT_CAR_BIG_KEY = "split_car_big";
+    /** One card's size. */
+    private int size = FULL;
+    /** Two cards: Car info has the two thirds (else the music card has). */
+    private boolean carBig;
+    /** The music card shows its two-thirds look: no like, shuffle and repeat row, no lyrics. */
+    private boolean medium;
+    private View actionsRow;
+    /** Which card was touched (two cards). */
+    private boolean tapOnCar;
+
+    /** A third of the card's [full] height. */
+    private int third(int full) {
+        return Math.max(0, (full - 2 * dp(SPLIT_GAP_DP)) / 3);
+    }
+
+    private int twoThirds(int full) {
+        return 2 * third(full) + dp(SPLIT_GAP_DP);
+    }
+
+    /** One card's height at a third: never less than its rows. */
+    private int thirdHeight() {
+        return Math.max(third(largeHeight()), smallHeight());
+    }
+
+    /** The music card's look follows its size: its two-thirds look has fewer rows. */
+    private void applyMedium() {
+        boolean m = !car && (splitOn() ? !carBig : size == TWO_THIRDS && !isCompact());
+        if (actionsRow != null) actionsRow.setVisibility(m ? GONE : VISIBLE);
+        if (lyricsButton != null) lyricsButton.setVisibility(m ? GONE : VISIBLE);
+        if (m == medium) return;
+        medium = m;
+        showLyrics();
+    }
+
+    /** The large card's contents are as tall as its size; while it changes size they are cut at the top, not squeezed. */
+    private void sizeBig() {
+        ViewGroup.LayoutParams bp = big.getLayoutParams();
+        int bigH = largeHeight();
+        if (splitOn()) {
+            splitRegions(bigH);
+            bigH = Math.max(1, musicH);
+        } else if (size == TWO_THIRDS) bigH = twoThirds(bigH);
+        if (bp != null && bp.height != bigH) {
+            bp.height = bigH;
+            big.setLayoutParams(bp);
+        }
+        // The small card's rows in the middle of its third.
+        int min = splitOn() ? 0 : thirdHeight();
+        if (small.getMinimumHeight() != min) small.setMinimumHeight(min);
+    }
+
+    /** A tap on one of the two cards: it takes the two thirds. */
+    private void tapSplit(boolean onCar) {
+        if (!NowPlayingSettings.TapResize.on(preferences) || carBig == onCar) return;
+        moveSplit(() -> {
+            carBig = onCar;
+            preferences.edit().putBoolean(SPLIT_CAR_BIG_KEY, carBig).apply();
+            applyCompact();
+        });
+    }
     private ImageView splitButton;
     /** Where the two cards are (pixels from the card's top) and whether each is small; set by {@link #splitRegions}. */
     private int musicTop, musicH, carTop, carH;
@@ -307,11 +374,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         splitT = t;
         float in = clamp(t * 1.6f);
         if (splitFading == 1 && carView != null) carView.setAlpha(in);
-        if (splitFading == 2) for (View v : new View[]{big, small, art0, scrim0}) v.setAlpha(in);
+        if (splitFading == 2) {
+            for (View v : new View[]{big, small, scrim0}) v.setAlpha(in);
+            art0.setAlpha(in * artShown());
+        }
         if (!splitSpring.running()) {
             splitT = 1f;
             if (carView != null) carView.setAlpha(1f);
-            for (View v : new View[]{big, small, art0, scrim0}) v.setAlpha(1f);
+            for (View v : new View[]{big, small, scrim0}) v.setAlpha(1f);
+            art0.setAlpha(artShown());
             splitFading = 0;
         }
         requestLayout();
@@ -342,7 +413,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             if (carAlone) from = new float[]{carOnTop ? oldH : 0, 0, 0, oldH};
             else from = new float[]{0, oldH, carOnTop ? 0 : oldH, 0};
             splitFading = carAlone ? 2 : 1;
-            if (carAlone) for (View v : new View[]{big, small, art0, scrim0}) v.setAlpha(0f);
+            if (carAlone) for (View v : new View[]{big, small, art0, scrim0}) v.setAlpha(0f);   // see splitFrame
             else if (carView != null) carView.setAlpha(0f);
         }
         from[0] += shift;
@@ -352,15 +423,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         splitSpring.animateTo(1f);
     }
 
-    /** A tap on the music card while both show: it takes two thirds (its large card), or a third again (small). */
-    private void tapSplit() {
-        if (!NowPlayingSettings.TapResize.on(preferences)) return;
-        moveSplit(() -> {
-            musicShare = splitMusicSmall ? 2 / 3f : 1 / 3f;
-            preferences.edit().putFloat(SPLIT_SHARE_KEY, musicShare).apply();
-            applyCompact();
-        });
-    }
 
     /** The line between the cards held: the two swap places. */
     private void swapCards() {
@@ -434,17 +496,18 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Shares the card's height [h] between the two cards: each large where its part is tall enough, else small. */
     private void splitRegions(int h) {
-        int gap = dp(SPLIT_GAP_DP), room = Math.max(0, h - gap), carMin = carSmallHeight();
-        int music = Math.max(0, Math.min(Math.round(musicShare * room), room - carMin));
-        boolean small = style == NowPlayingSettings.Styles.SMALL || music < minBigHeight();
-        if (small) music = Math.max(0, Math.min(smallHeight(), room - carMin));
+        int gap = dp(SPLIT_GAP_DP), room = Math.max(0, h - gap), carMin = carSmallHeight(), u = third(h);
+        // A third and two thirds; while the line is dragged, where the finger is.
+        int music = dividing && dividerMoved ? Math.round(musicShare * room) : carBig ? u : room - u;
+        music = Math.max(Math.min(music, room - carMin), Math.min(smallHeight(), room));
+        boolean small = music * 2 < room;
         int carPart = room - music;
         musicH = music;
         carH = carPart;
         musicTop = carOnTop ? carPart + gap : 0;
         carTop = carOnTop ? 0 : music + gap;
         splitMusicSmall = small;
-        boolean carSmall = carPart < carLargeHeight();
+        boolean carSmall = !small;
         if (carSmall != splitCarSmall) {
             splitCarSmall = carSmall;
             if (carInfo != null) post(this::carActive);
@@ -508,17 +571,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 main.removeCallbacks(dividerHeld);
                 dividing = false;
                 if (dividerSwapped || e.getActionMasked() == MotionEvent.ACTION_CANCEL) break;
-                boolean doubleTap = !dividerMoved && e.getEventTime() - dividerUpTime < 350;
-                if (!dividerMoved) dividerUpTime = e.getEventTime();
-                if (!dividerMoved && !doubleTap) break;
+                if (!dividerMoved) break;
+                // Let go: the card with more of the height takes the two thirds.
+                final boolean toCar = musicShare < 0.5f;
                 moveSplit(() -> {
-                    if (doubleTap) musicShare = 0.5f;
-                    else {
-                        float best = SPLIT_STOPS[0];
-                        for (float stop : SPLIT_STOPS) if (Math.abs(stop - musicShare) < Math.abs(best - musicShare)) best = stop;
-                        musicShare = best;
-                    }
-                    preferences.edit().putFloat(SPLIT_SHARE_KEY, musicShare).apply();
+                    carBig = toCar;
+                    preferences.edit().putBoolean(SPLIT_CAR_BIG_KEY, carBig).apply();
                     applyCompact();
                     requestLayout();
                     invalidate();
@@ -736,7 +794,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         closed = preferences.getBoolean("closed", false);
         splitChosen = preferences.getBoolean(SPLIT_KEY, false);
         carOnTop = preferences.getBoolean(SPLIT_CAR_TOP_KEY, false);
-        musicShare = preferences.getFloat(SPLIT_SHARE_KEY, 0.5f);
+        size = preferences.getInt(SIZE_KEY, style == NowPlayingSettings.Styles.SMALL ? THIRD : FULL);
+        if (size < THIRD || size > FULL) size = FULL;
+        carBig = preferences.getBoolean(SPLIT_CAR_BIG_KEY, false);
         fx = preferences.getFloat("x", -1);
         smallFy = snapY(preferences.getFloat(SMALL_Y_KEY, 0.5f));
         // Always on the side away from Maps' controls (1.16.0): the "near" side of older versions isn't used.
@@ -979,6 +1039,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // the progress line's own box has 14 dp above its wave, so it is 14 dp closer.
         actionsParams.topMargin = dp(24);
         bigLayout.addView(actions, actionsParams);
+        actionsRow = actions;
 
         progress = new WavyProgress(context);
         LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
@@ -1027,6 +1088,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         smallLayout.setOrientation(LinearLayout.VERTICAL);
         // A little tighter at the top than the large card; its sides and bottom like the large card's.
         smallLayout.setPadding(side, pad - dp(4), side, side);
+        smallLayout.setGravity(Gravity.CENTER_VERTICAL);   // its rows in the middle of its third (see sizeBig)
         addView(smallLayout, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         small = smallLayout;
         LinearLayout smallTop = new LinearLayout(context);
@@ -1123,6 +1185,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         applyCompact();
         addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol || b - t != ob - ot) place();
+        });
+        app.mapsvoice.extension.livecard.carinfo.CarInfoCard.loadFonts(context, fonts -> {
+            googleSans = fonts;
+            Log.i("MapsNowPlaying", "font: Google Sans");
+            applyFonts();
         });
     }
 
@@ -1728,7 +1795,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Lyrics on the card: the patch option, the card's lyrics button, and room for them on this screen. */
     private boolean lyricsWanted() {
-        return lyricsOn && !lyricsHidden;
+        return lyricsOn && !lyricsHidden && !medium;
     }
 
     /** The lyrics button: lyrics on or off, the card keeps its size (the song's picture shows when they are off). */
@@ -2134,14 +2201,26 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** A tap: the next style that is on (large → medium → small → large). */
     private void nextStyle() {
         if (!NowPlayingSettings.TapResize.on(preferences)) return;   // Settings → Tap to change size: off
-        int next = NowPlayingSettings.Styles.next(style, enabledStyles());
-        if (next != style) setStyle(next);
+        // A third, two thirds, full, a third…: the sizes the Styles setting allows (small: a third; large: the others).
+        boolean[] on = enabledStyles();
+        int next = size;
+        for (int i = 0; i < 3; i++) {
+            next = (next + 1) % 3;
+            if (next == THIRD ? on[NowPlayingSettings.Styles.SMALL] : on[NowPlayingSettings.Styles.LARGE]) break;
+        }
+        if (next != size) setSize(next);
     }
 
     private void setStyle(int to) {
+        setSize(to == NowPlayingSettings.Styles.SMALL ? THIRD : FULL);
+    }
+
+    private void setSize(int to) {
         morph(() -> {
-            style = to;
-            preferences.edit().putString("style", NowPlayingSettings.Styles.name(style)).apply();
+            size = to;
+            style = to == THIRD ? NowPlayingSettings.Styles.SMALL : NowPlayingSettings.Styles.LARGE;
+            preferences.edit().putInt(SIZE_KEY, size)
+                    .putString("style", NowPlayingSettings.Styles.name(style)).apply();
         });
     }
 
@@ -2180,6 +2259,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         View before = morphing ? content : shownContent();
         if (morphing && oldContent != null && oldContent != before) resetContent(oldContent, GONE);
         change.run();
+        applyMedium();
+        sizeBig();
         if (closed) mapsLook(true);
         if (!shown) {
             finishMorph();
@@ -2247,7 +2328,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         setElevation(lerp(elevationFrom, elevationTo, clamp(t)) + dp(10) * Math.max(0f, liftV));
         invalidateOutline();
         // Fade through: out over the first third, in from just before the middle.
-        float out = clamp(1f - t / 0.33f), in = clamp((t - 0.3f) / 0.45f);
+        // The same contents (two thirds and full: the large card) only change size; other contents don't overlap: the
+        // old ones are gone before the new ones come (owner's photo, 2026-12-21: both showed at once, doubled).
+        float out = clamp(1f - t / 0.2f), in = oldContent == null && content != closedView ? 1f : clamp((t - 0.2f) / 0.3f);
         ride(oldContent, out);
         ride(content, in);
         if (car) {   // one view at both sizes: it follows the shape, and fades only to and from the closed bar
@@ -2427,9 +2510,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (splitOn() && !morphing) {
             int w = right - left;
             // At their new sizes, where their regions are now (see moveSplit); the clips cut what is outside.
-            for (View v : new View[]{art0, scrim0, big}) v.layout(0, shownMusicTop, w, shownMusicTop + musicH);
-            int sh = small.getMeasuredHeight();
-            small.layout(0, shownMusicTop + shownMusicH - sh, w, shownMusicTop + shownMusicH);
+            for (View v : new View[]{art0, scrim0}) v.layout(0, shownMusicTop, w, shownMusicTop + shownMusicH);
+            big.layout(0, shownMusicTop, w, shownMusicTop + musicH);
+            small.layout(0, shownMusicTop, w, shownMusicTop + musicH);
             if (carView != null) carView.layout(0, shownCarTop, w, shownCarTop + carH);
             appDots.setTranslationY(shownMusicTop);
         } else if (appDots.getTranslationY() != 0f) appDots.setTranslationY(0f);
@@ -2454,6 +2537,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void applyCompact() {
         if (morphing) return;
         shownCompact = isCompact();
+        applyMedium();
         compactLookChanged(compactSpring != null && compactSpring.running());
         big.setVisibility(!closed && !car && !shownCompact ? VISIBLE : GONE);
         small.setVisibility(!closed && !car && shownCompact ? VISIBLE : GONE);
@@ -2525,7 +2609,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             splitRegions(largeHeight());
             return splitMusicSmall;
         }
-        return style == NowPlayingSettings.Styles.SMALL || forcedSmall || !bigFits();
+        return size == THIRD || forcedSmall || !bigFits();
     }
 
     private int minBigW = -1, minBigH;
@@ -2582,9 +2666,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The small card's height at the open width. */
     private int smallHeight() {
         if (car) return (int) (dp(CAR_SMALL_DP) * Math.max(1f, getResources().getConfiguration().fontScale));
+        int min = small.getMinimumHeight();
+        if (min != 0) small.setMinimumHeight(0);   // its rows' own height, not the third it is given
         small.measure(MeasureSpec.makeMeasureSpec(openWidth(), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-        return small.getMeasuredHeight();
+        int h = small.getMeasuredHeight();
+        if (min != 0) small.setMinimumHeight(min);
+        return h;
     }
 
     /**
@@ -2609,7 +2697,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private int targetHeight() {
         if (closed) return dp(BAR_TOUCH_H);
         if (splitOn()) return largeHeight();
-        if (isCompact()) return smallHeight();
+        if (isCompact()) return thirdHeight();
+        if (size == TWO_THIRDS) return twoThirds(largeHeight());
         return largeHeight();
     }
 
@@ -2654,8 +2743,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** The card's height at rest; small: as tall as its rows. */
     int height() {
-        if (splitOn()) return targetHeight();
-        return isCompact() && !closed ? ViewGroup.LayoutParams.WRAP_CONTENT : targetHeight();
+        return targetHeight();   // a third, two thirds or the full height: never its contents' own
     }
 
     // Touches: a tap switches the size, a sideways swipe on the large card switches its layout, the bar beside it
@@ -2750,7 +2838,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             tapY = e.getRawY();
             tapTime = e.getEventTime();
             draggedThisTouch = false;
-            tapOk = !closed && !onControl(e) && !onCarPart(e);   // a tap on the car card doesn't change the music card
+            tapOk = !closed && !onControl(e);
+            tapOnCar = onCarPart(e);
             tapOpen = closed;
         } else if (action == MotionEvent.ACTION_MOVE) {
             if (Math.hypot(e.getRawX() - tapX, e.getRawY() - tapY) > slop) tapOk = tapOpen = false;
@@ -2762,7 +2851,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             tapOk = false;
             // Two cards: the music card takes two thirds or a third (its large or small card), not a size of its own
             // (owner, 2026-12-21: a tap tried to make it large and the split put it back at once).
-            if (splitOn()) tapSplit();
+            if (splitOn()) tapSplit(tapOnCar);
             else nextStyle();
         }
         if (action == MotionEvent.ACTION_UP && tapOpen && !draggedThisTouch && e.getEventTime() - tapTime < 500) {
@@ -2996,16 +3085,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             p.height = height();
             setLayoutParams(p);
         }
-        ViewGroup.LayoutParams bp = big.getLayoutParams();
-        int bigH = largeHeight();
-        if (splitOn()) {
-            splitRegions(bigH);
-            bigH = Math.max(1, musicH);
-        }
-        if (bp != null && bp.height != bigH) {
-            bp.height = bigH;
-            big.setLayoutParams(bp);
-        }
+        sizeBig();
         if (dragging || posX.running() || posY.running() || pendingFit >= 0) return;
         float[] b = bounds();
         if (b == null) return;
@@ -3344,8 +3424,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             splitRegions(getMeasuredHeight());
             int exactW = MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY);
             int music = MeasureSpec.makeMeasureSpec(Math.max(0, musicH), MeasureSpec.EXACTLY);
-            for (View v : new View[]{art0, scrim0, big}) v.measure(exactW, music);
-            small.measure(exactW, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            // The picture fills the region as it is now (see moveSplit); the contents are at their new size.
+            int shown = MeasureSpec.makeMeasureSpec(Math.max(0, shownMusicH), MeasureSpec.EXACTLY);
+            for (View v : new View[]{art0, scrim0}) v.measure(exactW, shown);
+            big.measure(exactW, music);
+            small.measure(exactW, music);
             if (carView != null) carView.measure(exactW, MeasureSpec.makeMeasureSpec(Math.max(0, carH), MeasureSpec.EXACTLY));
         }
     }
@@ -3583,14 +3666,33 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return fontWeight(medium ? MEDIUM : REGULAR);
     }
 
-    /** Maps' font (or Android's sans-serif) at [weight]: 400 regular, 500 medium, 700 bold. */
+    /** Google Sans from the card module (400, 500, 700), once loaded; null before. */
+    private Typeface[] googleSans;
+
+    /** Google Sans at [weight] (400 regular, 500 medium, 700 bold); Maps' font or Android's until it is loaded. */
     private Typeface fontWeight(int weight) {
+        if (googleSans != null) return googleSans[weight >= BOLD ? 2 : weight >= MEDIUM ? 1 : 0];
         return MapsFont.weighted(mapsFont, weight);
+    }
+
+    /** Gives the card's texts (and Car info) the font now. */
+    private void applyFonts() {
+        for (java.util.Map.Entry<TextView, Integer> t : texts.entrySet()) {
+            t.getKey().setTypeface(fontWeight(t.getValue()));
+        }
+        if (carInfo != null) carInfo.setFont(font(false), font(true));
+        for (int i = 0; i < lyricsList.getChildCount(); i++) {
+            ((TextView) lyricsList.getChildAt(i)).setTypeface(fontWeight(i == litLine ? BOLD : MEDIUM));
+        }
+        lineHeights.clear();
+        lyricsBox();
+        minBigW = -1;
+        requestLayout();
     }
 
     /** Looks for Maps' font (at most once a second until found) and gives it to the card's texts. */
     private void findMapsFont() {
-        if (mapsFont != null) return;
+        if (mapsFont != null || googleSans != null) return;
         long now = SystemClock.uptimeMillis();
         if (now - fontLookedAt < 1000) return;
         fontLookedAt = now;
@@ -3603,16 +3705,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             mapsFont = sample.getTypeface();
             MapsFont.found(mapsFont);
             Log.i("MapsNowPlaying", "font: Maps' own (from " + MapCentre.name(sample) + " \"" + sample.getText() + "\")");
-            for (java.util.Map.Entry<TextView, Integer> t : texts.entrySet()) {
-                t.getKey().setTypeface(fontWeight(t.getValue()));
-            }
-            if (carInfo != null) carInfo.setFont(font(false), font(true));
-            for (int i = 0; i < lyricsList.getChildCount(); i++) {
-                ((TextView) lyricsList.getChildAt(i)).setTypeface(fontWeight(i == litLine ? BOLD : MEDIUM));
-            }
-            lineHeights.clear();
-            lyricsBox();
-            minBigW = -1;
+            applyFonts();
         } catch (Throwable ignored) {
         }
     }

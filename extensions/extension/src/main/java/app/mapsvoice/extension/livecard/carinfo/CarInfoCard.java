@@ -72,6 +72,27 @@ public final class CarInfoCard {
         this.host = host;
     }
 
+    /**
+     * Google Sans for every card (owner, 2026-12-21): loads the card module on the worker and gives its fonts (400, 500,
+     * 700) to [done] on the main thread; nothing if they can't be loaded (the cards keep Maps' font).
+     */
+    public static void loadFonts(Context context, java.util.function.Consumer<android.graphics.Typeface[]> done) {
+        final Context app = context.getApplicationContext();
+        worker.execute(() -> {
+            try {
+                CardModule m = CardModule.load(app);
+                final android.graphics.Typeface[] fonts = {m.googleSans(400), m.googleSans(500), m.googleSans(700)};
+                if (fonts[0] == null || fonts[1] == null || fonts[2] == null) {
+                    Log.w(CarInfo.TAG, "Google Sans not in the card module");
+                    return;
+                }
+                new Handler(Looper.getMainLooper()).post(() -> done.accept(fonts));
+            } catch (Throwable error) {
+                Log.w(CarInfo.TAG, "could not load Google Sans", error);
+            }
+        });
+    }
+
     /** Loads the page, once; {@link Host#onCarInfoReady} follows. If it can't load, the card stays as without it. */
     public void load() {
         if (loading) return;
@@ -128,10 +149,18 @@ public final class CarInfoCard {
     }
 
     public void setCompact(boolean on) {
-        if (compact == on) return;
-        compact = on;
+        setSize(on ? "third" : "full");
+    }
+
+    /** The card's size (owner, 2026-12-21): "third", "two_thirds" or "full" of the card's full height. */
+    public void setSize(String to) {
+        if (to.equals(size)) return;
+        size = to;
+        compact = "third".equals(to);
         show();
     }
+
+    private String size = "full";
 
     /** The font of Maps' own text, which the music card uses too. */
     public void setFont(Typeface regular, Typeface medium) {
@@ -219,6 +248,7 @@ public final class CarInfoCard {
             Bundle all = new Bundle(values);
             all.putBoolean("dark", dark());
             all.putBoolean("compact", compact);
+            all.putString("size", size);
             all.putBoolean("can_split", canSplit);
             android.graphics.Bitmap icon = appIcon();
             if (icon != null) all.putParcelable("app_icon", icon);

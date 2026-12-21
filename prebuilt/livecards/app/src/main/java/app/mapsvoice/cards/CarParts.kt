@@ -261,28 +261,35 @@ internal fun TyresSmall(car: Bundle, own: Bundle, dark: Boolean, modifier: Modif
     fun psi(i: Int) = tyres.getOrNull(i)?.takeIf { it >= 0 }?.let { if (kpa) "$it" else String.format(Locale.US, "%.2f", it / KPA_PER_PSI) }
     val temps = car.getIntArray("tyre_temps")
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
+    // No title row, to fit at two thirds on the car's screen: the light signs sit above the car instead.
     Tile(modifier, ground = destroyer05Ground(dark)) {
-        Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature", Modifier.weight(1f))
-            val lights = car.list("lights")
-            if (lights.rearFog()) FogSign(dark, Modifier.size(24.dp))
-            if (lights.highBeam() || lights.lowBeam()) BeamSign(lights.highBeam(), dark, Modifier.size(24.dp))
-        }
+        val lights = car.list("lights")
         // Front to the right, so the car's left side (the driver's, left-hand drive) is on top.
         val corner = @Composable { name: String, i: Int, side: Alignment.Horizontal ->
             SmallTyre(name, psi(i), temp(i), label, side)
         }
         AcrossCar(
-            Modifier.fillMaxWidth().padding(top = 4.dp),
+            Modifier.fillMaxWidth(),
             left = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { corner("Rear left", 2, Alignment.Start); corner("Rear right", 3, Alignment.Start) } },
             right = { Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 corner("Front left", 0, Alignment.End); corner("Front right", 1, Alignment.End) } },
         ) {
-            // The drawing stands upright; turned a quarter clockwise its front points right.
-            Layout({ Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, null, null, Modifier.fillMaxSize()) },
-                Modifier.fillMaxSize().graphicsLayer { rotationZ = 90f }) { m, c ->
-                val upright = m.first().measure(Constraints.fixed(c.maxHeight, c.maxWidth))
-                layout(c.maxWidth, c.maxHeight) { upright.place((c.maxWidth - c.maxHeight) / 2, (c.maxHeight - c.maxWidth) / 2) }
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(Modifier.height(20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (lights.rearFog()) FogSign(dark, Modifier.size(20.dp))
+                    if (lights.highBeam() || lights.lowBeam()) BeamSign(lights.highBeam(), dark, Modifier.size(20.dp))
+                }
+                // The drawing stands upright; turned a quarter clockwise its front points right. As large as fits.
+                Layout({ Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, null, null, Modifier.fillMaxSize()) },
+                    Modifier.fillMaxWidth().weight(1f)) { m, c ->
+                    val h = minOf(c.maxHeight, (c.maxWidth * DESTROYER_05_ASPECT).roundToInt())
+                    val w = (h / DESTROYER_05_ASPECT).roundToInt().coerceAtMost(c.maxWidth)
+                    val upright = m.first().measure(Constraints.fixed(h, w))
+                    layout(c.maxWidth, c.maxHeight) {
+                        // Placed upright around the middle, then turned about its own middle.
+                        upright.placeWithLayer((c.maxWidth - h) / 2, (c.maxHeight - w) / 2) { rotationZ = 90f }
+                    }
+                }
             }
         }
     }
@@ -299,7 +306,7 @@ private fun SmallTyre(name: String, psi: String?, temp: String?, unit: String, s
         }
     }
 
-/** The texts at the sides and the car lying across the middle, as long as fits between them and as tall as the texts. */
+/** The texts at the sides and, between them, the room for the car lying across, as tall as the texts. */
 @Composable
 internal fun AcrossCar(modifier: Modifier, left: @Composable () -> Unit, right: @Composable () -> Unit, car: @Composable () -> Unit) =
     Layout(contents = listOf(left, right, car), modifier) { (lefts, rights, cars), constraints ->
@@ -308,15 +315,12 @@ internal fun AcrossCar(modifier: Modifier, left: @Composable () -> Unit, right: 
         val r = rights.first().measure(Constraints(maxWidth = width / 2))
         val gap = 8.dp.roundToPx()
         val height = maxOf(l.height, r.height)
-        // Lying down, the drawing is 1 / DESTROYER_05_ASPECT times as long as it is tall.
         val room = (width - l.width - r.width - 2 * gap).coerceAtLeast(0)
-        val carHeight = minOf(height, (room * DESTROYER_05_ASPECT).roundToInt())
-        val carWidth = (carHeight / DESTROYER_05_ASPECT).roundToInt().coerceAtMost(room)
-        val c = cars.first().measure(Constraints.fixed(carWidth, carHeight))
+        val c = cars.first().measure(Constraints.fixed(room, height))
         layout(width, height) {
             l.place(0, (height - l.height) / 2)
             r.place(width - r.width, (height - r.height) / 2)
-            c.place(l.width + gap + (room - carWidth) / 2, (height - carHeight) / 2)
+            c.place(l.width + gap, 0)
         }
     }
 
