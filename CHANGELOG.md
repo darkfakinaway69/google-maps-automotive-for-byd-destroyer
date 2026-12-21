@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.1-dev.22
+## 1.3.1-dev.25
 
 ### Added
 
@@ -47,6 +47,10 @@
 - **Live card: Car info:** its parts (battery and fuel, gear and range, fuel use, distance, doors and windows, the tyre card) are now shared with BYD Destroyer Services 1.5.0.dev-6, whose Car section shows exactly the same card from the same values. Nothing changes on the card itself.
 
 ### Fixed
+
+- **Live cards: two cards at a time** could no longer be opened: the new look took away the buttons, the split button with them. Now **hold a card** (a long press) to show the other card too, music and Car info one above the other; with two cards, holding one leaves just that one.
+- **Live cards: the closed Car info tab** showed music notes instead of its battery and fuel signs (the bolt and the pump weren't in the card's list of symbols).
+- **Live card: Car info at a third** has no icon row any more, like the music card at a third: the cards are the same, only their contents differ.
 
 - **BYD battery planner (Hybrid): fuel on arrival disappeared** near the kept level: the car's electric range reads 0 km there, and with nothing learned yet the fuel couldn't be worked out. It now uses BYD Destroyer Services' starting figure (2.9 kWh of driving per litre) until the car's own is learned.
 
