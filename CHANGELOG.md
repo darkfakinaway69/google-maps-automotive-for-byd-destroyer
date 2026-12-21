@@ -46,6 +46,10 @@
 - **BYD battery planner:** with BYD Destroyer Services 1.5.0.dev-7, Maps plans with the **road load learned from your driving** (speed, traffic, the car's own load and the A/C as it is now) instead of a scaled estimate.
 - **Live card: Car info:** its parts (battery and fuel, gear and range, fuel use, distance, doors and windows, the tyre card) are now shared with BYD Destroyer Services 1.5.0.dev-6, whose Car section shows exactly the same card from the same values. Nothing changes on the card itself.
 
+### Changed
+
+- **Live card: Car info's icon** is now BYD Destroyer Services' steering wheel on its own (no tile behind it), drawn from Services' own vector in the card's text colour: dark by day, white at night. Needs BYD Destroyer Services 1.5.0.dev-16 or newer (older ones show their app icon).
+
 ### Fixed
 
 - **Live cards: two cards at a time** could no longer be opened: the new look took away the buttons, the split button with them. Now **hold a card** (a long press) to show the other card too, music and Car info one above the other; with two cards, holding one leaves just that one.
