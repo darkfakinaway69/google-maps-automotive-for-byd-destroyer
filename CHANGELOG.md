@@ -20,6 +20,9 @@
 
 ### Changed
 
+- **Live card: music:** one album art look, the **cover** (no more backdrop look, layout button or Layout setting). The **seek bar** is a plain line (no wave) with a round **handle** to drag, on a taller strip that is easier to catch, and with more room between it and the play/pause button.
+- **Live card: Car info:** a **solid, bigger fuel icon**, easier to spot at a glance (the battery's bolt is as big). The car's drawing shows the **rear fog lamp's** glow **longer** behind the car, so it is easy to notice.
+
 - **Live cards: motion.** Showing the second card slides it in from the line between the cards while the first gives up its room (no more black box for a moment); changing size no longer shows the old and new contents doubled over each other, and two thirds ↔ full just resizes the music card.
 
 - **BYD vehicle icon** no longer stops the whole patching when it can't find its place in this Maps (it failed on the car with "asks no yes/no question"): it is then left out, the arrow stays, and the patch log says why. It also looks for that place in more of the forms Maps' code can take.

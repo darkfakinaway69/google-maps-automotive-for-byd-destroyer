@@ -1042,8 +1042,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         actionsRow = actions;
 
         progress = new WavyProgress(context);
+        // A tall strip, so it is easy to catch and drag while driving (owner, 2026-12-21).
         LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(36));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
         progressParams.topMargin = dp(10);
         bigLayout.addView(progress, progressParams);
 
@@ -1068,7 +1069,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         Columns controls = columns(context);
         LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(72));
-        controlsParams.topMargin = dp(10);
+        // Clear of the seek bar's times, so a seek never lands on play/pause (owner, 2026-12-21: "too near").
+        controlsParams.topMargin = dp(20);
         bigLayout.addView(controls, controlsParams);
         play = new MorphButton(context, new Icon(Icon.PLAY, 0xFF003544));
         // The symbol's triangle about a third of the button's height, as on Google's card.

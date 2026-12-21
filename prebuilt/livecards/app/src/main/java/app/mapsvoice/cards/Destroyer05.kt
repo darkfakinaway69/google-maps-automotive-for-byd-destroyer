@@ -98,7 +98,7 @@ internal fun destroyer05Ground(dark: Boolean): Brush = Brush.verticalGradient(
 // 253.4 long) room for the rear fog lamp's glow (owner, 2026-12-20: there was little space below the car). SWING is kept
 // free on both sides for the open doors, so that nothing beside the drawing is ever under one.
 private const val WIDTH = 140f
-private const val HEIGHT = 302f
+private const val HEIGHT = 310f
 private const val TOP = 34f
 private const val SWING = 9f
 internal const val DESTROYER_05_ASPECT = (WIDTH + 2 * SWING) / HEIGHT
@@ -415,13 +415,14 @@ private fun DrawScope.tailLights(by: Float) {
  * spreading and fading on the ground behind it.
  */
 private fun DrawScope.rearFog(by: Float) {
-    // Only outside the car: it starts at the body's edge. Twice as wide as long, 12 by 6.
+    // Only outside the car: it starts at the body's edge. 18 long and 14 to each side (owner, 2026-12-21: the short
+    // one was too hard to notice), brighter at the lamp.
     clipPath(BODY, ClipOp.Difference) {
-        scale(2f, 1f, FOG_AT) {
+        scale(0.78f, 1f, FOG_AT) {
             drawCircle(Brush.radialGradient(
-                0f to FOG_RED.copy(alpha = 0.65f * by), 0.4f to FOG_RED.copy(alpha = 0.3f * by), 1f to FOG_RED.copy(alpha = 0f),
-                center = FOG_AT, radius = 6f,
-            ), radius = 6f, center = FOG_AT)
+                0f to FOG_RED.copy(alpha = 0.8f * by), 0.45f to FOG_RED.copy(alpha = 0.35f * by), 1f to FOG_RED.copy(alpha = 0f),
+                center = FOG_AT, radius = 18f,
+            ), radius = 18f, center = FOG_AT)
         }
     }
 }
