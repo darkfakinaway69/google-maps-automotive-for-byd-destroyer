@@ -114,28 +114,7 @@ public final class NowPlayingSettings {
                 }));
                 return rows;
             }
-            // Layouts: one of them, or both (the layout button then switches between them, from the one chosen).
-            rows.add(SettingsPage.Row.header("Layout"));
-            List<String> layouts = Layouts.enabled(preferences, card);
-            boolean both = layouts.size() > 1;
-            String[] names = {Layouts.label(Layouts.BACKDROP), Layouts.label(Layouts.COVER), "Both"};
-            rows.add(SettingsPage.Row.segmented("Large card", Layouts.description(both
-                            ? Layouts.defaultFor(preferences, card) : layouts.get(0)), names,
-                    both ? 2 : Layouts.COVER.equals(layouts.get(0)) ? 1 : 0, which -> {
-                        if (which == 2) {
-                            for (String l : Layouts.ALL) Layouts.set(preferences, card, l, true);
-                            return;
-                        }
-                        String keep = which == 0 ? Layouts.BACKDROP : Layouts.COVER;
-                        Layouts.set(preferences, card, keep, true);
-                        for (String l : Layouts.ALL) if (!l.equals(keep)) Layouts.set(preferences, card, l, false);
-                        Layouts.setDefault(preferences, card, keep);
-                    }));
-            if (both) {
-                rows.add(SettingsPage.Row.segmented("Opens in", "The layout button next to the lyrics button switches",
-                        new String[]{names[0], names[1]}, Layouts.COVER.equals(Layouts.defaultFor(preferences, card)) ? 1 : 0,
-                        which -> Layouts.setDefault(preferences, card, which == 0 ? Layouts.BACKDROP : Layouts.COVER)));
-            }
+            // No layout choice any more: the cover only (owner, 2026-12-21).
             rows.add(SettingsPage.Row.header("Lyrics"));
             if (LiveApps.YOUTUBE_MUSIC.equals(card)) {
                 String source = Lyrics.source(preferences);
@@ -356,8 +335,18 @@ public final class NowPlayingSettings {
                     : "The album art fills the card, behind the song and lyrics";
         }
 
-        /** The layouts that are on, in their order: at least one. */
+        /**
+         * The layouts that are on: the cover alone since 1.3.1 (owner, 2026-12-21: no album art variants any more, so
+         * no layout button and no setting). The old choices stay in the preferences, unused.
+         */
         static List<String> enabled(SharedPreferences preferences, String app) {
+            List<String> only = new ArrayList<>();
+            only.add(COVER);
+            return only;
+        }
+
+        /** The layouts that were chosen before 1.3.1 (unused). */
+        static List<String> chosen(SharedPreferences preferences, String app) {
             String saved = preferences.getString(KEY_PREFIX + app, null);
             List<String> on = new ArrayList<>();
             for (String layout : ALL) {

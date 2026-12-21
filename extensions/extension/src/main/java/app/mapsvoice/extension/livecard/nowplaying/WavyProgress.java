@@ -14,8 +14,8 @@ import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 /**
- * Material 3 Expressive wavy progress: the played part is a moving wave while the song plays (flat when paused or
- * while dragged), a gap, the rest as a flat track, and a stop dot at the end. Drag or tap it to seek.
+ * The song's progress: a plain line (owner, 2026-12-21: no wave), the played part in the accent with a round handle at
+ * its end, the rest as a track. Drag or tap anywhere on its tall strip to seek; the handle grows while dragged.
  */
 final class WavyProgress extends View {
     interface OnSeek {
@@ -27,7 +27,7 @@ final class WavyProgress extends View {
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path wave = new Path();
-    private final float stroke, amplitudeMax, wavelength, gap;
+    private final float stroke, amplitudeMax, wavelength, gap, handle;
     private long max, progress;
     private boolean playing, dragging;
     private float amplitude;
@@ -43,7 +43,8 @@ final class WavyProgress extends View {
     WavyProgress(Context context) {
         super(context);
         stroke = dp(4);
-        amplitudeMax = dp(3.5f);
+        amplitudeMax = 0f;   // no wave any more (owner, 2026-12-21); the wave code stays, flat
+        handle = dp(8);
         wavelength = dp(24);
         gap = dp(6);
         for (Paint p : new Paint[]{active, track}) {
@@ -58,6 +59,7 @@ final class WavyProgress extends View {
     }
 
     void setColors(int activeColor, int trackColor) {
+        // (the handle is drawn with dot, in the accent)
         active.setColor(activeColor);
         dot.setColor(activeColor);
         track.setColor(trackColor);
@@ -108,11 +110,9 @@ final class WavyProgress extends View {
             for (float px = left + 2; px <= x; px += 2) wave.lineTo(px, cy + waveY(px, left));
             canvas.drawPath(wave, active);
         }
-        float trackStart = x + gap + (x > left ? stroke : 0);
-        float dotRadius = stroke / 2f;
-        float trackEnd = right - stroke * 1.5f;
-        if (trackEnd > trackStart) canvas.drawLine(trackStart, cy, trackEnd, cy, track);
-        if (fraction < 0.98f) canvas.drawCircle(right, cy, dotRadius, dot);
+        // The track right after the played part (no gap: the handle covers the join), then the handle on top.
+        if (right > x) canvas.drawLine(Math.max(left, x), cy, right, cy, track);
+        canvas.drawCircle(x, cy, dragging ? handle * 1.35f : handle, dot);
 
         if (amplitude > 0.01f) postInvalidateOnAnimation();
     }
