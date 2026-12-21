@@ -44,6 +44,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
@@ -77,7 +83,8 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
                 when {
                     shown != "ok" -> Message(shown, compact, action)
                     compact -> Small(car, own, hidden, action)
-                    else -> Large(car, own, values.getBoolean("dark", true), hidden, values.getBoolean("can_split"), action)
+                    else -> Large(car, own, values.getBoolean("dark", true), hidden, values.getBoolean("can_split"),
+                        values.appIcon(), action)
                 }
             }
         }
@@ -120,18 +127,26 @@ private fun SmallLevel(icon: ImageVector, name: String, percent: Int?, litres: P
 
 // The large card.
 
+/**
+ * Below this height the card is its 2/3 size (owner, 2026-12-21: two cards at a time, Car info taking two thirds): the
+ * tyres then show on a small card with the car across it, so that they fit under battery, fuel, gear and range.
+ */
+private val FULL_HEIGHT = 600.dp
+
 @Composable
-private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>, split: Boolean, action: (String) -> Unit) {
+private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>, split: Boolean, icon: ImageBitmap?, action: (String) -> Unit) =
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val small = maxHeight < FULL_HEIGHT * LocalDensity.current.fontScale.coerceAtLeast(1f)
     Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 10.dp)) {
-        Header(split, action)
+        Header(split, icon, action)
         val parts = (own?.getStringArray("order")?.toList() ?: PARTS).filter { it !in hidden }
         if (parts.isEmpty()) Note(ALL_OFF)
-        // The car's drawing gives way, so that the other parts fit.
-        else Sections(parts, "tyres".takeIf { own != null }, Modifier.weight(1f).padding(top = 4.dp, bottom = 14.dp)) { part ->
+        // The car's drawing gives way, so that the other parts fit (on the small tyre card it has a fixed size).
+        else Sections(parts, "tyres".takeIf { own != null && !small }, Modifier.weight(1f).padding(top = 4.dp, bottom = 14.dp)) { part ->
             when (part) {
                 "levels" -> Levels(car, own)
                 "range" -> GearAndRange(car.getString("gear"), car.combinedRange())
-                "tyres" -> Tyres(car, own, dark)
+                "tyres" -> if (small && own != null) TyresSmall(car, own, dark) else Tyres(car, own, dark)
                 "fuel_use" -> FuelUse(car)
                 "distance" -> Distance(car)
                 "openings" -> Openings(car)
@@ -140,12 +155,17 @@ private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>,
     }
 }
 
+/** BYD Destroyer Services' icon (the extension's "app_icon"), null without it. */
+@Suppress("DEPRECATION")
+private fun Bundle.appIcon(): ImageBitmap? = (get("app_icon") as? Bitmap)?.asImageBitmap()
+
+/** Like the music card's top row (owner, 2026-12-21): the app's icon, no title; then the split button and X. */
 @Composable
-private fun Header(split: Boolean, action: (String) -> Unit) {
+private fun Header(split: Boolean, icon: ImageBitmap?, action: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 10.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Car, null, tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(12.dp))
-        Text("Car info", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        if (icon != null) Image(icon, "Car info", Modifier.size(32.dp))
+        else Icon(Icons.Car, "Car info", Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.weight(1f))
         // No shortcut to BYD Destroyer Services here (owner, 2026-12-20); the music card above or below this one instead.
         if (split) IconButton({ action("split") }) { Icon(Icons.Split, "Show the music card too") }
         IconButton({ action("close") }) { Icon(Icons.Close, "Close the card") }
@@ -167,7 +187,7 @@ private fun Message(status: String, compact: Boolean, action: (String) -> Unit) 
         else -> Triple("Could not read the car's information", "Open", "open")
     }
     Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = if (compact) 0.dp else 10.dp, bottom = 10.dp)) {
-        if (!compact) Header(false, action)
+        if (!compact) Header(false, null, action)
         Row(Modifier.weight(1f).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (status == "loading") {
                 LoadingIndicator()

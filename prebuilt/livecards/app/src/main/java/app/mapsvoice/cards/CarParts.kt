@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
@@ -59,7 +60,8 @@ import kotlin.math.roundToInt
 @Composable
 internal fun Levels(car: Bundle, own: Bundle?) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Level(Icons.Bolt, "Battery", car.int("battery"), null, car.int("range_electric"), Modifier.weight(1f))
-    Level(Icons.Fuel, "Fuel", car.int("fuel"), car.litres(own), car.int("range_fuel"), Modifier.weight(1f))
+    // The percent only (owner, 2026-12-21: no litres beside it).
+    Level(Icons.Fuel, "Fuel", car.int("fuel"), null, car.int("range_fuel"), Modifier.weight(1f))
 }
 
 @Composable
@@ -245,6 +247,78 @@ internal fun Tyres(car: Bundle, own: Bundle?, dark: Boolean, modifier: Modifier 
         }
     }
 }
+
+/**
+ * The tyres on a small card (owner, 2026-12-21: Car info at two thirds of the height, two cards at a time): the car
+ * across the card, its front to the right, each tyre's numbers at its corner. No doors opening and no lights on the car;
+ * the lights' signs stay in the title row.
+ */
+@Composable
+internal fun TyresSmall(car: Bundle, own: Bundle, dark: Boolean, modifier: Modifier = Modifier) {
+    val tyres = car.list("tyres") ?: return
+    val kpa = car.getString("pressure_unit") == "kpa"
+    val label = if (kpa) "kPa" else "psi"
+    fun psi(i: Int) = tyres.getOrNull(i)?.takeIf { it >= 0 }?.let { if (kpa) "$it" else String.format(Locale.US, "%.2f", it / KPA_PER_PSI) }
+    val temps = car.getIntArray("tyre_temps")
+    fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
+    Tile(modifier, ground = destroyer05Ground(dark)) {
+        Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature", Modifier.weight(1f))
+            val lights = car.list("lights")
+            if (lights.rearFog()) FogSign(dark, Modifier.size(24.dp))
+            if (lights.highBeam() || lights.lowBeam()) BeamSign(lights.highBeam(), dark, Modifier.size(24.dp))
+        }
+        // Front to the right, so the car's left side (the driver's, left-hand drive) is on top.
+        val corner = @Composable { name: String, i: Int, side: Alignment.Horizontal ->
+            SmallTyre(name, psi(i), temp(i), label, side)
+        }
+        AcrossCar(
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            left = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { corner("Rear left", 2, Alignment.Start); corner("Rear right", 3, Alignment.Start) } },
+            right = { Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                corner("Front left", 0, Alignment.End); corner("Front right", 1, Alignment.End) } },
+        ) {
+            // The drawing stands upright; turned a quarter clockwise its front points right.
+            Layout({ Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, null, null, Modifier.fillMaxSize()) },
+                Modifier.fillMaxSize().graphicsLayer { rotationZ = 90f }) { m, c ->
+                val upright = m.first().measure(Constraints.fixed(c.maxHeight, c.maxWidth))
+                layout(c.maxWidth, c.maxHeight) { upright.place((c.maxWidth - c.maxHeight) / 2, (c.maxHeight - c.maxWidth) / 2) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallTyre(name: String, psi: String?, temp: String?, unit: String, side: Alignment.Horizontal) =
+    Column(horizontalAlignment = side) {
+        Text(name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Row {
+            Text(psi ?: "–", Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Text(" $unit" + (temp?.let { " · $it" } ?: ""), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+        }
+    }
+
+/** The texts at the sides and the car lying across the middle, as long as fits between them and as tall as the texts. */
+@Composable
+internal fun AcrossCar(modifier: Modifier, left: @Composable () -> Unit, right: @Composable () -> Unit, car: @Composable () -> Unit) =
+    Layout(contents = listOf(left, right, car), modifier) { (lefts, rights, cars), constraints ->
+        val width = constraints.maxWidth
+        val l = lefts.first().measure(Constraints(maxWidth = width / 2))
+        val r = rights.first().measure(Constraints(maxWidth = width / 2))
+        val gap = 8.dp.roundToPx()
+        val height = maxOf(l.height, r.height)
+        // Lying down, the drawing is 1 / DESTROYER_05_ASPECT times as long as it is tall.
+        val room = (width - l.width - r.width - 2 * gap).coerceAtLeast(0)
+        val carHeight = minOf(height, (room * DESTROYER_05_ASPECT).roundToInt())
+        val carWidth = (carHeight / DESTROYER_05_ASPECT).roundToInt().coerceAtMost(room)
+        val c = cars.first().measure(Constraints.fixed(carWidth, carHeight))
+        layout(width, height) {
+            l.place(0, (height - l.height) / 2)
+            r.place(width - r.width, (height - r.height) / 2)
+            c.place(l.width + gap + (room - carWidth) / 2, (height - carHeight) / 2)
+        }
+    }
 
 /**
  * The tyres' texts at the sides and the car's drawing in the middle, as large as it can be without reaching them: its width
