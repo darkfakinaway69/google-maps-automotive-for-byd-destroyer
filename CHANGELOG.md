@@ -48,6 +48,10 @@
 
 ### Fixed
 
+- **Live cards: two cards at a time** could no longer be opened: the new look took away the buttons, the split button with them. Now **hold a card** (a long press) to show the other card too, music and Car info one above the other; with two cards, holding one leaves just that one.
+- **Live cards: the closed Car info tab** showed music notes instead of its battery and fuel signs (the bolt and the pump weren't in the card's list of symbols).
+- **Live card: Car info at a third** has no icon row any more, like the music card at a third: the cards are the same, only their contents differ.
+
 - **BYD battery planner (Hybrid): fuel on arrival disappeared** near the kept level: the car's electric range reads 0 km there, and with nothing learned yet the fuel couldn't be worked out. It now uses BYD Destroyer Services' starting figure (2.9 kWh of driving per litre) until the car's own is learned.
 
 - **BYD battery planner (Hybrid):** the place card's "Arrive with …%" and "Return with …%" now also stop at the level the car keeps, with the fuel after them ("Return with 25% · ⛽ 52%"). They counted down as for an electric car (your photo: "Return with 9%").
