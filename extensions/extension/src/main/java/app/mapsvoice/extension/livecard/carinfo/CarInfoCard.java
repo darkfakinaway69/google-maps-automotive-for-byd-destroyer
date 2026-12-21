@@ -192,6 +192,22 @@ public final class CarInfoCard {
         return dark ? 0xFF1E1F25 : 0xFFEEEDF4;
     }
 
+    /** The battery's percent from the last reading, -1 without one (the closed tab, owner 2026-12-21). */
+    public int battery() {
+        return level("battery");
+    }
+
+    /** The fuel's percent from the last reading, -1 without one. */
+    public int fuel() {
+        return level("fuel");
+    }
+
+    private int level(String key) {
+        Bundle car = values == null ? null : values.getBundle("car");
+        if (car == null || !car.containsKey(key)) return -1;
+        return car.getInt(key, -1);
+    }
+
     public boolean dark() {
         return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
