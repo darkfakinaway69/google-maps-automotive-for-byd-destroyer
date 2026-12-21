@@ -60,6 +60,8 @@ public final class HybridBattery {
     static final int[] HOLDS = {15, 20, 25, 30, 40, 50};
     /** The Destroyer 05 keeps 20% in Auto (owner, 2026-12-20; standing it may dip to 18% before the engine charges). */
     private static final int DEFAULT_HOLD = 20;
+    /** Before anything is learned: Services' starting guess (Wh of driving per litre at the kept level), the 05's tank. */
+    private static final double GUESS_WH_PER_LITRE = 2900, DEFAULT_TANK = 48;
     /** A percentage in Maps' text: "66%", "-12 %", "−12%". */
     private static final Pattern PERCENT = Pattern.compile("([-−]?)(\\d+)(\\s*%)");
 
@@ -177,7 +179,14 @@ public final class HybridBattery {
             double litres = (floor - maps) / 100.0 * capacity / perLitre;
             return (int) Math.max(0, Math.min(100, Math.round(fuel - help - litres / tank * 100)));
         }
-        if (!(capacity > 0) || !(wh > 0) || !(km > 0)) return -1;
+        if (!(capacity > 0)) return -1;
+        if (!(wh > 0) || !(km > 0)) {
+            // Nothing learned yet and no electric range to work from (the car shows 0 km near the kept level, owner's
+            // photo 2026-12-21): BYD Destroyer Services' starting guess, 2.9 kWh of driving per litre at the kept level.
+            if (!(tank > 0)) tank = DEFAULT_TANK;
+            double litres = (floor - maps) / 100.0 * capacity / GUESS_WH_PER_LITRE;
+            return (int) Math.max(0, Math.min(100, Math.round(fuel - help - litres / tank * 100)));
+        }
         double neededKm = (floor - maps) / 100.0 * capacity / wh;
         return (int) Math.max(0, Math.min(100, Math.round(fuel - help - neededKm / km)));
     }
@@ -266,6 +275,20 @@ public final class HybridBattery {
             if (estimate == maps && fuel < 0) return text;
             return text.substring(0, m.start()) + estimate + m.group(3)
                     + (fuel < 0 ? "" : " \u00B7 " + FuelIcon.FALLBACK + " " + fuel + "%") + text.substring(m.end());
+        } catch (Throwable t) {
+            return text;
+        }
+    }
+
+    /**
+     * The low-battery alert's text, from Google's server ("Arriving with 6% battery", owner's photo 2026-12-21, with
+     * "Add charging stop"): in Hybrid the same as the other figures, never below the kept level, with the fuel first
+     * ("Arriving with ⛽ 49% · 20% battery"). Only a text with a percentage changes; the alert's other texts pass as they are.
+     */
+    public static CharSequence alertText(CharSequence text) {
+        try {
+            if (text == null || mode() != HYBRID || text.toString().indexOf('%') < 0) return text;
+            return arrivalText(null, text);
         } catch (Throwable t) {
             return text;
         }

@@ -78,6 +78,7 @@ val hybridBatteryPatch = patch(
         passChargingStops(HYBRID_BATTERY)
         chooseStationShortcuts(HYBRID_BATTERY)
         passArrivalSentences(HYBRID_BATTERY)
+        passAlertTexts(HYBRID_BATTERY)
         val classes = mutableSetOf<String>()
         mapsMethodsWhere { it.stringRef()?.startsWith(INFO_TITLE) == true }.forEach { classes += it.first.type }
         val type = classes.singleOrNull()
