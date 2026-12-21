@@ -246,6 +246,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void carLook() {
         boolean light = car && !carInfo.dark();
         appDots.setColors(light ? 0x1F000000 : 0x33000000, light ? 0xFF1F1F1F : Color.WHITE);
+        if (pill != null) pillShape.setColor(light ? 0x4D000000 : 0x8CFFFFFF);
+        showClosedContent();
         applyBackground();
     }
 
@@ -314,7 +316,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The music card's look follows its size: its two-thirds look has fewer rows. */
     private void applyMedium() {
         boolean m = !car && (splitOn() ? !carBig : size == TWO_THIRDS && !isCompact());
-        if (actionsRow != null) actionsRow.setVisibility(m ? GONE : VISIBLE);
+        // The cover beside the title: smaller at two thirds (owner, 2026-12-21 mockup).
+        if (headerCover != null) {
+            int c = dp(m ? HEADER_COVER_DP : HEADER_COVER_FULL_DP);
+            ViewGroup.LayoutParams lp = headerCover.getLayoutParams();
+            if (lp != null && lp.width != c) {
+                lp.width = lp.height = c;
+                headerCover.setLayoutParams(lp);
+            }
+        }
         if (lyricsButton != null) lyricsButton.setVisibility(m ? GONE : VISIBLE);
         if (m == medium) return;
         medium = m;
@@ -635,6 +645,16 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
     /** Which Live card shows (the pill at the top middle, from two cards on; it hides by itself). */
     private final PageDots appDots;
+    /** The pill at the top middle (see its comment where it is made). */
+    private View pill;
+    private final GradientDrawable pillShape = new GradientDrawable();
+    /** The closed tab's contents: the music card's cover and play or pause, or Car info's battery and fuel. */
+    private LinearLayout closedContent;
+    private ImageView closedCover;
+    private Icon closedPlayIcon;
+    private View[] closedMusic;
+    private TextView closedBattery, closedFuel;
+    private Icon closedBoltIcon, closedFuelIcon;
     /** The card's side is known (the inside padding is set). */
     private boolean sideKnown;
     private boolean swiping;
@@ -689,6 +709,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** Switches between the card's Layouts (shown when its app has two or more on). */
     private ImageView layoutButton;
     private Icon layoutIcon;
+    /** The cover beside the title (owner, 2026-12-21: the new look), and the title and artist's column. */
+    private ImageView headerCover;
+    private LinearLayout headerTexts;
+    private static final int HEADER_COVER_DP = 88, HEADER_COVER_FULL_DP = 120;
+    /** The small card's lyric: the line being sung, up to two lines (owner, 2026-12-21). */
+    private TextView smallLyric;
     /** The app whose card shows (NowPlayingSettings.LiveApps), and each app's layout now (the button's choice). */
     private String cardApp = NowPlayingSettings.LiveApps.YOUTUBE_MUSIC;
     private final java.util.Map<String, String> layoutNow = new java.util.HashMap<>();
@@ -893,40 +919,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         appIcon = new ImageView(context);
         top.addView(appIcon, new LinearLayout.LayoutParams(dp(32), dp(32)));
         top.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
-        if (lyricsOn) {
-            lyricsButton = iconButton(context, new Icon(Icon.LYRICS, TEXT), "Lyrics on or off");
-            lyricsButton.setPadding(dp(12), dp(12), dp(12), dp(12));   // a 24 dp symbol
-            lyricsButton.setOnClickListener(v -> toggleLyrics());
-            LinearLayout.LayoutParams lyricsButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-            lyricsButtonParams.topMargin = -dp(CLOSE_INSET_DP);
-            lyricsButtonParams.rightMargin = dp(4);
-            top.addView(lyricsButton, lyricsButtonParams);
-            showLyricsButton();
-        }
-        // The split button: shows the Car info card too, below (or above) this one (owner, 2026-12-20).
-        splitButton = iconButton(context, new Icon(Icon.SPLIT, TEXT), "Show the Car info card too");
-        splitButton.setPadding(dp(12), dp(12), dp(12), dp(12));
-        splitButton.setOnClickListener(v -> setSplit(true));
-        LinearLayout.LayoutParams splitButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        splitButtonParams.topMargin = -dp(CLOSE_INSET_DP);
-        splitButtonParams.rightMargin = dp(4);
-        top.addView(splitButton, splitButtonParams);
-        splitButton.setVisibility(GONE);
-        // The layout button: shows the layout now; a tap goes to the next one (not on/off: one of several).
-        layoutIcon = new Icon(coverLayout ? Icon.LAYOUT_COVER : Icon.LAYOUT_BACKDROP, TEXT);
-        layoutButton = iconButton(context, layoutIcon, "Change layout");
-        layoutButton.setPadding(dp(12), dp(12), dp(12), dp(12));
-        layoutButton.setOnClickListener(v -> nextLayout());
-        LinearLayout.LayoutParams layoutButtonParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        layoutButtonParams.topMargin = -dp(CLOSE_INSET_DP);
-        layoutButtonParams.rightMargin = dp(4);
-        top.addView(layoutButton, layoutButtonParams);
-        ImageView close = closeButton(context);
-        notTaps.add(close);
-        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        closeParams.rightMargin = -dp(CLOSE_INSET_DP);
-        closeParams.topMargin = -dp(CLOSE_INSET_DP);
-        top.addView(close, closeParams);
+        // Nothing else in the top row (owner, 2026-12-21: the new look, no buttons there). The pill and the page dots
+        // are the card's own (over both cards, see pill); closing is the pull bar beside the card.
         handleView = handle;
 
         // The cover layout's square cover (rounded, Material 3's large shape), in the middle; the app's icon stays at the
@@ -959,7 +953,31 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         coverParams.topMargin = dp(4);
         coverParams.bottomMargin = dp(COVER_GAP_DP);   // room between the cover and the lyrics or title
         handle.addView(coverBox, coverParams);
-        coverBox.setVisibility(coverLayout ? VISIBLE : GONE);
+        coverBox.setVisibility(GONE);   // the cover is beside the title now (header)
+        LinearLayout header = new LinearLayout(context);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        headerParams.topMargin = dp(12);
+        handle.addView(header, headerParams);
+        headerCover = new ImageView(context);
+        headerCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        headerCover.setBackgroundColor(0x26FFFFFF);
+        headerCover.setClipToOutline(true);
+        headerCover.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(COVER_CORNER_DP));
+            }
+        });
+        header.addView(headerCover, new LinearLayout.LayoutParams(dp(HEADER_COVER_DP), dp(HEADER_COVER_DP)));
+        headerTexts = new LinearLayout(context);
+        headerTexts.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams headerTextsParams = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        headerTextsParams.leftMargin = dp(16);
+        header.addView(headerTexts, headerTextsParams);
         // The room between the icon and the title: the lyrics, or the picture when there are none.
         lyricsSpace = new View(context);
         handle.addView(lyricsSpace, new LinearLayout.LayoutParams(1, 0, 1f));
@@ -981,10 +999,11 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         lyricsList.setOrientation(LinearLayout.VERTICAL);
         lyricsScroll.addView(lyricsList, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT,
                 ScrollView.LayoutParams.WRAP_CONTENT));
+        // All the room between the header and the seek bar (owner, 2026-12-21: as many lines as fit).
         LinearLayout.LayoutParams lyricsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(90));   // set by lyricsBox()
-        lyricsParams.topMargin = dp(8);
-        lyricsParams.bottomMargin = dp(24);   // clear of the title
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        lyricsParams.topMargin = dp(12);
+        lyricsParams.bottomMargin = dp(4);
         handle.addView(lyricsScroll, lyricsParams);
         lyricsScroll.setVisibility(GONE);
         // Turned back on (or resized), the lyrics open at the line being sung: hidden, they could not follow it, and
@@ -1022,8 +1041,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         title = scrolling(context, 24, TEXT, true);
         boldText(title);
         artist = scrolling(context, 16, TEXT_DIM, false);
-        handle.addView(title);
-        handle.addView(artist);
+        headerTexts.addView(title);
+        headerTexts.addView(artist);
 
         // Like, shuffle and repeat, on the same columns as play, previous and next under them.
         Columns actions = columns(context);
@@ -1040,6 +1059,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         actionsParams.topMargin = dp(24);
         bigLayout.addView(actions, actionsParams);
         actionsRow = actions;
+        actions.setVisibility(GONE);   // no like, shuffle and repeat row any more (owner, 2026-12-21: fewer buttons)
 
         progress = new WavyProgress(context);
         // A tall strip, so it is easy to catch and drag while driving (owner, 2026-12-21).
@@ -1100,12 +1120,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         smallTopParams.leftMargin = smallTopParams.rightMargin = pad - side;
         smallLayout.addView(smallTop, smallTopParams);
+        smallTop.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout smallTexts = new LinearLayout(context);
         smallTexts.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams smallTextsParams = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         smallTextsParams.rightMargin = dp(4);
-        smallTop.addView(smallTexts, smallTextsParams);
         smallTitle = scrolling(context, 20, TEXT, true);
         boldText(smallTitle);
         smallArtist = scrolling(context, 15, TEXT_DIM, false);
@@ -1120,17 +1140,26 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             }
         });
         smallArt.setClipToOutline(true);
+        // The picture at the left, as on the larger sizes (owner, 2026-12-21: one layout at every size); no X.
         LinearLayout.LayoutParams smallArtParams = new LinearLayout.LayoutParams(dp(SMALL_ART_DP), dp(SMALL_ART_DP));
-        smallArtParams.leftMargin = dp(8);
-        smallArtParams.rightMargin = dp(10);
+        smallArtParams.rightMargin = dp(14);
         smallArtParams.gravity = Gravity.CENTER_VERTICAL;
         smallTop.addView(smallArt, smallArtParams);
-        LinearLayout.LayoutParams smallCloseParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        smallCloseParams.rightMargin = -dp(CLOSE_INSET_DP);
-        smallCloseParams.topMargin = -dp(CLOSE_INSET_DP);
-        ImageView smallClose = closeButton(context);
-        notTaps.add(smallClose);
-        smallTop.addView(smallClose, smallCloseParams);
+        smallTop.addView(smallTexts, smallTextsParams);
+        // The line being sung, wrapping onto a second line when long (owner, 2026-12-21: no cut-off lines).
+        smallLyric = new TextView(context);
+        boldText(smallLyric);
+        smallLyric.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        smallLyric.setTextColor(TEXT);
+        smallLyric.setMaxLines(2);
+        smallLyric.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        smallLyric.setLineSpacing(0, 1.05f);
+        LinearLayout.LayoutParams smallLyricParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        smallLyricParams.leftMargin = smallLyricParams.rightMargin = pad - side;
+        smallLyricParams.topMargin = dp(8);
+        smallLayout.addView(smallLyric, smallLyricParams);
+        smallLyric.setVisibility(GONE);
 
         Columns smallControls = columns(context);
         LinearLayout.LayoutParams smallControlsParams = new LinearLayout.LayoutParams(
@@ -1149,18 +1178,66 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
         // Closed: a slim bar at the screen's edge (tap it, or pull it toward the map, to open the card; drag it up or
         // down to move it). The bar is the card's own shape; this empty view only says what it is.
-        closedView = new View(context);
-        closedView.setContentDescription("Open the music card");
+        // Closed (owner, 2026-12-21: the new look): a tab at the screen's edge that shows what is inside, the song's
+        // cover and play or pause for the music card, the battery and fuel for Car info; tap it to open the card.
+        FrameLayout closedFrame = new FrameLayout(context);
+        closedFrame.setContentDescription("Open the card");
+        closedContent = new LinearLayout(context);
+        closedContent.setOrientation(LinearLayout.VERTICAL);
+        closedContent.setGravity(Gravity.CENTER);
+        closedFrame.addView(closedContent, new FrameLayout.LayoutParams(dp(BAR_W), dp(BAR_H)));
+        closedCover = new ImageView(context);
+        closedCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        closedCover.setClipToOutline(true);
+        closedCover.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(8));
+            }
+        });
+        closedContent.addView(closedCover, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        closedPlayIcon = new Icon(Icon.PLAY, Color.WHITE);
+        ImageView closedPlay = new ImageView(context);
+        closedPlay.setImageDrawable(closedPlayIcon);
+        LinearLayout.LayoutParams closedPlayParams = new LinearLayout.LayoutParams(dp(20), dp(20));
+        closedPlayParams.topMargin = dp(4);
+        closedContent.addView(closedPlay, closedPlayParams);
+        closedMusic = new View[]{closedCover, closedPlay};
+        closedBattery = text(context, 14, Color.WHITE, true);
+        closedFuel = text(context, 14, Color.WHITE, true);
+        closedBattery.setGravity(Gravity.CENTER);
+        closedFuel.setGravity(Gravity.CENTER);
+        closedBoltIcon = new Icon(Icon.BOLT, Color.WHITE);
+        closedFuelIcon = new Icon(Icon.FUEL, Color.WHITE);
+        for (Icon i : new Icon[]{closedBoltIcon, closedFuelIcon}) i.setBounds(0, 0, dp(15), dp(15));
+        closedBattery.setCompoundDrawablesRelative(closedBoltIcon, null, null, null);
+        closedFuel.setCompoundDrawablesRelative(closedFuelIcon, null, null, null);
+        closedBattery.setCompoundDrawablePadding(dp(2));
+        closedFuel.setCompoundDrawablePadding(dp(2));
+        closedContent.addView(closedBattery);
+        closedContent.addView(closedFuel);
+        closedView = closedFrame;
         addView(closedView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         // The page indicators (Material 3 Expressive): in the card's padding, so they never cover its contents.
         appDots = new PageDots(context, false);
         appDots.setColors(0x33000000, Color.WHITE);
+        // At the top right, in line with the app's icon (owner, 2026-12-21: the pill has the middle).
         LayoutParams appDotsParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        appDotsParams.topMargin = dp(7);
+                Gravity.TOP | Gravity.END);
+        appDotsParams.topMargin = dp(PAD_DP + 8);
+        appDotsParams.rightMargin = dp(PAD_DP);
         addView(appDots, appDotsParams);
         appDots.set(1, 0, false);   // hidden until two apps have a card
+        // The pill at the top middle of every card (owner, 2026-12-21: no header bar, no buttons): a tap on the card
+        // changes its size, swiping it sideways changes the card, the bar beside it closes it.
+        pill = new View(context);
+        pillShape.setCornerRadius(dp(3));
+        pillShape.setColor(0x8CFFFFFF);
+        pill.setBackground(pillShape);
+        LayoutParams pillParams = new LayoutParams(dp(40), dp(5), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        pillParams.topMargin = dp(10);
+        addView(pill, pillParams);
 
         // Open: the bar beside the card, on its side facing the map; pull it toward the screen's edge to close.
         pullBar = new PullBar(context);
@@ -1181,7 +1258,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         java.util.Collections.addAll(notTaps, play, previous, next, smallPlay, smallPrevious, smallNext, progress, like,
                 shuffle, repeat);
         if (lyricsButton != null) notTaps.add(lyricsButton);
-        notTaps.add(layoutButton);
+        if (layoutButton != null) notTaps.add(layoutButton);
         showLayoutButton();
         applyColors(ArtColors.DEFAULT, false);
         applyCompact();
@@ -1248,6 +1325,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         boolean playing = Player.isPlaying(s);
         play.setPlaying(playing);
         smallPlay.setPlaying(playing);
+        if (closedPlayIcon != null) closedPlayIcon.setKind(playing ? Icon.PAUSE : Icon.PLAY);
         enable(previous, Player.can(s, PlaybackState.ACTION_SKIP_TO_PREVIOUS));
         enable(next, Player.can(s, PlaybackState.ACTION_SKIP_TO_NEXT));
         enable(smallPrevious, Player.can(s, PlaybackState.ACTION_SKIP_TO_PREVIOUS));
@@ -1471,6 +1549,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // No picture: no drawable at all (an empty bitmap drawable only made Android warn).
         art.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
         cover.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
+        if (headerCover != null) headerCover.setImageDrawable(bitmap == null ? new Icon(Icon.NOTE, TEXT_DIM)
+                : new BitmapDrawable(getResources(), bitmap));
+        if (closedCover != null) closedCover.setImageDrawable(bitmap == null ? new Icon(Icon.NOTE, TEXT_DIM)
+                : new BitmapDrawable(getResources(), bitmap));
         coverGhost.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
         if (bitmap == null) {   // no picture: a note on a soft tile
             smallArt.setImageDrawable(new Icon(Icon.NOTE, TEXT_DIM));
@@ -1712,12 +1794,44 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** The pill showing which card this is: only with two or more, and on the small card only with a Car info page. */
     private void updateDots(boolean flash) {
+        if (pill != null) {
+            int p = closed ? GONE : VISIBLE;
+            if (pill.getVisibility() != p) pill.setVisibility(p);
+        }
+        showClosedContent();
         boolean large = !closed && (!shownCompact || carOn()) && getVisibility() == VISIBLE;
         if (!large) {
             appDots.hideNow();
             return;
         }
         appDots.set(pages().size(), cardIndex(), flash);   // from two on
+    }
+
+    /** The closed tab: the music card's cover and play/pause, or Car info's battery and fuel, in the bar's colours. */
+    private void showClosedContent() {
+        if (closedContent == null) return;
+        boolean onCar = car;
+        for (View v : closedMusic) v.setVisibility(onCar ? GONE : VISIBLE);
+        int battery = carInfo == null ? -1 : carInfo.battery(), fuel = carInfo == null ? -1 : carInfo.fuel();
+        closedBattery.setVisibility(onCar ? VISIBLE : GONE);
+        closedFuel.setVisibility(onCar ? VISIBLE : GONE);
+        if (onCar) {
+            closedBattery.setText(battery >= 0 ? battery + "%" : "–");
+            closedFuel.setText(fuel >= 0 ? fuel + "%" : "–");
+            closedContent.setContentDescription("Open Car info: battery " + (battery >= 0 ? battery + "%" : "unknown")
+                    + ", fuel " + (fuel >= 0 ? fuel + "%" : "unknown"));
+        } else closedContent.setContentDescription("Open the music card");
+        // On the bar's colour: dark by day, light at night.
+        int ink = closedColor == 0xFFE3E3E3 ? 0xFF1F1F1F : Color.WHITE;
+        closedBattery.setTextColor(ink);
+        closedFuel.setTextColor(ink);
+        if (closedPlayIcon != null) closedPlayIcon.setColor(ink);
+        if (closedBoltIcon != null) {
+            closedBoltIcon.setColor(ink);
+            closedFuelIcon.setColor(ink);
+        }
+        int c = closed && !morphing ? VISIBLE : GONE;
+        if (closedContent.getVisibility() != c) closedContent.setVisibility(c);
     }
 
     /** Where the page shown is among {@link #pages}. */
@@ -1795,9 +1909,23 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return NowPlayingSettings.LiveApps.YOUTUBE_MUSIC.equals(MusicApps.of(pkg));
     }
 
+    /** The small card's lyric: the line being sung (timed lyrics only), else nothing. */
+    private void showSmallLyric() {
+        if (smallLyric == null) return;
+        CharSequence line = null;
+        if (lyricsSynced && lyricsScroll.getVisibility() == VISIBLE && !hidingLyrics
+                && litLine >= 0 && litLine < lyricsList.getChildCount()) {
+            line = ((TextView) lyricsList.getChildAt(litLine)).getText();
+        }
+        boolean show = line != null && line.toString().trim().length() > 0;
+        if (show) smallLyric.setText(line.toString().trim());
+        int v = show ? VISIBLE : GONE;
+        if (smallLyric.getVisibility() != v) smallLyric.setVisibility(v);
+    }
+
     /** Lyrics on the card: the patch option, the card's lyrics button, and room for them on this screen. */
     private boolean lyricsWanted() {
-        return lyricsOn && !lyricsHidden && !medium;
+        return lyricsOn && !lyricsHidden;   // at two thirds too (owner, 2026-12-21)
     }
 
     /** The lyrics button: lyrics on or off, the card keeps its size (the song's picture shows when they are off). */
@@ -1819,6 +1947,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      * to its place) and the lyrics rise and fade in; off, they fade out quickly, then the room closes the same way.
      */
     private void setLyricsShown(boolean shown) {
+        if (!shown && smallLyric != null) smallLyric.setVisibility(GONE);
         boolean visible = lyricsScroll.getVisibility() == VISIBLE;
         boolean showing = visible && !hidingLyrics;
         if (shown == showing) return;
@@ -1848,7 +1977,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** The room above the title: free space in the first layout (the picture shows there), none with the cover. */
     private void applySpace() {
-        int space = coverBox.getVisibility() == VISIBLE ? GONE : VISIBLE;
+        // Without lyrics the free room keeps the seek bar and buttons at the bottom.
+        int space = lyricsScroll.getVisibility() == VISIBLE ? GONE : VISIBLE;
         if (lyricsSpace.getVisibility() != space) lyricsSpace.setVisibility(space);
     }
 
@@ -2097,12 +2227,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 ((TextView) lyricsList.getChildAt(i)).setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
             }
         }
-        ViewGroup.LayoutParams lp = lyricsScroll.getLayoutParams();
-        int h = lyricsBoxHeight();
-        if (lp != null && lp.height != h) {
-            lp.height = h;
-            lyricsScroll.setLayoutParams(lp);
-        }
+        // Its height: all the room between the header and the seek bar (its weight), since 2026-12-21.
     }
 
     private TextView lyricsText(String text, float sp) {
@@ -2135,6 +2260,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             now.setTextColor(TEXT);
             now.setTypeface(fontWeight(BOLD));
         }
+        showSmallLyric();
         if (!touchingLyrics) {   // a new line ends reading by hand
             scrolledAt = 0;
             main.removeCallbacks(backToLine);
@@ -2394,6 +2520,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** The end of a transform (or none was shown): the plain card at its place. */
     private void finishMorph() {
+        if (closedContent != null) closedContent.post(this::showClosedContent);
         fillCard(art0);
         fillCard(scrim0);
         if (carView != null) fillCard(carView);
@@ -2452,7 +2579,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     // was on, with space between it and the edge. Its touch area is much wider and taller than the bar.
 
     /** The bar: {@link #BAR_W} x {@link #BAR_H} dp, {@link #BAR_EDGE} dp from the screen's edge. Touch area in dp. */
-    private static final int BAR_W = 6, BAR_H = 72, BAR_TOUCH_W = 72, BAR_TOUCH_H = 160;
+    // A tab with the card's contents since 2026-12-21 (owner: the battery and fuel, or the cover, at a glance).
+    private static final int BAR_W = 64, BAR_H = 84, BAR_TOUCH_W = 100, BAR_TOUCH_H = 160;
     /** The closed bar's space from the screen's edge: the same as the open bar's from the card. */
     private static final int BAR_EDGE = PullBar.GAP_DP;
     /** The card (and so its bar) is at the right edge of Maps' screen. */
@@ -2509,6 +2637,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
+        if (closedContent != null && closed) {
+            RectF bar = barRect(right - left, bottom - top);
+            closedContent.layout(Math.round(bar.left), Math.round(bar.top), Math.round(bar.right), Math.round(bar.bottom));
+        }
         if (splitOn() && !morphing) {
             int w = right - left;
             // At their new sizes, where their regions are now (see moveSplit); the clips cut what is outside.
@@ -2645,11 +2777,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // Lyrics (with a little fade above and below, and their margins) and, in the cover layout, the cover: the room
         // the roomier layout needs, so the card is as tall in every layout (changing layout never changes its height).
         int line = lyricsLine(lyricsSize());
-        int backdrop = lyricsOn ? 3 * line + dp(32) : 0;
-        int cover = (lyricsOn ? 2 * line + dp(32) : 0) + dp(COVER_MIN_DP);
-        fullBigH = h + Math.max(backdrop, cover);
-        // The least it can be: one line of lyrics and a small cover (see lean).
-        minBigH = h + Math.max(lyricsOn ? line + dp(32) : 0, (lyricsOn ? line + dp(32) : 0) + dp(LEAN_COVER_DP));
+        // The header (cover, title, artist) is measured above; the lyrics take the room left: three lines to be roomy,
+        // one at the least (owner, 2026-12-21: the new look).
+        fullBigH = h + (lyricsOn ? 3 * line + dp(16) : 0);
+        minBigH = h + (lyricsOn ? line + dp(16) : 0);
         return minBigH;
     }
 
@@ -2663,7 +2794,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     /** The small Car info page's height, at the usual text size; the large one's least height. */
-    private static final int CAR_SMALL_DP = 116, CAR_LARGE_DP = 250;
+    private static final int CAR_SMALL_DP = 180, CAR_LARGE_DP = 250;
 
     /** The small card's height at the open width. */
     private int smallHeight() {

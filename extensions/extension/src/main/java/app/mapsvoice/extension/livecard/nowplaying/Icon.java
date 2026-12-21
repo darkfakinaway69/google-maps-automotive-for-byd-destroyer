@@ -22,6 +22,11 @@ final class Icon extends Drawable {
     static final int LIKE = 9, LIKED = 10, SHUFFLE = 11, REPEAT = 12, REPEAT_ONE = 13;
     /** Two cards, one above the other: shows the Car info card too. */
     static final int SPLIT = 14;
+    /** The closed Car info tab (owner, 2026-12-21): the battery's bolt and a solid fuel pump, as on the card. */
+    static final int BOLT = 15, FUEL = 16;
+    private static final String SVG_BOLT = "M520-880L160-400L440-400L400-80L760-560L480-560Z";
+    private static final String SVG_FUEL = "M240-840h240q80 0 80 80v640H160v-640q0-80 80-80zM260-740v160h200v-160z"
+            + "M560-560h64q80 0 80 80v200q0 40 40 40t40-40v-336L692-708l56-56 92 92q24 24 24 56v336q0 120-120 120t-120-120v-200H560z";
 
     /** play_arrow, filled */
     private static final String SVG_PLAY_ARROW_FILL =
@@ -141,6 +146,10 @@ final class Icon extends Drawable {
                 return SVG_SHUFFLE;
             case SPLIT:
                 return SVG_SPLIT;
+            case BOLT:
+                return SVG_BOLT;
+            case FUEL:
+                return SVG_FUEL;
             case REPEAT:
                 return SVG_REPEAT;
             default:

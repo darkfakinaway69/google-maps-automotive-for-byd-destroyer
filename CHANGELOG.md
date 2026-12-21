@@ -20,6 +20,13 @@
 
 ### Changed
 
+- **Live cards: the new look** (the mockup chosen on 2026-12-21). **One layout at every size** for both cards, only the middle changes:
+  - **Top:** the app's icon, a **pill** in the middle and the page dots at the right. **No buttons** there any more (no X, split, layout or lyrics button).
+  - **Music:** the **cover beside the title and artist**, the **lyrics** filling the middle (at two thirds too; at a third the line being sung, wrapping onto a second line), and at the bottom the seek bar and **play/pause, previous, next**. No like, shuffle and repeat row.
+  - **Car info:** **battery and fuel** side by side; the middle shows nothing at a third, the **four tyres as tiles** at two thirds and the **tyres around the car** at the full height; at the bottom always the **gear (P R N D) and the range**.
+  - **Tap** a card to change its size (a third → two thirds → full), **swipe it sideways** to switch between music and Car info, **pull the bar beside it** to close it.
+  - **Closed**, a card is a **tab at the screen's edge** showing what is inside: the song's **cover and play/pause**, or Car info's **battery and fuel**. Tap it to open the card again.
+
 - **Live card: music:** one album art look, the **cover** (no more backdrop look, layout button or Layout setting). The **seek bar** is a plain line (no wave) with a round **handle** to drag, on a taller strip that is easier to catch, and with more room between it and the play/pause button.
 - **Live card: Car info:** a **solid, bigger fuel icon**, easier to spot at a glance (the battery's bolt is as big). The car's drawing shows the **rear fog lamp's** glow **longer** behind the car, so it is easy to notice.
 
