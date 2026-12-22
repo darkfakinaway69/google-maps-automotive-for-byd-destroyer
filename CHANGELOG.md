@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.5
+
+### Fixed
+
+- **Live card: restored mini-card separation across all 22 colorways.** Separated the outer card surface (`surfaceContainer`) from the Battery, Fuel, and Tyre mini-cards (`surfaceContainerHigh`) in both light and dark modes.
+
 ## 1.3.4
 
 ### Added
