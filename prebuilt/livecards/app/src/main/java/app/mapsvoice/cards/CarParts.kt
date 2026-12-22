@@ -226,7 +226,7 @@ internal fun Tyres(car: Bundle, own: Bundle?, dark: Boolean, modifier: Modifier 
     // °C, only there when the car reports it (BYD Destroyer Services API 6). Below zero is a real value, so not list().
     val temps = car.getIntArray("tyre_temps")
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
-    Tile(modifier, ground = if (own == null) null else destroyer05Ground(dark)) {
+    Tile(modifier) {
         // Always as tall as the signs, so that the car doesn't move when one comes on (owner, 2026-12-20).
         Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature", Modifier.weight(1f))
@@ -244,7 +244,7 @@ internal fun Tyres(car: Bundle, own: Bundle?, dark: Boolean, modifier: Modifier 
             Modifier.fillMaxWidth().weight(1f).heightIn(min = if (temps == null) 170.dp else 200.dp),   // low, so that another section fits below (owner)
             left = { left(Modifier) }, right = { right(Modifier) },
         ) {
-            Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxSize())
+            Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxSize(), wheelColor = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -263,7 +263,7 @@ internal fun TyresSmall(car: Bundle, own: Bundle, dark: Boolean, modifier: Modif
     val temps = car.getIntArray("tyre_temps")
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
     // No title row, to fit at two thirds on the car's screen: the light signs sit above the car instead.
-    Tile(modifier, ground = destroyer05Ground(dark)) {
+    Tile(modifier) {
         val lights = car.list("lights")
         // Front to the right, so the car's left side (the driver's, left-hand drive) is on top.
         val corner = @Composable { name: String, i: Int, side: Alignment.Horizontal ->
@@ -282,7 +282,7 @@ internal fun TyresSmall(car: Bundle, own: Bundle, dark: Boolean, modifier: Modif
                     Box(Modifier.size(20.dp)) { if (lights.highBeam() || lights.lowBeam()) BeamSign(lights.highBeam(), dark, Modifier.size(20.dp)) }
                 }
                 // The drawing stands upright; turned a quarter clockwise its front points right. As large as fits.
-                Layout({ Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, null, null, Modifier.fillMaxSize()) },
+                Layout({ Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, null, null, Modifier.fillMaxSize(), wheelColor = MaterialTheme.colorScheme.primary) },
                     Modifier.fillMaxWidth().weight(1f)) { m, c ->
                     val h = minOf(c.maxHeight, (c.maxWidth * DESTROYER_05_ASPECT).roundToInt())
                     val w = (h / DESTROYER_05_ASPECT).roundToInt().coerceAtMost(c.maxWidth)

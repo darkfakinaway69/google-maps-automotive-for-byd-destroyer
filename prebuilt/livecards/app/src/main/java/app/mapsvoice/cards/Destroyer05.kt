@@ -231,7 +231,7 @@ private val LENS = Color(0xFF2B313C)
  * within the drawing (SWING).
  */
 @Composable
-internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean, lights: List<Int>?, doors: List<Int>?, modifier: Modifier) {
+internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean, lights: List<Int>?, doors: List<Int>?, modifier: Modifier, wheelColor: Color = WHEEL) {
     val open = List(6) { i ->
         animateFloatAsState(if (doors?.getOrNull(i) == 1) 1f else 0f, spring(0.75f, Spring.StiffnessLow), label = "door")
     }
@@ -265,8 +265,8 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
             translate(0f, 1.5f) { for (width in SHADOW) drawPath(BODY, Color.Black, alpha = 0.035f, style = Stroke(width)) }
             for (side in 0..1) side(side) {
                 // Mostly under the body: only their outer edges show.
-                drawRoundRect(WHEEL, Offset(18f, FRONT_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
-                drawRoundRect(WHEEL, Offset(15.2f, REAR_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
+                drawRoundRect(wheelColor, Offset(18f, FRONT_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
+                drawRoundRect(wheelColor, Offset(15.2f, REAR_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
                 // On the front door: it turns with it, and so stays by the hinge.
                 rotate(FRONT_DOOR.angle * open[side].value, FRONT_DOOR.hinge) {
                     drawPath(MIRROR, paint.mirrors)
