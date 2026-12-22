@@ -53,7 +53,7 @@ public final class CarInfoCard {
      * BYD Destroyer Services 1.4.10 or newer says when the gear, lights, doors or windows change (it listens to the car
      * while this card reads it): read again at once instead of on the next 2-second reading (owner, 2026-12-19).
      */
-    private static final android.net.Uri CHANGES = android.net.Uri.parse("content://com.overlay.byd.destroyer.services.car/car_info");
+    private static final android.net.Uri CHANGES = android.net.Uri.parse("content://com.gil.byd.destroyer.services.car/car_info");
     private final android.database.ContentObserver changes = new android.database.ContentObserver(main) {
         @Override
         public void onChange(boolean self) {

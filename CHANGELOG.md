@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+### Changed
+
+- **Breaking — updated for the new BYD Destroyer package names:** Updated all references from `com.overlay.byd.destroyer.*` to **`com.gil.byd.destroyer.services`** and **`com.gil.byd.destroyer.assistant`**.
+- **Action required:** Update **BYD Destroyer Services** to **`1.6.0+`** and **BYD Destroyer Assistant** to **`1.1.0+`**, and **re-patch Google Maps** (as well as YouTube Music and Spotify) — older versions will stop working.
+
 ## 1.3.6
 
 ### Fixed
