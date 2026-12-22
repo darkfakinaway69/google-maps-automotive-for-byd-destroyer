@@ -81,7 +81,7 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
     CardTheme(values.getBoolean("dark", true), fonts, car.getString("theme")) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
             // Its size (owner, 2026-12-21): a third, two thirds or the full height, as every card has.
-            val size = values.getString("size") ?: if (values.getBoolean("compact")) "third" else "full"
+            val size = values.getString("size") ?: "full"
             AnimatedContent(
                 targetState = status,
                 transitionSpec = {
@@ -254,7 +254,7 @@ private fun Header(icon: ImageBitmap?, themeId: String? = null, dark: Boolean = 
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Message(status: String, compact: Boolean, icon: ImageBitmap?, action: (String) -> Unit) {
+private fun Message(status: String, third: Boolean, icon: ImageBitmap?, action: (String) -> Unit) {
     val (text, button, act) = when (status) {
         "loading" -> Triple("Reading the car", null, "")
         "missing" -> Triple("Install BYD Destroyer Services to see your car's information", null, "")
@@ -265,17 +265,17 @@ private fun Message(status: String, compact: Boolean, icon: ImageBitmap?, action
         else -> Triple("Could not read the car's information", "Open", "open")
     }
     Column(Modifier.fillMaxSize().padding(bottom = 10.dp)) {
-        if (!compact) Header(icon)
+        if (!third) Header(icon)
         Row(Modifier.weight(1f).padding(start = 24.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             if (status == "loading") {
                 LoadingIndicator()
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(text, style = if (compact) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium)
-                if (button != null && !compact) Button({ action(act) }) { Text(button) }
+                Text(text, style = if (third) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium)
+                if (button != null && !third) Button({ action(act) }) { Text(button) }
             }
-            if (compact && button != null) Button({ action(act) }) { Text(button) }
+            if (third && button != null) Button({ action(act) }) { Text(button) }
         }
     }
 }
