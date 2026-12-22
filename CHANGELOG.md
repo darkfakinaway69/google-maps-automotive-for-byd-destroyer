@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.6
+
+### Fixed
+
+- **Live cards: opening and closing split cards from the edge tab.** Fixed the animation so the music card and Car info card each animate directly in their actual top/bottom slots with separate rounded backgrounds, instead of sliding the music card at the bottom over one solid dark box.
+
+### Changed
+
+- **Live cards: cleaned up legacy internal size naming.** Renamed leftover `small`/`big`/`compact`/`medium` identifiers to `third`/`two_thirds`/`full` (`expanded`) across `NowPlayingCard`, `NowPlayingSettings`, `CarInfoCard`, and `CarCard`, and removed unused legacy preference and bundle fallbacks.
+
 ## 1.3.5
 
 ### Fixed
