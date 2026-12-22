@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.1
+
+### Changed
+
+- **Live card: Car info:** Always displays BYD Destroyer Services' actual launcher icon (matching YouTube Music and Spotify) instead of a hardcoded steering wheel vector; hides the top icon row on `2/3` as well as `1/3` (shown on `3/3` only) for extra vertical room.
+- **README screenshots:** Replaced outdated Now playing and Car info screenshots with fresh live captures (`1/3`, `2/3`, `3/3`, and **Split view**).
+
+### Fixed
+
+- **Live card: Car info (`240 dpi` / split view):** Prevented the `2/3` tyre tiles and `1/3` gear circle (`D`) from clipping by adding bottom padding to `GearAndRangeRow`, adjusting `TyreTiles` spacing, and raising `CAR_THIRD_DP` from `180` to `204`.
+
 ## 1.4.0
 
 ### Changed
