@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2
+
+### Changed
+
+- **Live card: Car info colorway syncs with BYD Destroyer Services.** Reads the `theme` choice (`nebula`, `aurora`, or `prism`) from BYD Destroyer Services `1.5.1+` and applies the matching light/dark Material 3 palette from **BYD Destroyer Assistant** (falls back to **Nebula** when unset).
+
 ## 1.3.1
 
 ### Added
