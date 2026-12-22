@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.4
+
+### Added
+
+- **Live card: all 22 BYD Destroyer Assistant colorways.** Supports every theme from BYD Destroyer Services `1.5.3+` (`Nebula`, `Aurora`, `Prism`, `Sapphire`, `Scarlet`, `Tangerine`, `Gold`, `Lime`, `Emerald`, `Cyan`, `Blue`, `Violet`, `Magenta`, `Purple`, `Pink`, `Red`, `Orange`, `Yellow`, `Green`, `Teal`, `Sky`, and `Mono`).
+- **Live card: dynamic steering wheel icon.** The top-left steering wheel badge on the **Car info** card now updates its gradient to match the active theme (the app's launcher icon remains unchanged).
+
 ## 1.3.3
 
 ### Changed

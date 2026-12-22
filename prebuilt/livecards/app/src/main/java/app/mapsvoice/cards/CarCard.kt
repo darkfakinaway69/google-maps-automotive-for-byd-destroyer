@@ -112,7 +112,7 @@ private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitma
             transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },
             label = "header",
         ) { showHeader ->
-            if (showHeader) Header(icon) else Spacer(Modifier.height((14.dp - TILES_TOP).coerceAtLeast(0.dp)))
+            if (showHeader) Header(icon, car.getString("theme"), dark) else Spacer(Modifier.height((14.dp - TILES_TOP).coerceAtLeast(0.dp)))
         }
         val sides = Modifier.padding(horizontal = 14.dp)
         Row(sides.padding(top = TILES_TOP), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -203,11 +203,47 @@ private fun Bundle.appIcon(): ImageBitmap? = (get("app_icon") as? Bitmap)?.asIma
 /** The top row, as on the music card: the app's icon only (the pill and dots are the card's, drawn over it). */
 // In the music card's place: its 32 dp icon 24 dp from the left and the top.
 @Composable
-private fun Header(icon: ImageBitmap?) {
+private fun Header(icon: ImageBitmap?, themeId: String? = null, dark: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, top = 24.dp, end = 24.dp), verticalAlignment = Alignment.Top) {
         val at = Modifier.size(32.dp)
-        // BYD Destroyer Services' icon; without it (not installed, or in the preview pictures) one in its shape.
-        if (icon != null) Image(icon, "Car info", at.clip(RoundedCornerShape(8.dp)))
+        if (themeId != null) {
+            // Dynamic Destroyer 05 steering wheel tinted with the active colorway's Logo gradient (like Assistant's in-app logo).
+            val colors = logoGradient(themeId, dark)
+            val badgeBg = if (dark) androidx.compose.ui.graphics.Color(0xFF0E0D15) else androidx.compose.ui.graphics.Color.White
+            Box(at.background(badgeBg, CircleShape), contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    val s = size.minDimension / 108f
+                    val brush = Brush.linearGradient(
+                        colors = colors,
+                        start = androidx.compose.ui.geometry.Offset(30f * s, 76f * s),
+                        end = androidx.compose.ui.geometry.Offset(78f * s, 32f * s),
+                    )
+                    val rim = androidx.compose.ui.graphics.vector.PathParser()
+                        .parsePathString("M36.64,54.50 C36.64,44.82 44.39,38.06 54.00,38.06 C63.61,38.06 71.36,44.82 71.36,54.50 C71.36,62.90 66.61,70.94 60.76,70.94 L47.24,70.94 C41.39,70.94 36.64,62.90 36.64,54.50 Z")
+                        .toPath()
+                    val spokeB = androidx.compose.ui.graphics.vector.PathParser()
+                        .parsePathString("M47.31,57.61 L51.19,69.92 L56.81,69.92 L60.69,57.61")
+                        .toPath()
+                    val spokeLR = androidx.compose.ui.graphics.vector.PathParser()
+                        .parsePathString("M37.38,52.8 L47.24,51.6 L47.24,58.2 L37.38,57.2 Z M70.62,52.8 L60.76,51.6 L60.76,58.2 L70.62,57.2 Z")
+                        .toPath()
+                    val hub = androidx.compose.ui.graphics.vector.PathParser()
+                        .parsePathString("M48.2,49.4 Q54.00,48.3 59.8,49.4 Q62.3,49.9 62.3,53.0 L60.8,60.8 Q60.3,63.0 58.2,63.0 L49.8,63.0 Q47.7,63.0 47.2,60.8 L45.7,53.0 Q45.7,49.9 48.2,49.4 Z")
+                        .toPath()
+                    val k = 1.65f * s
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val m = androidx.compose.ui.graphics.Matrix().apply {
+                        translate(cx, cy); scale(k, k); translate(-54f, -54.5f)
+                    }
+                    rim.transform(m); spokeB.transform(m); spokeLR.transform(m); hub.transform(m)
+                    drawPath(rim, brush, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.4f * k, cap = androidx.compose.ui.graphics.StrokeCap.Butt, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    drawPath(spokeB, brush, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.2f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    drawPath(spokeLR, brush)
+                    drawPath(hub, brush)
+                }
+            }
+        } else if (icon != null) Image(icon, "Car info", at.clip(RoundedCornerShape(8.dp)))
         else Box(at.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
             Icon(Icons.Car, "Car info", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
         }
