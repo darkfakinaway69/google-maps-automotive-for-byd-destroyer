@@ -3009,7 +3009,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     /** The small Car info page's height, at the usual text size; the large one's least height. */
-    private static final int CAR_THIRD_DP = 180, CAR_EXPANDED_DP = 250;
+    private static final int CAR_THIRD_DP = 204, CAR_EXPANDED_DP = 250;
 
     /** The small card's height at the open width. */
     private int thirdContentHeight() {
