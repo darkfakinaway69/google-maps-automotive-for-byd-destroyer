@@ -78,7 +78,7 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
     val status = values.getString("status") ?: "loading"
     val car = values.getBundle("car") ?: Bundle.EMPTY
     val own = values.getBundle("destroyer05")
-    CardTheme(values.getBoolean("dark", true), fonts) {
+    CardTheme(values.getBoolean("dark", true), fonts, car.getString("theme")) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
             // Its size (owner, 2026-12-21): a third, two thirds or the full height, as every card has.
             val size = values.getString("size") ?: if (values.getBoolean("compact")) "third" else "full"
