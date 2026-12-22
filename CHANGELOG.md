@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.3
+
+### Changed
+
+- **Live card: Car info matches the active theme throughout.** Removed the blue-grey gradient behind the Destroyer 05 drawing so the tyre card matches the other flat tiles, and tinted the car's tyres with the active theme's primary colour (**Nebula**, **Aurora**, or **Prism** from BYD Destroyer Services).
+
 ## 1.3.2
 
 ### Changed
