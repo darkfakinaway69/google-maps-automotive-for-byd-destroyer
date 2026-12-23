@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.2
+
+### Changed
+
+- **Live card: Car info (`2/3`):** Replaced the 2×2 tyre tiles on BYD Destroyer 05 with the **horizontal car drawing** and all live animations (doors, hood, trunk, headlights, tail lights, turn signals, rear fog lamp), fixed light indicator slots at top center, and corner tyre readouts matching `3/3` typography (`bodyMedium` labels and `titleMedium` bold values).
+- **Live card: Car info (`2/3` & `3/3`):** Restored the cool slate-blue/dark gradient background (`destroyer05Ground` / `destroyer05GroundHorizontal`, matching BYD Settings) so the headlight glow is clearly visible on light cards.
+- **README screenshots:** Updated the Car info `2/3` and `3/3` screenshots to show the horizontal car view, restored gradient, real launcher icon, and Google Sans font.
+
+### Fixed
+
+- **Live cards: Google Sans font missing in release builds.** Added `keep.xml` so R8 keeps `google_sans_400`, `google_sans_500`, and `google_sans_700` inside `livecards.bin`; all live cards now render with Google Sans as intended.
+
 ## 1.4.1
 
 ### Changed
