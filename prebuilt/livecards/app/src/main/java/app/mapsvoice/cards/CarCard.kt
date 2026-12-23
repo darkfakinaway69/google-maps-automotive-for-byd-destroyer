@@ -131,11 +131,61 @@ private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitma
         ) { shownSize ->
             when (shownSize) {
                 "third" -> Spacer(Modifier.fillMaxSize())
-                "two_thirds" -> TyreTiles(car, Modifier.fillMaxSize())
+                "two_thirds" -> if (own != null) TyresHorizontal(car, own, dark, Modifier.fillMaxSize()) else TyreTiles(car, Modifier.fillMaxSize())
                 else -> Tyres(car, own, dark, Modifier.fillMaxSize())
             }
         }
         GearAndRangeRow(car.getString("gear"), car.combinedRange())
+    }
+
+/**
+ * The four tyres around the car drawn horizontally (two thirds, Destroyer 05): front points right so the driver's
+ * (left) side is on top. All live animations (doors, hood, trunk, headlights, tail lights, turn signals, rear fog)
+ * work in the rotated drawing without overlapping the corner readouts.
+ */
+@Composable
+private fun TyresHorizontal(car: Bundle, own: Bundle, dark: Boolean, modifier: Modifier) {
+    val tyres = car.list("tyres")
+    val kpa = car.getString("pressure_unit") == "kpa"
+    fun psi(i: Int) = tyres?.getOrNull(i)?.takeIf { it >= 0 }
+        ?.let { if (kpa) "$it kPa" else String.format(Locale.US, "%.1f psi", it / KPA_PER_PSI) } ?: "–"
+    val temps = car.getIntArray("tyre_temps")
+    fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { " · $it°" } ?: ""
+    val lights = car.list("lights")
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.fillMaxSize().background(destroyer05GroundHorizontal(dark)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                CornerTyre("Rear left", psi(2) + temp(2), Alignment.Start)
+                Row(Modifier.weight(1f).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(20.dp)) { if (lights.rearFog()) FogSign(dark, Modifier.size(20.dp)) }
+                    Box(Modifier.size(20.dp)) { if (lights.highBeam() || lights.lowBeam()) BeamSign(lights.highBeam(), dark, Modifier.size(20.dp)) }
+                }
+                CornerTyre("Front left", psi(0) + temp(0), Alignment.End)
+            }
+            Layout(
+                { Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, lights, car.list("doors"), Modifier.fillMaxSize(), wheelColor = MaterialTheme.colorScheme.primary) },
+                Modifier.fillMaxWidth().weight(1f).padding(vertical = 2.dp),
+            ) { m, c ->
+                val carHeight = minOf(c.maxHeight, (c.maxWidth * DESTROYER_05_ASPECT).roundToInt())
+                val carWidth = (carHeight / DESTROYER_05_ASPECT).roundToInt().coerceAtMost(c.maxWidth)
+                val upright = m.first().measure(Constraints.fixed(carHeight, carWidth))
+                layout(c.maxWidth, c.maxHeight) {
+                    upright.placeWithLayer((c.maxWidth - carHeight) / 2, (c.maxHeight - carWidth) / 2) { rotationZ = 90f }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                CornerTyre("Rear right", psi(3) + temp(3), Alignment.Start)
+                CornerTyre("Front right", psi(1) + temp(1), Alignment.End)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CornerTyre(name: String, value: String, side: Alignment.Horizontal) =
+    Column(horizontalAlignment = side) {
+        Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
     }
 
 /** The four tyres as tiles, two by two (two thirds): pressure and temperature, each where its wheel is. */
