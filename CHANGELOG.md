@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.3
+
+### Added
+
+- **Live card: Car info (`3/3`):** Added the **Fuel use** card directly below **Vehicle status** — all three cards (**Battery & Fuel**, **Vehicle status**, **Fuel use**) fit on `3/3` without scrolling. **Last 50 km** appears first, followed by **Average**, with larger `bodyMedium` labels and `titleLarge` bold numbers (plus measured real fuel use on the title row when available).
+- **Live card: Car info (all sizes):** Added a compact **`EV` / `HEV` drive mode pill** centered between `P R N D` and `Range`, reading the existing `drive_mode` field from BYD Destroyer Services with zero extra polling or overhead.
+
+### Changed
+
+- **Live card: Car info (`3/3`):** Renamed `"Tyre pressure and temperature"` to **`Vehicle status`**.
+- **BYD Settings → Live cards → Car info:** Removed the obsolete "Shown on the card" / ordering toggles. Settings now show only the live car preview, **Car colour**, and **Sunroof** in a balanced two-column layout.
+- **README screenshots:** Updated the Car info `1/3`, `3/3`, and settings screenshots to show the new **Vehicle status**, **Fuel use**, **`EV` / `HEV` pill**, and simplified settings dialog.
+
 ## 1.4.2
 
 ### Changed
