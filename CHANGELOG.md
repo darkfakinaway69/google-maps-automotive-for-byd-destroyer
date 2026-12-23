@@ -1,6 +1,59 @@
 # Changelog
 
-## 1.3.1-dev.26
+## 1.4.1
+
+### Changed
+
+- **Live card: Car info:** Always displays BYD Destroyer Services' actual launcher icon (matching YouTube Music and Spotify) instead of a hardcoded steering wheel vector; hides the top icon row on `2/3` as well as `1/3` (shown on `3/3` only) for extra vertical room.
+- **README screenshots:** Replaced outdated Now playing and Car info screenshots with fresh live captures (`1/3`, `2/3`, `3/3`, and **Split view**).
+
+### Fixed
+
+- **Live card: Car info (`240 dpi` / split view):** Prevented the `2/3` tyre tiles and `1/3` gear circle (`D`) from clipping by adding bottom padding to `GearAndRangeRow`, adjusting `TyreTiles` spacing, and raising `CAR_THIRD_DP` from `180` to `204`.
+
+## 1.4.0
+
+### Changed
+
+- **Breaking — updated for the new BYD Destroyer package names:** Updated all references from `com.overlay.byd.destroyer.*` to **`com.gil.byd.destroyer.services`** and **`com.gil.byd.destroyer.assistant`**.
+- **Action required:** Update **BYD Destroyer Services** to **`1.6.0+`** and **BYD Destroyer Assistant** to **`1.1.0+`**, and **re-patch Google Maps** (as well as YouTube Music and Spotify) — older versions will stop working.
+
+## 1.3.6
+
+### Fixed
+
+- **Live cards: opening and closing split cards from the edge tab.** Fixed the animation so the music card and Car info card each animate directly in their actual top/bottom slots with separate rounded backgrounds, instead of sliding the music card at the bottom over one solid dark box.
+
+### Changed
+
+- **Live cards: cleaned up legacy internal size naming.** Renamed leftover `small`/`big`/`compact`/`medium` identifiers to `third`/`two_thirds`/`full` (`expanded`) across `NowPlayingCard`, `NowPlayingSettings`, `CarInfoCard`, and `CarCard`, and removed unused legacy preference and bundle fallbacks.
+
+## 1.3.5
+
+### Fixed
+
+- **Live card: restored mini-card separation across all 22 colorways.** Separated the outer card surface (`surfaceContainer`) from the Battery, Fuel, and Tyre mini-cards (`surfaceContainerHigh`) in both light and dark modes.
+
+## 1.3.4
+
+### Added
+
+- **Live card: all 22 BYD Destroyer Assistant colorways.** Supports every theme from BYD Destroyer Services `1.5.3+` (`Nebula`, `Aurora`, `Prism`, `Sapphire`, `Scarlet`, `Tangerine`, `Gold`, `Lime`, `Emerald`, `Cyan`, `Blue`, `Violet`, `Magenta`, `Purple`, `Pink`, `Red`, `Orange`, `Yellow`, `Green`, `Teal`, `Sky`, and `Mono`).
+- **Live card: dynamic steering wheel icon.** The top-left steering wheel badge on the **Car info** card now updates its gradient to match the active theme (the app's launcher icon remains unchanged).
+
+## 1.3.3
+
+### Changed
+
+- **Live card: Car info matches the active theme throughout.** Removed the blue-grey gradient behind the Destroyer 05 drawing so the tyre card matches the other flat tiles, and tinted the car's tyres with the active theme's primary colour (**Nebula**, **Aurora**, or **Prism** from BYD Destroyer Services).
+
+## 1.3.2
+
+### Changed
+
+- **Live card: Car info colorway syncs with BYD Destroyer Services.** Reads the `theme` choice (`nebula`, `aurora`, or `prism`) from BYD Destroyer Services `1.5.1+` and applies the matching light/dark Material 3 palette from **BYD Destroyer Assistant** (falls back to **Nebula** when unset).
+
+## 1.3.1
 
 ### Added
 
@@ -20,6 +73,7 @@
 
 ### Changed
 
+- **Live cards: sizing and motion.** Individual toggles for `1/3`, `2/3`, and `3/3` in BYD Settings; smoother continuous transitions between sizes and split view; dragging a split card all the way past `1/3` closes it and gives the other card the full height; fixed lyric area space on the `1/3` music card so text never shifts when lines wrap.
 - **Live cards: the new look** (the mockup chosen on 2026-12-21). **One layout at every size** for both cards, only the middle changes:
   - **Top:** the app's icon, a **pill** in the middle and the page dots at the right. **No buttons** there any more (no X, split, layout or lyrics button).
   - **Music:** the **cover beside the title and artist**, the **lyrics** filling the middle (at two thirds too; at a third the line being sung, wrapping onto a second line), and at the bottom the seek bar and **play/pause, previous, next**. No like, shuffle and repeat row.
@@ -52,6 +106,8 @@
 
 ### Fixed
 
+- **BYD vehicle icon:** found Google's `isEnabled` check in Maps `26.11.300005.E` when it is evaluated before the `"NavatarDisplayer:"` debug text, so the patch now applies cleanly instead of being skipped.
+- **Live card: music (1/3 size):** aligned the playback buttons' bottom spacing with the 2/3 and 3/3 cards (`14 dp`).
 - **Live cards: two cards at a time** could no longer be opened: the new look took away the buttons, the split button with them. Now **hold a card** (a long press) to show the other card too, music and Car info one above the other; with two cards, holding one leaves just that one.
 - **Live cards: the closed Car info tab** showed music notes instead of its battery and fuel signs (the bolt and the pump weren't in the card's list of symbols).
 - **Live card: Car info at a third** has no icon row any more, like the music card at a third: the cards are the same, only their contents differ.
