@@ -229,7 +229,7 @@ internal fun Tyres(car: Bundle, own: Bundle?, dark: Boolean, modifier: Modifier 
     Tile(modifier, ground = if (own == null) null else destroyer05Ground(dark)) {
         // Always as tall as the signs, so that the car doesn't move when one comes on (owner, 2026-12-20).
         Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature", Modifier.weight(1f))
+            Title("Vehicle status", Modifier.weight(1f))
             val lights = car.list("lights")
             if (own != null && lights.rearFog()) FogSign(dark, Modifier.size(24.dp))
             // With the high beam on the low one usually is too: one sign, the one that matters.
