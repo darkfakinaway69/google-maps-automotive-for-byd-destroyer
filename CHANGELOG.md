@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.5
+
+### Changed
+
+- **Live card: Car info.** The BYD Destroyer 05's drawing now has a file of its own, the same one BYD Destroyer Services uses, so the car always looks the same in both. The card looks as before.
+
 ## 1.4.4
 
 ### Fixed
