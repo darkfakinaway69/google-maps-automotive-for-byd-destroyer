@@ -3206,6 +3206,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** What of Maps' the cards keep off, as last seen and (once it stays so) as used. */
     private List<int[]> seenThere, takenThere = new java.util.ArrayList<>();
     private long lookedAround;
+    /** When it changed the last times, and until when the cards stay put (see {@link #lookAround}). */
+    private final long[] changedAt = new long[8];
+    private int changes;
+    private long calmUntil;
     private int portraitThirdH;
 
     /** The cards go to the bottom: an upright screen that is large enough, not shared with another app. */
@@ -3291,7 +3295,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         for (Rect r : onParent(parent, MapCentre.taken(this))) now.add(new int[]{r.left, r.top, r.right, r.bottom});
         boolean first = seenThere == null, settled = BottomDock.same(now, seenThere);
         seenThere = now;
-        if ((first || settled) && !BottomDock.same(now, takenThere)) {
+        boolean calm = time < calmUntil && BottomDock.within(now, takenThere);
+        if ((first || settled) && !calm && !BottomDock.same(now, takenThere)) {
+            // Something of Maps' that comes and goes all the time must not make the cards jump with it: for a while they keep
+            // off every place it was seen at.
+            long before = changedAt[changes % changedAt.length];
+            changedAt[changes++ % changedAt.length] = time;
+            if (before > 0 && time - before < 12_000) {
+                calmUntil = time + 10_000;
+                now = new java.util.ArrayList<>(now);
+                for (int[] t : takenThere) if (!BottomDock.within(java.util.Collections.singletonList(t), now)) now.add(t);
+            }
             takenThere = now;
             findLift(parent);
             fittedFor = -1;   // fit the cards again

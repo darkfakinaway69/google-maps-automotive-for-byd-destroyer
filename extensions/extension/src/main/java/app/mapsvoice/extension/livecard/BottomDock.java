@@ -54,6 +54,16 @@ public final class BottomDock {
         return new int[]{bestL, bestR};
     }
 
+    /** Everything in [now] lies within something in [taken]. */
+    public static boolean within(List<int[]> now, List<int[]> taken) {
+        for (int[] n : now) {
+            boolean in = false;
+            for (int[] t : taken) in |= n[0] >= t[0] - 1 && n[1] >= t[1] - 1 && n[2] <= t[2] + 1 && n[3] <= t[3] + 1;
+            if (!in) return false;
+        }
+        return true;
+    }
+
     /** The same places, or less than 2 px apart (Maps' panels settle on fractions). */
     public static boolean same(List<int[]> a, List<int[]> b) {
         if (a == null || b == null) return a == b;
