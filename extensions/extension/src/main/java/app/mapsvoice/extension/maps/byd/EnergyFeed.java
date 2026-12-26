@@ -30,11 +30,11 @@ import java.util.Arrays;
  * <li>{@link #resolveProvider}: Maps accepts that provider (it looks among system apps only);</li>
  * <li>{@link #ownsEnergyModel}, {@link #openEnergyModel}: Maps reads the model from here.</li>
  * </ul>
- * The battery comes from BYD Destroyer Services alone (get_car_info, API 9: battery_energy and battery_capacity in kWh;
- * Maps must be allowed there), every 10 s. A reading older than 30 s withdraws the model, so Maps never plans with an old
- * battery. Maps is told only when the model changes.
- * <p>
- * The rest of the model is the car itself ({@link Car}), picked by the battery size set in Services. Logcat tag
+ * Everything about the car comes from BYD Destroyer Services (owner, 2026-12-27: Maps can't work out a hybrid, so Services does):
+ * every 10 s {@code get_arrivals} (API 16) gives the battery, the energy model it learned from this car's driving, in Google's own
+ * parts, and what a trip leaves of the battery and the fuel ({@link #arrival}). Maps must be allowed there. A reading older than
+ * 30 s withdraws the model, so Maps never plans with an old battery. Maps is told only when the model changes. An older Services has
+ * no {@code get_arrivals}: then the battery and the model come from get_car_info, and there is no fuel on arrival. Logcat tag
  * {@code MapsEnergyFeed}.
  */
 @SuppressWarnings("unused")
@@ -56,22 +56,11 @@ public final class EnergyFeed {
     private static volatile byte[] model;
     private static volatile long readAt = Long.MIN_VALUE / 2;
     private static volatile int percent = -1;
-    /** The car's energy mode and its Save level, from the same reading (Services API 10; null and -1 without). */
-    private static volatile String driveMode;
-    private static volatile int carHold = -1;
-    /** For fuel on arrival (HybridBattery): the battery in Wh and its size, and the car's own fuel and ranges. */
-    private static volatile int energyWh = -1, capacityWh = -1, fuel = -1, rangeFuel = -1, rangeElectric = -1;
-    /** Learned by BYD Destroyer Services while driving (API 12), NaN until it has enough: Wh/km and km/h on electricity, L/100 km in hybrid, the tank (L). */
-    private static volatile double learnedWhPerKm = Double.NaN, learnedSpeed = Double.NaN, learnedFuelUse = Double.NaN, tank = Double.NaN,
-            learnedEvFuelUse = Double.NaN;
-    /** The road load Services learned from this car's driving (API 14, N and N per (m/s)²), NaN without. */
-    private static volatile double roadRollingN = Double.NaN, roadDragN = Double.NaN;
-    /** Since Services API 15: Google's road load without the time-bound loads, and those as watts (NaN without). */
-    private static volatile double roadConstantN = Double.NaN, roadQuadraticN = Double.NaN, auxBaseW = Double.NaN,
-            auxAcWPerC = Double.NaN, learnedWhPerLitre = Double.NaN;
-    /** The climate from Services (API 15): A/C cooling (null: not reported), outside and set °C (null: not reported). */
-    private static volatile Boolean acOn;
-    private static volatile Integer outsideC, setC;
+    /** What Services says a trip leaves, by the percent of the battery's size it takes (API 16); null without. */
+    private static volatile int[] arriveBattery, arriveFuel;
+    /** The level the car keeps now, whether the learning has enough km and how many, from Services; -1 without. */
+    private static volatile int keptLevel = -1, learnedKm = -1;
+    private static volatile boolean learned, oldServices;
     private static volatile String lastNote;
     private static Handler reader;
 
@@ -120,64 +109,30 @@ public final class EnergyFeed {
     }
 
     /**
-     * The car's energy mode from a fresh reading (BYD's names via Services: ev, force_ev, hev, fuel, keep, stop), null
-     * without one. "keep" is the car's Save mode.
+     * The battery and the fuel (%) on arrival, worked out by Services, when Maps' figure as for an electric car is [maps]; null without a
+     * fresh answer. Maps' figure only says how much energy the trip takes: the battery now minus it.
      */
-    static String driveMode() {
-        return fresh() ? driveMode : null;
+    static int[] arrival(int maps) {
+        int[] b = arriveBattery, f = arriveFuel;
+        int now = percent();
+        if (now < 0 || b == null || f == null || b.length == 0 || b.length != f.length) return null;
+        int takes = now - maps;
+        if (takes <= 0) return new int[]{maps, f[0]};      // charged on the way
+        int at = Math.min(takes, b.length - 1);
+        return new int[]{b[at], f[at]};
     }
 
-    /** The battery level the car keeps in Save mode (%), from a fresh reading; -1 without one or out of range. */
-    static int carHold() {
-        int h = carHold;
-        return fresh() && h >= 10 && h <= 100 ? h : -1;
+    /** The level the car keeps now (%), from Services; -1 without. */
+    static int keptLevel() {
+        return fresh() ? keptLevel : -1;
     }
 
-    /** The battery (Wh) and its size (Wh) from a fresh reading, -1 without one. */
-    static int energyWh() {
-        return fresh() ? energyWh : -1;
-    }
-
-    static int capacityWh() {
-        return fresh() ? capacityWh : -1;
-    }
-
-    /** The car's fuel (%), fuel range and electric range (km) from a fresh reading, -1 without one. */
-    static int fuel() {
-        return fresh() ? fuel : -1;
-    }
-
-    static int rangeFuel() {
-        return fresh() ? rangeFuel : -1;
-    }
-
-    static int rangeElectric() {
-        return fresh() ? rangeElectric : -1;
-    }
-
-    /** Wh/km on electricity, learned by Services; NaN until it has enough driving. */
-    static double learnedWhPerKm() {
-        return fresh() ? learnedWhPerKm : Double.NaN;
-    }
-
-    /** L/100 km in hybrid mode, learned by Services; NaN until it has enough driving. */
-    static double learnedFuelUse() {
-        return fresh() ? learnedFuelUse : Double.NaN;
-    }
-
-    /** L/100 km while the car counts the km as electric (the engine helps at times), learned by Services (API 13); NaN without. */
-    static double learnedEvFuelUse() {
-        return fresh() ? learnedEvFuelUse : Double.NaN;
-    }
-
-    /** Wh of driving one litre gives with the battery at the kept level, learned by Services (API 14); NaN without. */
-    static double learnedWhPerLitre() {
-        return fresh() ? learnedWhPerLitre : Double.NaN;
-    }
-
-    /** The fuel tank (L), from Services; NaN without it. */
-    static double tank() {
-        return fresh() ? tank : Double.NaN;
+    /** What Services works from, for the settings page. */
+    static String source() {
+        if (!fresh()) return "No reading from BYD Destroyer Services right now";
+        if (oldServices) return "Update BYD Destroyer Services to see the fuel on arrival";
+        return (learned ? "Learned from " + learnedKm + " km of your driving" : "A starting guess: " + learnedKm + " km learned so far")
+                + ". The car keeps the battery at " + keptLevel + "%";
     }
 
     private static boolean fresh() {
@@ -228,8 +183,11 @@ public final class EnergyFeed {
     private static void read() {
         try {
             Bundle car = null;
+            boolean old = false;
             try {
-                car = context.getContentResolver().call(SERVICES, "get_car_info", null, null);
+                car = context.getContentResolver().call(SERVICES, "get_arrivals", null, null);
+                old = car != null && !car.getBoolean("ok") && "unknown_method".equals(car.getString("error"));
+                if (old) car = context.getContentResolver().call(SERVICES, "get_car_info", null, null);
             } catch (Throwable missing) {
                 note("BYD Destroyer Services can't be read (not installed?)");
             }
@@ -246,54 +204,32 @@ public final class EnergyFeed {
                     int capacityWh = (int) Math.round(capacity * 1000);
                     int energyWh = (int) Math.min(capacityWh, Math.round(energy * 1000));
                     percent = Math.round(100f * energyWh / capacityWh);
-                    driveMode = car.getString("drive_mode");
-                    carHold = car.containsKey("battery_hold") ? car.getInt("battery_hold", -1) : -1;
-                    EnergyFeed.energyWh = energyWh;
-                    EnergyFeed.capacityWh = capacityWh;
-                    fuel = car.getInt("fuel", -1);
-                    rangeFuel = car.getInt("range_fuel", -1);
-                    rangeElectric = car.getInt("range_electric", -1);
-                    learnedWhPerKm = car.getDouble("learned_wh_per_km", Double.NaN);
-                    learnedSpeed = car.getDouble("learned_ev_speed", Double.NaN);
-                    learnedFuelUse = car.getDouble("learned_fuel_use", Double.NaN);
-                    tank = car.getDouble("tank", Double.NaN);
-                    learnedEvFuelUse = car.getDouble("learned_ev_fuel_use", Double.NaN);
-                    roadRollingN = car.getDouble("road_rolling_n", Double.NaN);
-                    roadDragN = car.getDouble("road_drag_n", Double.NaN);
-                    roadConstantN = car.getDouble("road_constant_n", Double.NaN);
-                    roadQuadraticN = car.getDouble("road_quadratic_n", Double.NaN);
-                    auxBaseW = car.getDouble("aux_base_w", Double.NaN);
-                    auxAcWPerC = car.getDouble("aux_ac_w_per_c", Double.NaN);
-                    learnedWhPerLitre = car.getDouble("learned_wh_per_litre", Double.NaN);
-                    acOn = car.containsKey("ac_on") ? car.getBoolean("ac_on") : null;
-                    outsideC = car.containsKey("temp_outside") ? car.getInt("temp_outside") : null;
-                    setC = car.containsKey("temp_set") ? car.getInt("temp_set") : null;
+                    oldServices = old;
+                    arriveBattery = car.getIntArray("arrive_battery");
+                    arriveFuel = car.getIntArray("arrive_fuel");
+                    keptLevel = car.getInt("kept_level", -1);
+                    learnedKm = car.getInt("learned_km", 0);
+                    learned = car.getBoolean("learned");
+                    double constantN = car.getDouble("road_constant_n", Double.NaN), quadraticN = car.getDouble("road_quadratic_n", Double.NaN);
+                    double baseW = car.getDouble("aux_base_w", Double.NaN), acWPerC = car.getDouble("aux_ac_w_per_c", Double.NaN);
+                    Climate climate = new Climate(car.containsKey("ac_on") ? car.getBoolean("ac_on") : null,
+                            car.containsKey("temp_outside") ? car.getInt("temp_outside") : null,
+                            car.containsKey("temp_set") ? car.getInt("temp_set") : null);
                     readAt = SystemClock.elapsedRealtime();
-                    Car c = Car.forBattery(capacityWh);
-                    Climate climate = new Climate(acOn, outsideC, setC);
-                    if (roadConstantN > 0 && roadQuadraticN > 0 && auxBaseW >= 0 && auxAcWPerC >= 0) {
-                        // Learned from this car's driving, in Google's own parts (Services API 15): the road load at the
-                        // battery, and the car's own load and the A/C as watts over the trip's time.
-                        show(c.model(energyWh, roadConstantN, roadQuadraticN, Car.LEARNED_LOSSES, auxBaseW, auxAcWPerC, climate));
-                        note("learned: " + Math.round(roadConstantN) + " N + " + String.format(java.util.Locale.ROOT, "%.3f", roadQuadraticN)
-                                + " N per (m/s)², " + Math.round(auxBaseW) + " W + A/C " + Math.round(auxAcWPerC) + " W per °C; " + climate);
-                    } else if (roadRollingN > 0 && roadDragN > 0) {
-                        // Services API 14: the car's own load and the A/C are already in the road load, at the usual speed.
-                        show(c.model(energyWh, roadRollingN, roadDragN, Car.LEARNED_LOSSES, 0, 0, climate.withoutAc()));
-                        note("road load learned: " + Math.round(roadRollingN) + " N + " + String.format(java.util.Locale.ROOT, "%.3f", roadDragN) + " N per (m/s)²");
+                    Car c = Car.of(capacityWh, car.getInt("mass_kg"), car.getInt("motor_w"), car.getInt("charging_w"));
+                    if (constantN > 0 && quadraticN > 0 && baseW >= 0 && acWPerC >= 0) {
+                        // Services' formula in Google's own parts: the road load at the battery, and the car's own load and the A/C
+                        // as watts over the trip's time.
+                        show(c.model(energyWh, constantN, quadraticN, Car.LEARNED_LOSSES, baseW, acWPerC, climate));
+                        note((learned || old ? "learned: " : "starting guess: ") + Math.round(constantN) + " N + "
+                                + String.format(java.util.Locale.ROOT, "%.3f", quadraticN) + " N per (m/s)², " + Math.round(baseW) + " W + A/C "
+                                + Math.round(acWPerC) + " W per °C; " + climate);
                     } else {
-                        double scale = c.scaleFor(learnedWhPerKm, learnedSpeed);
-                        if (scale != 1) {
-                            // Services API 12-13: scaled to the learned Wh/km, which holds everything.
-                            show(c.model(energyWh, c.rollingN * scale, c.dragN * scale, Car.LEARNED_LOSSES, 0, 0, climate.withoutAc()));
-                            note("road load × " + String.format(java.util.Locale.ROOT, "%.2f", scale)
-                                    + " to match the learned " + Math.round(learnedWhPerKm) + " Wh/km at " + Math.round(learnedSpeed) + " km/h");
-                        } else {
-                            // Nothing learned yet: the car's published figures at the wheels, with typical losses and loads.
-                            show(c.model(energyWh, c.rollingN, c.dragN, Car.ESTIMATED_LOSSES, Car.GUESS_BASE_W, Car.GUESS_AC_W_PER_C, climate));
-                        }
+                        // An older Services that has learned nothing yet: the car's published figures at the wheels.
+                        show(c.model(energyWh, c.rollingN, c.dragN, Car.ESTIMATED_LOSSES, Car.GUESS_BASE_W, Car.GUESS_AC_W_PER_C, climate));
                     }
-                    note("battery " + energyWh + " of " + capacityWh + " Wh, mode " + driveMode + ", Save level " + carHold);
+                    note("battery " + energyWh + " of " + capacityWh + " Wh, kept level " + keptLevel
+                            + (arriveFuel == null ? ", no fuel on arrival" : ", arrivals for trips up to " + (arriveFuel.length - 1) + "% of the battery"));
                 }
             }
             if (!fresh()) show(null);
@@ -343,28 +279,12 @@ public final class EnergyFeed {
             this.dragN = 0.5f * 1.2f * 0.28f * 2.33f;
         }
 
-        /** The smaller battery's car up to 12 kWh, the larger's above (a size of one's own gets the nearer). */
-        static Car forBattery(int capacityWh) {
+        /** With Services' figures; an older Services has none: by the battery, the smaller one's car up to 12 kWh, the larger's above. */
+        static Car of(int capacityWh, int massKg, int motorW, int chargingW) {
+            if (massKg > 0 && motorW > 0 && chargingW > 0) return new Car(capacityWh, massKg, motorW, chargingW);
             return capacityWh <= 12_000
                     ? new Car(capacityWh, 1_500 + 75, 132_000, 3_300)
                     : new Car(capacityWh, 1_620 + 75, 145_000, 6_600);
-        }
-
-        /**
-         * Maps' energy model (protobuf): 1 vehicle {2 mass kg, 3 battery Wh, 4 capacity Wh, each as {1 value};
-         * 9 motor W; 10 charging W}, 2 road load {1 rolling N, 2 per m/s, 3 per (m/s)², each as {1 float}}.
-         */
-        /**
-         * How much to scale the road load so its Wh per km at the learned average speed [kmh] matches the [whPerKm]
-         * Services learned while driving on electricity (1 without it). The road load alone gives Wh per km = force (N) /
-         * 3.6; Maps may add losses of its own on top, so its figures can stay a little above the learned ones. Kept
-         * between 0.5 and 3.
-         */
-        double scaleFor(double whPerKm, double kmh) {
-            if (!(whPerKm > 0) || !(kmh > 0)) return 1;
-            double v = kmh / 3.6;
-            double modelWhPerKm = (rollingN + dragN * v * v) / 3.6;
-            return Math.max(0.5, Math.min(3, whPerKm / modelWhPerKm));
         }
 
         /** Losses as fractions of the power: [0] driving, [1] braking (regen). */
@@ -437,10 +357,6 @@ public final class EnergyFeed {
             this.outside = outside;
             this.set = set;
             if (outside != null) lastOutside = outside;
-        }
-
-        Climate withoutAc() {
-            return new Climate(false, outside, set);
         }
 
         float outside() {
