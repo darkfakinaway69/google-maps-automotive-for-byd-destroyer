@@ -90,11 +90,11 @@ class WholeCardShotsTest {
 
     private fun start(nav: Boolean, music: Boolean, car: Boolean, prefs: android.content.SharedPreferences.Editor.() -> Unit = {}) {
         Thread.setDefaultUncaughtExceptionHandler { _, e -> crash = e }
-        val app = RuntimeEnvironment.getApplication()
+        val ctx = RuntimeEnvironment.getApplication()
         val info = ProviderInfo().apply { authority = "com.gil.byd.destroyer.services.car"; name = FakeCar::class.java.name; packageName = "com.gil.byd.destroyer.services"; exported = true; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "com.gil.byd.destroyer.services" } }
-        shadowOf(app.packageManager).addOrUpdateProvider(info)
+        shadowOf(ctx.packageManager).addOrUpdateProvider(info)
         Robolectric.buildContentProvider(FakeCar::class.java).create(info)
-        app.getSharedPreferences(NowPlayingCard.PREFERENCES, Context.MODE_PRIVATE).edit().clear().putBoolean(app.mapsvoice.extension.livecard.carinfo.CarInfo.KEY, car).putBoolean("card_shown_youtube_music", true).apply(prefs).commit()
+        ctx.getSharedPreferences(NowPlayingCard.PREFERENCES, Context.MODE_PRIVATE).edit().clear().putBoolean(app.mapsvoice.extension.livecard.carinfo.CarInfo.KEY, car).putBoolean("card_shown_youtube_music", true).apply(prefs).commit()
         a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val module = Class.forName("app.mapsvoice.extension.livecard.carinfo.CardModule")
         val made = module.getDeclaredConstructor(ClassLoader::class.java, android.content.res.Resources::class.java, String::class.java).apply { isAccessible = true }.newInstance(javaClass.classLoader, a.resources, a.packageName)
