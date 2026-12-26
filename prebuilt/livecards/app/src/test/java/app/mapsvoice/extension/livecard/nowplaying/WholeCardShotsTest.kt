@@ -46,11 +46,11 @@ class FakeCar : ContentProvider() {
 
 private var started = 0
 /** The whole Live card with a stand-in for Maps' screen around it: does it run, does it cover anything, does it stay still. */
-abstract class WholeCard {
+internal abstract class WholeCard {
     protected lateinit var a: ComponentActivity
     protected lateinit var stage: FrameLayout
     protected lateinit var maps: FrameLayout
-    protected lateinit var card: NowPlayingCard
+    internal lateinit var card: NowPlayingCard
     protected val important = LinkedHashMap<String, View>()
     protected var crash: Throwable? = null
     protected var tapped = 0
@@ -155,47 +155,47 @@ abstract class WholeCard {
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class MusicWholeCardShotsTest : WholeCard() {
+internal class MusicWholeCardShotsTest : WholeCard() {
     @Test fun works() { start(false, true, false); check("music"); bottom() }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class MusicThirdWholeCardShotsTest : WholeCard() {
+internal class MusicThirdWholeCardShotsTest : WholeCard() {
     @Test fun works() { start(false, true, false) { putInt("portrait_size", 0) }; check("music-third"); bottom() }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class CarWholeCardShotsTest : WholeCard() {
+internal class CarWholeCardShotsTest : WholeCard() {
     @Test fun works() { start(false, false, true); check("car"); bottom() }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class CarThirdWholeCardShotsTest : WholeCard() {
+internal class CarThirdWholeCardShotsTest : WholeCard() {
     @Test fun works() { start(false, false, true) { putInt("portrait_size", 0) }; check("car-third"); bottom() }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class PairWholeCardShotsTest : WholeCard() {
+internal class PairWholeCardShotsTest : WholeCard() {
     @Test fun works() { start(false, true, true) { putBoolean("split", true) }; check("pair"); bottom() }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class NavMusicWholeCardShotsTest : WholeCard() {
+internal class NavMusicWholeCardShotsTest : WholeCard() {
     @Test fun works() = navigating("nav-music", true, false)
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class NavCarWholeCardShotsTest : WholeCard() {
+internal class NavCarWholeCardShotsTest : WholeCard() {
     @Test fun works() = navigating("nav-car", false, true)
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class NavPairWholeCardShotsTest : WholeCard() {
+internal class NavPairWholeCardShotsTest : WholeCard() {
     @Test fun works() = navigating("nav-pair", true, true) { putBoolean("split", true) }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class NavStartsAndEndsWholeCardShotsTest : WholeCard() {
+internal class NavStartsAndEndsWholeCardShotsTest : WholeCard() {
     @Test fun works() {
         start(false, true, true) { putBoolean("split", true) }
         navigate(true); still(); check("nav-started"); navigate(false); still(); check("nav-ended"); bottom()
@@ -208,36 +208,36 @@ class NavStartsAndEndsWholeCardShotsTest : WholeCard() {
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class TapToResizeWholeCardShotsTest : WholeCard() {
+internal class TapToResizeWholeCardShotsTest : WholeCard() {
     @Test fun works() { start(false, true, false); val r = rect(card); tap(r.left + dp(150).toFloat(), r.top + dp(14).toFloat()); run(2000); check("tapped"); assertTrue("smaller", rect(card).height() < r.height()); bottom() }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w720dp-h1280dp-port-night-240dpi")
-class At240WholeCardShotsTest : WholeCard() {
+internal class At240WholeCardShotsTest : WholeCard() {
     @Test fun works() = navigating("nav-pair-240", true, true) { putBoolean("split", true) }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-night-200dpi", fontScale = 1.3f)
-class LargeTextWholeCardShotsTest : WholeCard() {
+internal class LargeTextWholeCardShotsTest : WholeCard() {
     @Test fun works() = navigating("nav-pair-large-text", true, true) { putBoolean("split", true) }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-night-200dpi", fontScale = 1.3f)
-class LargeTextCarWholeCardShotsTest : WholeCard() {
+internal class LargeTextCarWholeCardShotsTest : WholeCard() {
     @Test fun works() = navigating("nav-car-large-text", false, true)
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w1536dp-h864dp-land-notnight-200dpi")
-class LandscapeWholeCardShotsTest : WholeCard() {
+internal class LandscapeWholeCardShotsTest : WholeCard() {
     @Test fun works() { start(false, true, true) { putBoolean("split", true) }; check("landscape", clear = false) }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w1536dp-h864dp-land-notnight-200dpi")
-class LandscapeNavWholeCardShotsTest : WholeCard() {
+internal class LandscapeNavWholeCardShotsTest : WholeCard() {
     @Test fun works() { start(true, true, false); check("landscape-nav", clear = false) }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class SwitchedOffWholeCardShotsTest : WholeCard() {
+internal class SwitchedOffWholeCardShotsTest : WholeCard() {
     @Test fun works() { start(false, true, true) { putBoolean("portrait_bottom", false) }; check("side", clear = false) }
 }
