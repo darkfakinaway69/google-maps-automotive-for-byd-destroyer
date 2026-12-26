@@ -44,6 +44,7 @@ class FakeCar : ContentProvider() {
     override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
 }
 
+private var started = 0
 /** The whole Live card with a stand-in for Maps' screen around it: does it run, does it cover anything, does it stay still. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -90,6 +91,7 @@ class WholeCardShotsTest {
 
     private fun start(nav: Boolean, music: Boolean, car: Boolean, prefs: android.content.SharedPreferences.Editor.() -> Unit = {}) {
         Thread.setDefaultUncaughtExceptionHandler { _, e -> crash = e }
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMinutes(20L * ++started)); org.robolectric.shadows.ShadowLog.clear()
         val ctx = RuntimeEnvironment.getApplication()
         val info = ProviderInfo().apply { authority = "com.gil.byd.destroyer.services.car"; name = FakeCar::class.java.name; packageName = "com.gil.byd.destroyer.services"; exported = true; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "com.gil.byd.destroyer.services" } }
         shadowOf(ctx.packageManager).addOrUpdateProvider(info)
@@ -123,9 +125,8 @@ class WholeCardShotsTest {
     /** Saves a picture, then: nothing covered, all on the screen, and nothing moves any more. */
     private fun check(name: String, open: Boolean = true) {
         save(name)
-        val c = rect(card); val all = Rect(0, 0, stage.width, stage.height)
-        val said = "$name: card $c, " + important.entries.joinToString { it.key + " " + rect(it.value) }
-        println(said)
+        val c = rect(card); val all = rect(stage)
+        val said = "$name: card $c, " + important.entries.joinToString { it.key + " " + rect(it.value) } + "\n" + org.robolectric.shadows.ShadowLog.getLogs().filter { it.tag.startsWith("Maps") }.takeLast(14).joinToString("\n") { it.tag + ": " + it.msg + (it.throwable?.stackTraceToString()?.take(600) ?: "") } + "\n"
         assertEquals("$said: shown", View.VISIBLE, card.visibility)
         if (open) assertTrue("$said: on the screen", all.contains(c))
         val views = important.values.map(::rect)
@@ -139,7 +140,7 @@ class WholeCardShotsTest {
         root.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0)); run(48)
         root.dispatchTouchEvent(MotionEvent.obtain(t, t + 48, MotionEvent.ACTION_UP, x, y, 0)); run(48)
     }
-    private fun bottom() { assertTrue("at the bottom", rect(card).bottom > stage.height * 0.93f) }
+    private fun bottom() { assertTrue("at the bottom", rect(card).bottom > rect(stage).top + stage.height * 0.93f) }
 
     @Test fun music() { start(false, true, false); check("music"); bottom() }
     @Test fun musicThird() { start(false, true, false) { putInt("portrait_size", 0) }; check("music-third"); bottom() }
@@ -160,7 +161,7 @@ class WholeCardShotsTest {
         navigate(true); run(3000); check("nav-started"); navigate(false); run(3000); check("nav-ended"); bottom()
         navigate(true); run(3000)
         NowPlayingCard::class.java.getDeclaredMethod("setClosed", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.let { m ->
-            m.invoke(card, true); run(3000); val trip = rect(a.findViewById(R.id.trip_card)); save("closed"); assertEquals("back at its own place", stage.height - dp(16), trip.bottom - rect(stage).top)
+            m.invoke(card, true); run(3000); val trip = rect(a.findViewById(R.id.trip_card)); save("closed"); assertEquals("back at its own place", rect(stage).bottom - dp(16), trip.bottom)
             m.invoke(card, false); run(3000); check("opened-again"); bottom()
         }
     }
