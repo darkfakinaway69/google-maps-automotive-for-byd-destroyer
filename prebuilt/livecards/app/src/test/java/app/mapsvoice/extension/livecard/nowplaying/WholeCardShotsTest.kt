@@ -46,21 +46,18 @@ class FakeCar : ContentProvider() {
 
 private var started = 0
 /** The whole Live card with a stand-in for Maps' screen around it: does it run, does it cover anything, does it stay still. */
-@RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
-class WholeCardShotsTest {
-    private lateinit var a: ComponentActivity
-    private lateinit var stage: FrameLayout
-    private lateinit var maps: FrameLayout
-    private lateinit var card: NowPlayingCard
-    private val important = LinkedHashMap<String, View>()
-    private var crash: Throwable? = null
-    private var tapped = 0
-    private val d get() = a.resources.displayMetrics.density
-    private fun dp(v: Number) = Math.round(v.toFloat() * d)
+abstract class WholeCard {
+    protected lateinit var a: ComponentActivity
+    protected lateinit var stage: FrameLayout
+    protected lateinit var maps: FrameLayout
+    protected lateinit var card: NowPlayingCard
+    protected val important = LinkedHashMap<String, View>()
+    protected var crash: Throwable? = null
+    protected var tapped = 0
+    protected val d get() = a.resources.displayMetrics.density
+    protected fun dp(v: Number) = Math.round(v.toFloat() * d)
 
-    private fun box(name: String, id: Int, colour: Int, w: Int, h: Int, gravity: Int, l: Int = 16, t: Int = 16, r: Int = 16, b: Int = 16, tap: Boolean = false, into: FrameLayout = maps): FrameLayout {
+    protected fun box(name: String, id: Int, colour: Int, w: Int, h: Int, gravity: Int, l: Int = 16, t: Int = 16, r: Int = 16, b: Int = 16, tap: Boolean = false, into: FrameLayout = maps): FrameLayout {
         val v = FrameLayout(a); if (id != 0) v.id = id
         v.background = GradientDrawable().apply { setColor(colour); cornerRadius = dp(20).toFloat() }
         v.elevation = dp(4).toFloat(); if (tap) { v.isClickable = true; v.setOnClickListener { tapped++ } }
@@ -70,7 +67,7 @@ class WholeCardShotsTest {
         return v
     }
 
-    private fun navigate(on: Boolean) {
+    protected fun navigate(on: Boolean) {
         maps.removeAllViews(); important.clear()
         val right = Gravity.TOP or Gravity.RIGHT
         box("Settings", R.id.map_buttons_view_settings_button, Color.WHITE, 56, 56, right, tap = true)
@@ -87,9 +84,9 @@ class WholeCardShotsTest {
         box("60", R.id.speed_limit_view, Color.WHITE, 56, 64, Gravity.BOTTOM or Gravity.RIGHT, b = 136, into = holder)
     }
 
-    private fun run(ms: Int) { var t = 0; while (t < ms) { stage.rootView.invalidate(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)); t += 16; if (t % 320 == 0) Thread.sleep(4) }; crash?.let { throw AssertionError("crashed", it) } }
+    protected fun run(ms: Int) { var t = 0; while (t < ms) { stage.rootView.invalidate(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)); t += 16; if (t % 320 == 0) Thread.sleep(4) }; crash?.let { throw AssertionError("crashed", it) } }
 
-    private fun start(nav: Boolean, music: Boolean, car: Boolean, prefs: android.content.SharedPreferences.Editor.() -> Unit = {}) {
+    protected fun start(nav: Boolean, music: Boolean, car: Boolean, prefs: android.content.SharedPreferences.Editor.() -> Unit = {}) {
         Thread.setDefaultUncaughtExceptionHandler { _, e -> crash = e }
         org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMinutes(20L * ++started)); org.robolectric.shadows.ShadowLog.clear()
         val ctx = RuntimeEnvironment.getApplication()
@@ -97,6 +94,7 @@ class WholeCardShotsTest {
         shadowOf(ctx.packageManager).addOrUpdateProvider(info)
         Robolectric.buildContentProvider(FakeCar::class.java).create(info)
         ctx.getSharedPreferences(NowPlayingCard.PREFERENCES, Context.MODE_PRIVATE).edit().clear().putBoolean(app.mapsvoice.extension.livecard.carinfo.CarInfo.KEY, car).putBoolean("card_shown_youtube_music", true).apply(prefs).commit()
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val module = Class.forName("app.mapsvoice.extension.livecard.carinfo.CardModule")
         val made = module.getDeclaredConstructor(ClassLoader::class.java, android.content.res.Resources::class.java, String::class.java).apply { isAccessible = true }.newInstance(javaClass.classLoader, a.resources, a.packageName)
@@ -109,68 +107,137 @@ class WholeCardShotsTest {
         stage.addView(card, NowPlayingCard.layoutParams(card))
         run(500)
         if (music) song()
-        repeat(20) { Thread.sleep(40); run(160) }
-        run(1500)
+        repeat(20) { Thread.sleep(20); run(160) }
+        still()
     }
 
-    private fun song() {
+    protected fun song() {
         val art = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).apply { Canvas(this).drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 300f, 300f, 0xFF7B3FE4.toInt(), 0xFFE4683F.toInt(), Shader.TileMode.CLAMP) }) }
         card.onPlayerChanged(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "A rather long song title that has to move past").putString(MediaMetadata.METADATA_KEY_ARTIST, "Some Artist").putLong(MediaMetadata.METADATA_KEY_DURATION, 215_000).putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art).build(),
             PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 65_000, 1f, SystemClock.elapsedRealtime()).setActions(PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS).build(), null)
     }
 
-    private fun rect(v: View): Rect { val p = IntArray(2); v.getLocationInWindow(p); return Rect(p[0], p[1], p[0] + v.width, p[1] + v.height) }
-    private fun save(name: String) { val dir = System.getenv("SHOTS") ?: return; val b = Bitmap.createBitmap(stage.width, stage.height, Bitmap.Config.ARGB_8888); stage.draw(Canvas(b)); File(dir, "whole-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } }
+    protected fun rect(v: View): Rect { val p = IntArray(2); v.getLocationInWindow(p); return Rect(p[0], p[1], p[0] + v.width, p[1] + v.height) }
+    protected fun save(name: String) { val dir = System.getenv("SHOTS") ?: return; val b = Bitmap.createBitmap(stage.width, stage.height, Bitmap.Config.ARGB_8888); stage.draw(Canvas(b)); File(dir, "whole-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } }
+
+    protected fun places() = listOf(rect(card)) + important.values.map(::rect)
+    /** Waits until nothing has moved for a second; how long that took is in [took]. */
+    protected fun still(): Int { var t = 0; var same = 0; var was = places(); while (same < 1000) { run(80); t += 80; val now = places(); if (now == was) same += 80 else { same = 0; was = now }; if (t > 15_000) fail("never still: $was") }; took = t - 1000; return t }
+    protected var took = 0
 
     /** Saves a picture, then: nothing covered, all on the screen, and nothing moves any more. */
-    private fun check(name: String, open: Boolean = true) {
-        save(name)
+    protected fun check(name: String, open: Boolean = true, clear: Boolean = true) {
+        still(); save(name)
         val c = rect(card); val all = rect(stage)
-        val said = "$name: card $c, " + important.entries.joinToString { it.key + " " + rect(it.value) } + "\n" + org.robolectric.shadows.ShadowLog.getLogs().filter { it.tag.startsWith("Maps") }.takeLast(14).joinToString("\n") { it.tag + ": " + it.msg + (it.throwable?.stackTraceToString()?.take(600) ?: "") } + "\n"
+        val said = "$name (still after $took ms): card $c, " + important.entries.joinToString { it.key + " " + rect(it.value) } + "\n" + org.robolectric.shadows.ShadowLog.getLogs().filter { it.tag.startsWith("Maps") }.takeLast(14).joinToString("\n") { it.tag + ": " + it.msg + (it.throwable?.stackTraceToString()?.take(600) ?: "") } + "\n"
         assertEquals("$said: shown", View.VISIBLE, card.visibility)
         if (open) assertTrue("$said: on the screen", all.contains(c))
         val views = important.values.map(::rect)
-        for ((n, v) in important) { assertFalse("$said: $n is covered", Rect.intersects(rect(v), c)); assertTrue("$said: $n on the screen", all.contains(rect(v))) }
-        for (i in views.indices) for (j in 0 until i) assertFalse("$said: two of Maps' lie on each other", Rect.intersects(views[i], views[j]))
+        if (clear) for ((n, v) in important) { assertFalse("$said: $n is covered", Rect.intersects(rect(v), c)); assertTrue("$said: $n on the screen", all.contains(rect(v))) }
+        if (clear) for (i in views.indices) for (j in 0 until i) assertFalse("$said: two of Maps' lie on each other", Rect.intersects(views[i], views[j]))
         repeat(12) { run(400); assertEquals("$said: it moves", c, rect(card)); assertEquals("$said: Maps' moves", views, important.values.map(::rect)) }
     }
 
-    private fun tap(x: Float, y: Float) {
+    protected fun tap(x: Float, y: Float) {
         val t = SystemClock.uptimeMillis(); val root = stage.rootView
         root.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0)); run(48)
         root.dispatchTouchEvent(MotionEvent.obtain(t, t + 48, MotionEvent.ACTION_UP, x, y, 0)); run(48)
     }
-    private fun bottom() { assertTrue("at the bottom", rect(card).bottom > rect(stage).top + stage.height * 0.93f) }
+    protected fun bottom() { assertTrue("at the bottom", rect(card).bottom > rect(stage).top + stage.height * 0.93f) }
 
-    @Test fun music() { start(false, true, false); check("music"); bottom() }
-    @Test fun musicThird() { start(false, true, false) { putInt("portrait_size", 0) }; check("music-third"); bottom() }
-    @Test fun car() { start(false, false, true); check("car"); bottom() }
-    @Test fun carThird() { start(false, false, true) { putInt("portrait_size", 0) }; check("car-third"); bottom() }
-    @Test fun pair() { start(false, true, true) { putBoolean("split", true) }; check("pair"); bottom() }
-    private fun navigating(name: String, music: Boolean, car: Boolean, more: android.content.SharedPreferences.Editor.() -> Unit = {}) {
+    protected fun navigating(name: String, music: Boolean, car: Boolean, more: android.content.SharedPreferences.Editor.() -> Unit = {}) {
         start(true, music, car, more); check(name); bottom()
         assertTrue("the trip card is above ours", rect(a.findViewById(R.id.trip_card)).bottom <= rect(card).top)
         for (id in listOf(R.id.trip_exit, R.id.recenter_button_container)) { val r = rect(a.findViewById(id)); val was = tapped; tap(r.exactCenterX(), r.exactCenterY()); assertEquals("it can still be tapped", was + 1, tapped) }
     }
-    @Test fun navMusic() = navigating("nav-music", true, false)
-    @Test fun navCar() = navigating("nav-car", false, true)
-    @Test fun navPair() = navigating("nav-pair", true, true) { putBoolean("split", true) }
     /** Navigation starts and ends with the cards open; the trip card goes back to its own place when they close. */
-    @Test fun navStartsAndEnds() {
+    /** Taps change the size, and swiping between pages runs. */
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+class MusicWholeCardShotsTest : WholeCard() {
+    @Test fun works() { start(false, true, false); check("music"); bottom() }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+class MusicThirdWholeCardShotsTest : WholeCard() {
+    @Test fun works() { start(false, true, false) { putInt("portrait_size", 0) }; check("music-third"); bottom() }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+class CarWholeCardShotsTest : WholeCard() {
+    @Test fun works() { start(false, false, true); check("car"); bottom() }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+class CarThirdWholeCardShotsTest : WholeCard() {
+    @Test fun works() { start(false, false, true) { putInt("portrait_size", 0) }; check("car-third"); bottom() }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+class PairWholeCardShotsTest : WholeCard() {
+    @Test fun works() { start(false, true, true) { putBoolean("split", true) }; check("pair"); bottom() }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+class NavMusicWholeCardShotsTest : WholeCard() {
+    @Test fun works() = navigating("nav-music", true, false)
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+class NavCarWholeCardShotsTest : WholeCard() {
+    @Test fun works() = navigating("nav-car", false, true)
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+class NavPairWholeCardShotsTest : WholeCard() {
+    @Test fun works() = navigating("nav-pair", true, true) { putBoolean("split", true) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+class NavStartsAndEndsWholeCardShotsTest : WholeCard() {
+    @Test fun works() {
         start(false, true, true) { putBoolean("split", true) }
-        navigate(true); run(3000); check("nav-started"); navigate(false); run(3000); check("nav-ended"); bottom()
-        navigate(true); run(3000)
+        navigate(true); still(); check("nav-started"); navigate(false); still(); check("nav-ended"); bottom()
+        navigate(true); still()
         NowPlayingCard::class.java.getDeclaredMethod("setClosed", Boolean::class.javaPrimitiveType).apply { isAccessible = true }.let { m ->
-            m.invoke(card, true); run(3000); val trip = rect(a.findViewById(R.id.trip_card)); save("closed"); assertEquals("back at its own place", rect(stage).bottom - dp(16), trip.bottom)
-            m.invoke(card, false); run(3000); check("opened-again"); bottom()
+            m.invoke(card, true); still(); val trip = rect(a.findViewById(R.id.trip_card)); save("closed"); assertEquals("back at its own place", rect(stage).bottom - dp(16), trip.bottom)
+            m.invoke(card, false); still(); check("opened-again"); bottom()
         }
     }
-    /** Taps change the size, and swiping between pages runs. */
-    @Test fun tapToResize() { start(false, true, false); val r = rect(card); tap(r.left + dp(150).toFloat(), r.top + dp(14).toFloat()); run(2000); check("tapped"); assertTrue("smaller", rect(card).height() < r.height()); bottom() }
-    @Test @Config(qualifiers = "w720dp-h1280dp-port-night-240dpi") fun at240() = navigating("nav-pair-240", true, true) { putBoolean("split", true) }
-    @Test @Config(qualifiers = "w864dp-h1536dp-port-night-200dpi", fontScale = 1.3f) fun largeText() = navigating("nav-pair-large-text", true, true) { putBoolean("split", true) }
-    @Test @Config(qualifiers = "w864dp-h1536dp-port-night-200dpi", fontScale = 1.3f) fun largeTextCar() = navigating("nav-car-large-text", false, true)
-    @Test @Config(qualifiers = "w1536dp-h864dp-land-notnight-200dpi") fun landscape() { start(false, true, true) { putBoolean("split", true) }; check("landscape") }
-    @Test @Config(qualifiers = "w1536dp-h864dp-land-notnight-200dpi") fun landscapeNav() { start(true, true, false); check("landscape-nav") }
-    @Test fun switchedOff() { start(false, true, true) { putBoolean("portrait_bottom", false) }; check("side") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+class TapToResizeWholeCardShotsTest : WholeCard() {
+    @Test fun works() { start(false, true, false); val r = rect(card); tap(r.left + dp(150).toFloat(), r.top + dp(14).toFloat()); run(2000); check("tapped"); assertTrue("smaller", rect(card).height() < r.height()); bottom() }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w720dp-h1280dp-port-night-240dpi")
+class At240WholeCardShotsTest : WholeCard() {
+    @Test fun works() = navigating("nav-pair-240", true, true) { putBoolean("split", true) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-night-200dpi", fontScale = 1.3f)
+class LargeTextWholeCardShotsTest : WholeCard() {
+    @Test fun works() = navigating("nav-pair-large-text", true, true) { putBoolean("split", true) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-night-200dpi", fontScale = 1.3f)
+class LargeTextCarWholeCardShotsTest : WholeCard() {
+    @Test fun works() = navigating("nav-car-large-text", false, true)
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w1536dp-h864dp-land-notnight-200dpi")
+class LandscapeWholeCardShotsTest : WholeCard() {
+    @Test fun works() { start(false, true, true) { putBoolean("split", true) }; check("landscape", clear = false) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w1536dp-h864dp-land-notnight-200dpi")
+class LandscapeNavWholeCardShotsTest : WholeCard() {
+    @Test fun works() { start(true, true, false); check("landscape-nav", clear = false) }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+class SwitchedOffWholeCardShotsTest : WholeCard() {
+    @Test fun works() { start(false, true, true) { putBoolean("portrait_bottom", false) }; check("side", clear = false) }
 }

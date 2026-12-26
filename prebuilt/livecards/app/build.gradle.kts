@@ -34,7 +34,7 @@ android {
     testOptions { unitTests {
         isIncludeAndroidResources = true
         all {
-            it.maxHeapSize = "2g"
+            it.maxHeapSize = "2g"; it.forkEvery = 1; it.maxParallelForks = 3
             it.timeout.set(Duration.ofMinutes(12))
             it.testLogging { events("started", "failed"); exceptionFormat = TestExceptionFormat.FULL }
             it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
