@@ -443,6 +443,7 @@ public final class MapCentre {
             View root = view.getRootView();
             if (root == null || root.getWidth() == 0) return panels;
             StringBuilder names = new StringBuilder();
+            mapSeen = false;
             collect(root, root.getWidth(), root.getHeight(), view.getResources().getDisplayMetrics().density, names, 0);
             String line = names.toString();
             if (!line.equals(panelsLogged)) {
@@ -463,7 +464,8 @@ public final class MapCentre {
         int w = v.getWidth(), h = v.getHeight();
         boolean big = w >= 120 * density && h >= 48 * density, narrow = w <= width * 0.6f, list = big && isList(v);
         // Portrait: a panel can be as wide as the screen (the trip card, say); one of those is solid and not tall.
-        if (atBottom && big && !narrow) narrow = h <= height * 0.45f && (solid(v) || NAV_CARD.equals(name(v)));
+        if (atBottom && big && !narrow) narrow = h <= height * 0.45f ? solid(v) || NAV_CARD.equals(name(v)) : page(v);
+        if ((v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) && w >= width * 0.5f && h >= height * 0.3f) mapSeen = true;
         if (big && narrow && looksLikePanel(v) && (h <= height * 0.8f || list || solid(v))) {
             int[] at = new int[2];
             v.getLocationInWindow(at);
@@ -493,6 +495,31 @@ public final class MapCentre {
             ViewGroup group = (ViewGroup) v;
             for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i), width, height, density, names, depth + 1);
         }
+    }
+
+    /** The map was found, going through Maps' views in the order they are drawn. */
+    private static boolean mapSeen;
+
+    /**
+     * Portrait: a page of Maps' over (nearly) the whole map, such as a long list of results. Only what is drawn after the map, hides it and
+     * says something: never the map's own holder, nor a see-through one over it, or there would be no room for the cards at all.
+     */
+    private static boolean page(View v) {
+        if (!mapSeen) return false;
+        Drawable b = v.getBackground();
+        boolean hides = b instanceof ColorDrawable ? Color.alpha(((ColorDrawable) b).getColor()) >= 250
+                : b != null && (b.getOpacity() == PixelFormat.OPAQUE || v.getElevation() + v.getTranslationZ() > 0.5f && solid(v));
+        return hides && says(v, 0);
+    }
+
+    private static boolean says(View v, int depth) {
+        if (depth > 40 || v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.05f || v.getWidth() == 0) return false;
+        if (v instanceof android.widget.TextView) return ((android.widget.TextView) v).getText().length() > 0;
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) if (says(group.getChildAt(i), depth + 1)) return true;
+        }
+        return false;
     }
 
     private static boolean looksLikePanel(View v) {
