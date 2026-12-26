@@ -273,7 +273,7 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   apps only) and read the model from `EnergyFeed` (Maps' resolver refuses its own package). Every read of the demo
   setting is changed, wherever Maps reads it.
 - **The model** comes from BYD Destroyer Services alone (owner, 2026-12-27: Maps should only read the values Services gives): `get_arrivals`
-  (API 16, from 1.8.2.dev-5), read every 10 s; a reading is fresh for 30 s, then the model is withdrawn. It has the battery and its size, the car's
+  (API 16, from 1.8.2.dev-6), read every 10 s; a reading is fresh for 30 s, then the model is withdrawn. It has the battery and its size, the car's
   weight, motor and charging power, the learned road load and drains, the A/C and the temperatures, always all of them (`EnergyFeed.NEEDED`).
   Maps has no figure of the car's and no fallback: with an incomplete answer there is no battery in Maps, and BYD Settings → EV/Hybrid says why.
   Maps must be allowed in BYD Destroyer Services. The choice is made once, when Maps' Application starts, so every hook agrees for the whole run.

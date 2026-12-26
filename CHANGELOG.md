@@ -10,7 +10,7 @@
 
 ### Changed
 
-- **BYD battery planner (Hybrid): the battery and fuel on arrival now come from BYD Destroyer Services**, with the same calculation as its Trip estimate, what it learned of your driving and the mode the car is in (Auto, or Save with its percentage). Maps only shows them: it has no figures or settings for the car of its own any more. **Needs BYD Destroyer Services `1.8.2.dev-5` or newer:** with an older one Maps shows no battery, and BYD Settings → EV/Hybrid asks for the update.
+- **BYD battery planner (Hybrid): the battery and fuel on arrival now come from BYD Destroyer Services**, with the same calculation as its Trip estimate, what it learned of your driving and the mode the car is in (Auto, or Save with its percentage). Maps only shows them: it has no figures or settings for the car of its own any more. **Needs BYD Destroyer Services `1.8.2.dev-6` or newer:** with an older one Maps shows no battery, and BYD Settings → EV/Hybrid asks for the update.
 - **BYD battery planner (Hybrid): the battery always comes before the fuel**, each with its icon right before its number ("🔋 23% · ⛽ 46%"), in the trip card, the search list and the place card.
 
 ### Fixed
