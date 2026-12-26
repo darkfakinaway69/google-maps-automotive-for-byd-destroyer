@@ -27,23 +27,29 @@ import java.util.regex.Pattern;
  * {@link HybridBattery#arrivalSentence} puts a battery character beside the percentage; here, once Maps shows that text, the
  * characters become the drawn icons ({@link BatteryGlyph}, {@link FuelIcon}) and Maps' own icon in that row is hidden. A row that
  * gets another text has Maps' icon again. Nothing is looked for until Maps has written such a sentence.
+ * <p>
+ * With "Return with" turned off in BYD Settings (owner, 2026-12-27), its sentence comes with {@link #HIDDEN} before it: the whole row, text and
+ * icon, is taken away. A row that is not found keeps Maps' own sentence (the mark can't be seen).
  */
 final class ArrivalRows {
     private static final String TAG = "MapsHybridBattery";
     private static final Pattern LEVEL = Pattern.compile(Pattern.quote(BatteryGlyph.FALLBACK) + "\\s*(\\d+)");
-    /** How long after a sentence was written its row is looked for, and how often at most. */
-    private static final long LOOK_MS = 4000, EVERY_MS = 100;
+    /** Before a sentence whose row is to be hidden: two word joiners, which show nothing. */
+    static final String HIDDEN = "\u2060\u2060";
+    private static final Pattern PLACE = Pattern.compile("%(\\d+\\$)?[sd]|%%|\\{[^}]*\\}|\\d+|%");
+    /** How long after a sentence was written its row is looked for, how often at most, and for how long at every frame (so that it isn't seen first). */
+    private static final long LOOK_MS = 4000, EVERY_MS = 100, AT_ONCE_MS = 500;
     private static final Handler main = new Handler(Looper.getMainLooper());
     /** The rows changed, and the icon hidden in each. */
     private static final Map<TextView, ImageView> rows = new WeakHashMap<>();
+    /** The rows taken away, and the views hidden for each. */
+    private static final Map<TextView, View[]> hidden = new WeakHashMap<>();
     private static volatile long writtenAt = Long.MIN_VALUE / 2;
     private static long lookedAt;
     private static boolean registered;
     private static volatile View root;
-    private static final ViewTreeObserver.OnPreDrawListener follow = () -> {
-        check();
-        return true;
-    };
+    /** A frame in which a row was just changed isn't drawn: the next one is, as it should be. */
+    private static final ViewTreeObserver.OnPreDrawListener follow = () -> !check();
 
     private ArrivalRows() {
     }
@@ -57,6 +63,26 @@ final class ArrivalRows {
     /** Rows can be changed: a screen of Maps is followed. Otherwise the sentence keeps Maps' icon and gets none of ours. */
     static boolean on() {
         return root != null;
+    }
+
+    /** Whether [text] is Maps' "Return with 9%", in Maps' language: by the words of its own text for it. */
+    static boolean isReturn(String text) {
+        View v = root;
+        String words = v == null ? null : words(v.getContext(), "CAR_EV_RETURN_WITH_BATTERY_TEXT");
+        if (words == null) return text.startsWith("Return with");
+        String other = words(v.getContext(), "CAR_EV_ARRIVE_WITH_BATTERY_TEXT");
+        return text.contains(words) && (other == null || !text.contains(other) || words.contains(other));
+    }
+
+    /** The longest part of Maps' text [name] that isn't the percentage; null without. */
+    private static String words(Context context, String name) {
+        int id = context.getResources().getIdentifier(name, "string", context.getPackageName());
+        if (id == 0) return null;
+        String longest = "";
+        for (String part : PLACE.split(context.getResources().getText(id).toString())) {
+            if (part.trim().length() > longest.length()) longest = part.trim();
+        }
+        return longest.length() < 2 ? null : longest;
     }
 
     /** As Maps starts, before its first screen: follows the screen Maps shows. */
@@ -102,12 +128,23 @@ final class ArrivalRows {
         if (root != null && root.getViewTreeObserver().isAlive()) root.getViewTreeObserver().removeOnPreDrawListener(follow);
         root = now;
         rows.clear();
+        hidden.clear();
         if (root != null) root.getViewTreeObserver().addOnPreDrawListener(follow);
     }
 
-    private static void check() {
+    /** Whether a row was changed that hasn't been drawn yet. */
+    private static boolean check() {
         try {
-            if (root == null) return;
+            if (root == null) return false;
+            for (Iterator<Map.Entry<TextView, View[]>> i = hidden.entrySet().iterator(); i.hasNext(); ) {
+                Map.Entry<TextView, View[]> row = i.next();
+                boolean stays = away(row.getKey().getText());
+                for (View v : row.getValue()) {
+                    if (stays && v.getVisibility() == View.VISIBLE) v.setVisibility(View.GONE);      // Maps showed it again
+                    else if (!stays) v.setVisibility(View.VISIBLE);
+                }
+                if (!stays) i.remove();
+            }
             long time = android.os.SystemClock.uptimeMillis();
             for (Iterator<Map.Entry<TextView, ImageView>> i = rows.entrySet().iterator(); i.hasNext(); ) {
                 Map.Entry<TextView, ImageView> row = i.next();
@@ -122,12 +159,18 @@ final class ArrivalRows {
                     i.remove();
                 }
             }
-            if (time - writtenAt > LOOK_MS || time - lookedAt < EVERY_MS) return;
+            long since = time - writtenAt;
+            if (since > LOOK_MS || since > AT_ONCE_MS && time - lookedAt < EVERY_MS) return false;
             lookedAt = time;
-            look(root, 0);
+            return look(root, 0);
         } catch (Throwable error) {
             Log.w(TAG, "arrival rows", error);
+            return false;
         }
+    }
+
+    private static boolean away(CharSequence text) {
+        return text != null && text.toString().startsWith(HIDDEN);
     }
 
     private static boolean marked(CharSequence text) {
@@ -138,13 +181,21 @@ final class ArrivalRows {
         return text instanceof Spanned && ((Spanned) text).getSpans(0, text.length(), BatteryGlyph.class).length > 0;
     }
 
-    private static void look(View v, int depth) {
-        if (depth > 60 || v.getVisibility() != View.VISIBLE) return;
+    private static boolean look(View v, int depth) {
+        if (depth > 60 || v.getVisibility() != View.VISIBLE) return false;
         if (v instanceof TextView) {
             TextView t = (TextView) v;
             CharSequence text = t.getText();
-            if (rows.containsKey(t) || !marked(text) || drawn(text)) return;
-            if (t.getWidth() == 0) return;   // not laid out yet: the next look
+            if (away(text)) {
+                if (t.getWidth() == 0) return false;
+                View[] row = row(t);
+                hidden.put(t, row);
+                for (View part : row) part.setVisibility(View.GONE);
+                Log.i(TAG, "\"Return with\" hidden: " + row.length + " view(s), " + row[0].getClass().getSimpleName());
+                return true;
+            }
+            if (rows.containsKey(t) || !marked(text) || drawn(text)) return false;
+            if (t.getWidth() == 0) return false;   // not laid out yet: the next look
             ImageView icon = iconBefore(t);
             if (icon != null) {
                 rows.put(t, icon);
@@ -152,12 +203,36 @@ final class ArrivalRows {
                 icon.setVisibility(View.GONE);
             } else t.setText(draw(text.toString().replace(BatteryGlyph.FALLBACK + " ", "")));   // Maps' icon stays: not two
             Log.i(TAG, "arrival row: \"" + text + "\", Maps' icon " + (icon == null ? "not found" : "hidden"));
-            return;
+            return true;
         }
+        boolean changed = false;
         if (v instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) v;
-            for (int i = 0; i < group.getChildCount(); i++) look(group.getChildAt(i), depth + 1);
+            for (int i = 0; i < group.getChildCount(); i++) changed |= look(group.getChildAt(i), depth + 1);
         }
+        return changed;
+    }
+
+    /** What to hide for [text]'s row: the largest part of the card that has no other text and is no taller than a row; its icon too when that lies outside. */
+    private static View[] row(TextView text) {
+        View icon = iconBefore(text), row = text;
+        while (row.getParent() instanceof ViewGroup) {
+            View up = (View) row.getParent();
+            if (up == root || up.getHeight() > text.getHeight() * 3 || otherText(up, text, 0)) break;
+            row = up;
+        }
+        for (View v = icon; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) if (v == row) return new View[]{row};
+        return icon == null ? new View[]{row} : new View[]{row, icon};
+    }
+
+    private static boolean otherText(View v, TextView text, int depth) {
+        if (v == text || depth > 12 || v.getVisibility() != View.VISIBLE) return false;
+        if (v instanceof TextView) return ((TextView) v).getText().length() > 0;
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) if (otherText(group.getChildAt(i), text, depth + 1)) return true;
+        }
+        return false;
     }
 
     private static CharSequence draw(CharSequence text) {

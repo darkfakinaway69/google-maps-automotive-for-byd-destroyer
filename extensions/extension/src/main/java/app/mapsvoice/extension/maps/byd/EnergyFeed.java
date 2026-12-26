@@ -30,12 +30,12 @@ import java.util.Arrays;
  * <li>{@link #resolveProvider}: Maps accepts that provider (it looks among system apps only);</li>
  * <li>{@link #ownsEnergyModel}, {@link #openEnergyModel}: Maps reads the model from here.</li>
  * </ul>
- * Everything about the car comes from BYD Destroyer Services (owner, 2026-12-27: Maps can't work out a hybrid, so Services does):
+ * Everything about the car comes from BYD Destroyer Services (owner, 2026-12-27: "Maps should only read the values given by Services"):
  * every 10 s {@code get_arrivals} (API 16) gives the battery, the energy model it learned from this car's driving, in Google's own
- * parts, and what a trip leaves of the battery and the fuel ({@link #arrival}). Maps must be allowed there. A reading older than
- * 30 s withdraws the model, so Maps never plans with an old battery. Maps is told only when the model changes. An older Services has
- * no {@code get_arrivals}: then the battery and the model come from get_car_info, and there is no fuel on arrival. Logcat tag
- * {@code MapsEnergyFeed}.
+ * parts, and what a trip leaves of the battery and the fuel in the mode the car is in now ({@link #arrival}). There is no figure of the car's in
+ * here, not even as a fallback: without a complete answer (Services too old, missing or not allowed) Maps has no battery to show, and BYD
+ * Settings says why ({@link #source}). A reading older than 30 s withdraws the model, so Maps never plans with an old battery. Maps is told only
+ * when the model changes. Logcat tag {@code MapsEnergyFeed}.
  */
 @SuppressWarnings("unused")
 public final class EnergyFeed {
@@ -55,13 +55,14 @@ public final class EnergyFeed {
     private static volatile Context context;
     private static volatile byte[] model;
     private static volatile long readAt = Long.MIN_VALUE / 2;
-    private static volatile int percent = -1;
-    /** What Services says a trip leaves, by the percent of the battery's size it takes (API 16); null without. */
-    private static volatile int[] arriveBattery, arriveFuel;
-    /** The level the car keeps now, whether the learning has enough km and how many, from Services; -1 without. */
-    private static volatile int keptLevel = -1, learnedKm = -1;
-    private static volatile boolean learned, oldServices;
+    /** Services' last answer; null before the first. */
+    private static volatile Answer answer;
+    /** What Services says its figures are based on, and why there are none (null: there are). */
+    private static volatile String basis, problem = "Not read yet";
     private static volatile String lastNote;
+    /** Everything the model needs from Services (its API 16, from 1.8.2.dev-5). */
+    private static final String[] NEEDED = {"battery", "arrive_battery", "battery_energy", "battery_capacity", "road_constant_n", "road_quadratic_n", "aux_base_w",
+            "aux_ac_w_per_c", "ac_on", "temp_outside", "temp_set", "mass_kg", "motor_w", "charging_w", "loss_braking"};
     private static Handler reader;
 
     private EnergyFeed() {
@@ -103,36 +104,43 @@ public final class EnergyFeed {
         return yes;
     }
 
-    /** The car's battery (%) from a fresh reading, -1 without one. */
+    /** The battery now (%), and what a trip leaves of it and of the fuel, by the percent of the battery's size it takes (fuel null: not known). */
+    private static final class Answer {
+        final int percent;
+        final int[] battery, fuel;
+
+        Answer(int percent, int[] battery, int[] fuel) {
+            this.percent = percent;
+            this.battery = battery;
+            this.fuel = fuel;
+        }
+    }
+
+    /** The car's battery (%) as Services said last, -1 before. */
     static int percent() {
-        return fresh() ? percent : -1;
+        Answer a = answer;
+        return a == null ? -1 : a.percent;
     }
 
     /**
-     * The battery and the fuel (%) on arrival, worked out by Services, when Maps' figure as for an electric car is [maps]; null without a
-     * fresh answer. Maps' figure only says how much energy the trip takes: the battery now minus it.
+     * The battery and the fuel (%; -1: not known) on arrival, worked out by Services, when Maps' figure as for an electric car is [maps]; null without an
+     * answer. Maps' figure only says how much energy the trip takes: the battery now minus it. Services' last answer counts until Maps
+     * itself takes its figures away (the model is withdrawn after 30 s).
      */
     static int[] arrival(int maps) {
-        int[] b = arriveBattery, f = arriveFuel;
-        int now = percent();
-        if (now < 0 || b == null || f == null || b.length == 0 || b.length != f.length) return null;
-        int takes = now - maps;
-        if (takes <= 0) return new int[]{maps, f[0]};      // charged on the way
-        int at = Math.min(takes, b.length - 1);
-        return new int[]{b[at], f[at]};
+        Answer a = answer;
+        if (a == null) return null;
+        int takes = a.percent - maps;
+        if (takes <= 0) return new int[]{maps, a.fuel == null ? -1 : a.fuel[0]};      // charged on the way
+        int at = Math.min(takes, a.battery.length - 1);
+        return new int[]{a.battery[at], a.fuel == null ? -1 : a.fuel[at]};
     }
 
-    /** The level the car keeps now (%), from Services; -1 without. */
-    static int keptLevel() {
-        return fresh() ? keptLevel : -1;
-    }
-
-    /** What Services works from, for the settings page. */
+    /** What Services works from, in its own words, or why there is nothing: for the settings page. */
     static String source() {
-        if (!fresh()) return "No reading from BYD Destroyer Services right now";
-        if (oldServices) return "Update BYD Destroyer Services to see the fuel on arrival";
-        return (learned ? "Learned from " + learnedKm + " km of your driving" : "A starting guess: " + learnedKm + " km learned so far")
-                + ". The car keeps the battery at " + keptLevel + "%";
+        if (!isOn()) return "Read once Maps has restarted";
+        String b = basis, p = problem;
+        return fresh() && b != null ? b : p != null ? p : "No reading from BYD Destroyer Services right now";
     }
 
     private static boolean fresh() {
@@ -183,61 +191,45 @@ public final class EnergyFeed {
     private static void read() {
         try {
             Bundle car = null;
-            boolean old = false;
+            String why = null;
             try {
                 car = context.getContentResolver().call(SERVICES, "get_arrivals", null, null);
-                old = car != null && !car.getBoolean("ok") && "unknown_method".equals(car.getString("error"));
-                if (old) car = context.getContentResolver().call(SERVICES, "get_car_info", null, null);
+                if (car == null) why = "BYD Destroyer Services gives no answer";
             } catch (Throwable missing) {
-                note("BYD Destroyer Services can't be read (not installed?)");
+                why = "BYD Destroyer Services can't be read. Is it installed?";
             }
             if (car != null && !car.getBoolean("ok")) {
-                note("BYD Destroyer Services: " + car.getString("message"));
-            } else if (car != null) {
-                double energy = car.getDouble("battery_energy", Double.NaN);
-                double capacity = car.getDouble("battery_capacity", Double.NaN);
-                if (!(capacity > 0)) {
-                    note("BYD Destroyer Services has no battery size: a version with API 9 or newer is needed");
-                } else if (!(energy >= 0)) {
-                    note("the car's battery is unknown right now");
-                } else {
-                    int capacityWh = (int) Math.round(capacity * 1000);
-                    int energyWh = (int) Math.min(capacityWh, Math.round(energy * 1000));
-                    percent = Math.round(100f * energyWh / capacityWh);
-                    oldServices = old;
-                    arriveBattery = car.getIntArray("arrive_battery");
-                    arriveFuel = car.getIntArray("arrive_fuel");
-                    keptLevel = car.getInt("kept_level", -1);
-                    learnedKm = car.getInt("learned_km", 0);
-                    learned = car.getBoolean("learned");
-                    double constantN = car.getDouble("road_constant_n", Double.NaN), quadraticN = car.getDouble("road_quadratic_n", Double.NaN);
-                    double baseW = car.getDouble("aux_base_w", Double.NaN), acWPerC = car.getDouble("aux_ac_w_per_c", Double.NaN);
-                    Climate climate = new Climate(car.containsKey("ac_on") ? car.getBoolean("ac_on") : null,
-                            car.containsKey("temp_outside") ? car.getInt("temp_outside") : null,
-                            car.containsKey("temp_set") ? car.getInt("temp_set") : null);
-                    readAt = SystemClock.elapsedRealtime();
-                    Car c = Car.of(capacityWh, car.getInt("mass_kg"), car.getInt("motor_w"), car.getInt("charging_w"));
-                    if (constantN > 0 && quadraticN > 0 && baseW >= 0 && acWPerC >= 0) {
-                        // Services' formula in Google's own parts: the road load at the battery, and the car's own load and the A/C
-                        // as watts over the trip's time.
-                        show(c.model(energyWh, constantN, quadraticN, Car.LEARNED_LOSSES, baseW, acWPerC, climate));
-                        note((learned || old ? "learned: " : "starting guess: ") + Math.round(constantN) + " N + "
-                                + String.format(java.util.Locale.ROOT, "%.3f", quadraticN) + " N per (m/s)², " + Math.round(baseW) + " W + A/C "
-                                + Math.round(acWPerC) + " W per °C; " + climate);
-                    } else {
-                        // An older Services that has learned nothing yet: the car's published figures at the wheels.
-                        show(c.model(energyWh, c.rollingN, c.dragN, Car.ESTIMATED_LOSSES, Car.GUESS_BASE_W, Car.GUESS_AC_W_PER_C, climate));
+                why = "unknown_method".equals(car.getString("error")) ? UPDATE : "BYD Destroyer Services: " + car.getString("message");
+                car = null;
+            }
+            if (car != null) {
+                for (String key : NEEDED) {
+                    if (!car.containsKey(key)) {
+                        why = UPDATE;
+                        Log.i(TAG, "missing from Services: " + key);
+                        car = null;
+                        break;
                     }
-                    note("battery " + energyWh + " of " + capacityWh + " Wh, kept level " + keptLevel
-                            + (arriveFuel == null ? ", no fuel on arrival" : ", arrivals for trips up to " + (arriveFuel.length - 1) + "% of the battery"));
                 }
             }
+            if (car != null) {
+                int[] battery = car.getIntArray("arrive_battery"), fuel = car.getIntArray("arrive_fuel");
+                answer = new Answer(car.getInt("battery"), battery, fuel != null && fuel.length == battery.length ? fuel : null);
+                basis = car.getString("message");
+                readAt = SystemClock.elapsedRealtime();
+                show(Model.of(car));
+                note("battery " + percent() + "%, arrivals for trips up to " + (battery.length - 1) + "% of the battery" + (fuel == null ? ", fuel not known" : "")
+                        + ". " + basis);
+            } else note(why);
+            problem = why;
             if (!fresh()) show(null);
         } catch (Throwable t) {
             note("reading failed: " + t);
         }
         reader.postDelayed(EnergyFeed::read, READ_EVERY_MS);
     }
+
+    private static final String UPDATE = "Update BYD Destroyer Services: this Maps needs 1.8.2.dev-5 or newer";
 
     /** Keeps [next] as Maps' model and tells Maps' listener, only when it changed. */
     private static void show(byte[] next) {
@@ -257,40 +249,12 @@ public final class EnergyFeed {
         Log.i(TAG, text);
     }
 
-    // ---- The car ----
+    // ---- Google's model ----
 
-    /**
-     * What Maps needs to know about the car besides its battery: figures for the BYD Destroyer 05 (DM-i), by the two
-     * batteries Services offers. The smaller (8.3 kWh, Dynamic) with a 132 kW motor and 3.3 kW AC charging, the larger
-     * (18.3 kWh, Premium) with 145 kW and 6.6 kW. Mass: kerb weight plus a 75 kg driver. Road load: rolling resistance
-     * 0.009 × weight; drag ½ · 1.2 kg/m³ · Cd 0.28 · 2.33 m² frontal area (1,837 × 1,495 mm body). Estimates from the
-     * car's published size and weight, not measured.
-     */
-    static final class Car {
-        final int capacityWh, massKg, motorW, chargingW;
-        final float rollingN, dragN;
-
-        private Car(int capacityWh, int massKg, int motorW, int chargingW) {
-            this.capacityWh = capacityWh;
-            this.massKg = massKg;
-            this.motorW = motorW;
-            this.chargingW = chargingW;
-            this.rollingN = 0.009f * 9.81f * massKg;
-            this.dragN = 0.5f * 1.2f * 0.28f * 2.33f;
+    /** Services' figures, put in the form Maps reads. Nothing about the car is decided here. */
+    static final class Model {
+        private Model() {
         }
-
-        /** With Services' figures; an older Services has none: by the battery, the smaller one's car up to 12 kWh, the larger's above. */
-        static Car of(int capacityWh, int massKg, int motorW, int chargingW) {
-            if (massKg > 0 && motorW > 0 && chargingW > 0) return new Car(capacityWh, massKg, motorW, chargingW);
-            return capacityWh <= 12_000
-                    ? new Car(capacityWh, 1_500 + 75, 132_000, 3_300)
-                    : new Car(capacityWh, 1_620 + 75, 145_000, 6_600);
-        }
-
-        /** Losses as fractions of the power: [0] driving, [1] braking (regen). */
-        static final double[] LEARNED_LOSSES = {0, 0.3}, ESTIMATED_LOSSES = {0.12, 0.3};
-        /** Before anything is learned: the car's own load and the A/C per °C (Services' starting guess). */
-        static final double GUESS_BASE_W = 250, GUESS_AC_W_PER_C = 100;
 
         /**
          * Google's energy model (its VehicleEnergyModel, as BYD's DiCarServer carries it; speeds in m/s, powers in W):
@@ -299,87 +263,48 @@ public final class EnergyFeed {
          * each {1 mean}}; 3 drivetrain losses {7 per speed: {1 m/s, 2 per power: {1 W (sint32), 2 loss {1 W}}}};
          * 7 drain by outside temperature: {1 °C, 2 HVAC W, 4 total W (each {1 mean})}.
          * <p>
-         * [losses]: what the drivetrain loses, as fractions of the power when driving and braking. Learned figures are
-         * measured at the battery, so they lose nothing more when driving; braking gets back 70% (a usual regen).
-         * [baseW], [acWPerC]: the car's own load and the A/C per °C the outside is above the set temperature (at least 1
-         * °C, as Services learns it); the A/C only while it cools. The air density is the outside air's, so Google keeps
-         * the drag as learned.
+         * Services' figures are measured at the battery, so driving loses nothing more; braking loses {@code loss_braking} of its energy. The
+         * A/C draws its watts per °C the outside is above the set temperature (at least 1 °C, as Services learns it), while it is on. The air
+         * density is the outside air's (dry, at sea level), so Google keeps the drag as learned.
          */
-        byte[] model(int energyWh, double constantN, double quadraticN, double[] losses, double baseW, double acWPerC,
-                Climate climate) {
-            float outside = climate.outside();
+        static byte[] of(Bundle car) {
+            int capacityWh = (int) Math.round(car.getDouble("battery_capacity") * 1000);
+            int energyWh = (int) Math.min(capacityWh, Math.round(car.getDouble("battery_energy") * 1000));
+            boolean ac = car.getBoolean("ac_on");
+            int outside = car.getInt("temp_outside"), set = car.getInt("temp_set");
+            double braking = car.getDouble("loss_braking"), baseW = car.getDouble("aux_base_w"), acWPerC = car.getDouble("aux_ac_w_per_c");
             Proto vehicle = new Proto()
-                    .message(2, new Proto().number(1, massKg))
+                    .message(2, new Proto().number(1, car.getInt("mass_kg")))
                     .message(3, new Proto().number(1, energyWh))
-                    .message(4, new Proto().number(1, capacityWh));
-            if (climate.ac != null) vehicle.number(5, climate.ac ? 2 : 1);
-            vehicle.decimal(6, Climate.airDensity(outside))
+                    .message(4, new Proto().number(1, capacityWh))
+                    .number(5, ac ? 2 : 1)
+                    .decimal(6, (float) (101325.0 / (287.05 * (outside + 273.15))))
                     .decimal(7, outside)
-                    .number(9, motorW)
-                    .number(10, chargingW);
+                    .number(9, car.getInt("motor_w"))
+                    .number(10, car.getInt("charging_w"));
             Proto road = new Proto()
-                    .message(1, new Proto().decimal(1, (float) constantN))
+                    .message(1, new Proto().decimal(1, (float) car.getDouble("road_constant_n")))
                     .message(2, new Proto().decimal(1, 0f))
-                    .message(3, new Proto().decimal(1, (float) quadraticN));
+                    .message(3, new Proto().decimal(1, (float) car.getDouble("road_quadratic_n")));
             Proto drivetrain = new Proto();
             for (int speed = 0; speed <= 50; speed += 10) {
                 Proto series = new Proto().decimal(1, speed);
                 for (int kw : new int[]{-100, -75, -50, -25, 0, 25, 50, 75, 100, 150}) {
                     int watts = kw * 1000;
-                    int loss = (int) Math.round(Math.abs(watts) * (watts < 0 ? losses[1] : losses[0]));
+                    int loss = watts < 0 ? (int) Math.round(-watts * braking) : 0;
                     series.message(2, new Proto().signed(1, watts).message(2, new Proto().number(1, loss)));
                 }
                 drivetrain.message(7, series);
             }
             Proto model = new Proto().message(1, vehicle).message(2, road).message(3, drivetrain);
             for (int t = -10; t <= 45; t += 5) {
-                int hvac = (int) Math.round(climate.cooling(t) ? acWPerC * Math.max(1, t - climate.set()) : 0);
+                int hvac = (int) Math.round(ac ? acWPerC * Math.max(1, t - set) : 0);
                 int total = (int) Math.round(baseW) + hvac;
                 model.message(7, new Proto().decimal(1, t)
                         .message(2, new Proto().number(1, hvac))
                         .message(4, new Proto().number(1, total)));
             }
             return model.bytes();
-        }
-    }
-
-    /**
-     * The climate for Google's model: whether the A/C cools (null: not reported), the outside and the set temperature.
-     * Without a reported outside temperature, the last one reported, else 30 °C; without a set one, 24 °C.
-     */
-    static final class Climate {
-        private static volatile float lastOutside = 30f;
-        final Boolean ac;
-        private final Integer outside, set;
-
-        Climate(Boolean ac, Integer outside, Integer set) {
-            this.ac = ac;
-            this.outside = outside;
-            this.set = set;
-            if (outside != null) lastOutside = outside;
-        }
-
-        float outside() {
-            return outside != null ? outside : lastOutside;
-        }
-
-        int set() {
-            return set != null ? set : 24;
-        }
-
-        /** Whether the A/C draws power at [t] °C outside: as reported; not reported, from 24 °C up (a hot climate). */
-        boolean cooling(int t) {
-            return ac != null ? ac : t >= 24;
-        }
-
-        /** Dry air at sea level, kg/m³. */
-        static float airDensity(float celsius) {
-            return (float) (101325.0 / (287.05 * (celsius + 273.15)));
-        }
-
-        @Override
-        public String toString() {
-            return "A/C " + (ac == null ? "?" : ac ? "on" : "off") + ", outside " + outside() + " °C, set " + set() + " °C";
         }
     }
 

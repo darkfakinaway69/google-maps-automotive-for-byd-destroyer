@@ -43,7 +43,7 @@ public final class HybridBattery {
     public static final String TITLE = "EV/Hybrid";
     private static final String PREFS = "byd_hybrid_battery";
     private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_STOPS = "maps_adds_stops",
-            KEY_SHORTCUT = "station_shortcut", KEY_FUEL = "fuel_on_arrival";
+            KEY_SHORTCUT = "station_shortcut", KEY_FUEL = "fuel_on_arrival", KEY_RETURN = "return_with";
     static final int OFF = 0, EV = 1, HYBRID = 2;
     private static final String[] MODE_LABELS = {"Off", "EV", "Hybrid"};
     private static final String[] STOP_LABELS = {"Don't add", "Maps adds them"};
@@ -51,8 +51,6 @@ public final class HybridBattery {
     private static final String[] SHORTCUT_LABELS = {"Automatic", "Fuel", "Charging"};
     private static volatile int lastShortcut = -1;
     private static final String[] FUEL_LABELS = {"Hide", "Show"};
-    /** Services before API 16 doesn't say what the car keeps: this then. */
-    private static final int KEPT_BEFORE = 20;
     /** Maps shows no figure below this: a trip that takes more leaves less fuel than can be told. */
     private static final int MAPS_LOWEST = -99;
     /** A percentage in Maps' text: "66%", "-12 %", "−12%". */
@@ -113,12 +111,16 @@ public final class HybridBattery {
         return p == null || p.getBoolean(KEY_FUEL, true);
     }
 
-    /** {battery, fuel} on arrival (%) for Maps' figure [maps], from Services; the fuel -1 when hidden or not known. */
+    /** Whether the place card has its "Return with" row (owner, 2026-12-27: to be turned off; default: yes, as Maps has it). */
+    static boolean showReturn() {
+        SharedPreferences p = prefs();
+        return p == null || p.getBoolean(KEY_RETURN, true);
+    }
+
+    /** {battery, fuel} on arrival (%) for Maps' figure [maps], as Services says; the fuel -1 when hidden or not known. Null: Services said nothing. */
     private static int[] arrival(int maps) {
         int[] left = EnergyFeed.arrival(maps);
-        if (left != null) return new int[]{Math.min(100, left[0]), showFuel() ? left[1] : -1};
-        int now = EnergyFeed.percent();
-        return new int[]{Math.min(100, Math.max(maps, now >= 0 ? Math.min(now, KEPT_BEFORE) : KEPT_BEFORE)), -1};
+        return left == null ? null : new int[]{Math.min(100, left[0]), showFuel() ? left[1] : -1};
     }
 
     /** "46%", or "≤46%" on a trip too long for Maps' figure. */
@@ -167,9 +169,10 @@ public final class HybridBattery {
             if (!m.find()) return text;
             int maps = Integer.parseInt(m.group(2)) * (m.group(1).isEmpty() ? 1 : -1);
             int[] left = arrival(maps);
+            if (left == null) return text;
             int estimate = left[0], fuel = left[1];
             if (estimate == maps && fuel < 0) return text;
-            String note = "Maps " + maps + "% -> " + estimate + "% (battery now " + EnergyFeed.percent() + "%, kept " + EnergyFeed.keptLevel() + "%)"
+            String note = "Maps " + maps + "% -> " + estimate + "% (battery now " + EnergyFeed.percent() + "%)"
                     + (fuel < 0 ? "" : ", fuel " + fuel + "%");
             if (!note.equals(lastLog)) {
                 lastLog = note;
@@ -209,15 +212,22 @@ public final class HybridBattery {
      * The place card's sentences, "Arrive with 20%" and "Return with 9%" (owner's photo, 2026-12-20: on a hybrid the
      * engine keeps the battery, so 9% never happens): in Hybrid the same figures as [arrivalText],
      * with the fuel after it ("Arrive with 25% · ⛽ 52%"). Plain text: these are Strings; {@link ArrivalRows} draws the
-     * icons, with the battery's beside its percentage instead of before the words.
+     * icons, with the battery's beside its percentage instead of before the words. With "Return with" turned off, that sentence is
+     * marked, and {@link ArrivalRows} takes its row away.
      */
     public static String arrivalSentence(String text) {
         try {
-            if (text == null || mode() != HYBRID) return text;
+            if (text == null || mode() == OFF) return text;
+            if (!showReturn() && ArrivalRows.on() && ArrivalRows.isReturn(text)) {
+                ArrivalRows.written();
+                return ArrivalRows.HIDDEN + text;
+            }
+            if (mode() != HYBRID) return text;
             Matcher m = PERCENT.matcher(text);
             if (!m.find()) return text;
             int maps = Integer.parseInt(m.group(2)) * (m.group(1).isEmpty() ? 1 : -1);
             int[] left = arrival(maps);
+            if (left == null) return text;
             int estimate = left[0], fuel = left[1];
             if (estimate == maps && fuel < 0) return text;
             boolean drawn = fuel >= 0 && ArrivalRows.on();
@@ -330,8 +340,8 @@ public final class HybridBattery {
                 p.edit().putInt(KEY_MODE, i).commit();
                 RestartPrompt.ask(host, TITLE, "Maps uses " + MODE_LABELS[i] + " after it restarts.");
             }));
+            if (mode() != OFF) rows.add(SettingsPage.Row.info("From BYD Destroyer Services", EnergyFeed.source()));
             if (mode() == HYBRID) {
-                rows.add(SettingsPage.Row.info("From BYD Destroyer Services", EnergyFeed.source()));
                 rows.add(SettingsPage.Row.segmented("Charging stops",
                         mapsAddsStops() ? "Maps adds charging stops on long routes, as for an electric car"
                                 : "Maps doesn't add charging stops: the engine takes over. Chargers can still be searched",
@@ -344,6 +354,12 @@ public final class HybridBattery {
                         showFuel() ? "After the battery on arrival, the fuel left, as \"25% \u00B7 \u26FD 62%\""
                                 : "Only the battery on arrival", FUEL_LABELS, showFuel() ? 1 : 0,
                         i -> { if (p != null) p.edit().putBoolean(KEY_FUEL, i == 1).apply(); }));
+            }
+            if (mode() != OFF) {
+                rows.add(SettingsPage.Row.segmented("\u201CReturn with\u201D on a place",
+                        showReturn() ? "What is left if you drive there and back, under \"Arrive with\"" : "Only \"Arrive with\"",
+                        FUEL_LABELS, showReturn() ? 1 : 0,
+                        i -> { if (p != null) p.edit().putBoolean(KEY_RETURN, i == 1).apply(); }));
             }
             int shortcut = shortcut();
             rows.add(SettingsPage.Row.segmented("Station shortcut", shortcutText(shortcut), SHORTCUT_LABELS, shortcut, i -> {

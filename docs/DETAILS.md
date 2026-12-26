@@ -272,13 +272,11 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   provider lookup in Maps goes through `EnergyFeed.resolveProvider`, which changes only this one; Maps looks among system
   apps only) and read the model from `EnergyFeed` (Maps' resolver refuses its own package). Every read of the demo
   setting is changed, wherever Maps reads it.
-- **The model** comes from BYD Destroyer Services alone: `get_car_info`'s `battery_energy` and `battery_capacity` (kWh,
-  API 9; the size is set in that app: Dynamic 8.3, Premium 18.3 or your own). Read every 10 s; a reading is fresh for
-  30 s, then the model is withdrawn. Maps must be allowed in BYD Destroyer Services. The choice is made once, when
-  Maps' Application starts, so every hook agrees for the whole run.
-- **The car's other figures** follow the battery size: up to 12 kWh the Dynamic's (1,575 kg with the driver, 132 kW
-  motor, 3.3 kW AC charging), above it the Premium's (1,695 kg, 145 kW, 6.6 kW). Road load from the car's size and
-  weight: rolling resistance 0.009 × weight, drag ½ · 1.2 · Cd 0.28 · 2.33 m². Estimates, not measured.
+- **The model** comes from BYD Destroyer Services alone (owner, 2026-12-27: Maps should only read the values Services gives): `get_arrivals`
+  (API 16, from 1.8.2.dev-5), read every 10 s; a reading is fresh for 30 s, then the model is withdrawn. It has the battery and its size, the car's
+  weight, motor and charging power, the learned road load and drains, the A/C and the temperatures, always all of them (`EnergyFeed.NEEDED`).
+  Maps has no figure of the car's and no fallback: with an incomplete answer there is no battery in Maps, and BYD Settings → EV/Hybrid says why.
+  Maps must be allowed in BYD Destroyer Services. The choice is made once, when Maps' Application starts, so every hook agrees for the whole run.
 - **Hybrid, battery and fuel on arrival** (owner, 2026-12-27: nothing about the hybrid is worked out or set in Maps). Maps' figure assumes the
   battery is the car's only power, so on a hybrid it counts down far below 0%. It is only used for how much energy the trip takes: the
   battery now minus it. What that leaves comes from BYD Destroyer Services (`get_arrivals`, API 16, read every 10 s): two lists, battery and
@@ -287,8 +285,8 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   the starting guess are all in Services. Every battery-on-arrival percentage Maps shows (guidance card, stops, search and place rows) comes
   from one value (BatteryOnArrivalInfo); at the end of its constructor the text passes through `HybridBattery.arrivalText`. The
   place card's "Arrive with" and "Return with" sentences are written by one helper (getString with the sentence and the percentage,
-  found by those two string ids), whose result passes through `HybridBattery.arrivalSentence`. With an older Services: battery not below 20%, no
-  fuel, and BYD Settings asks for the update. Maps is said to show no figure below -99% (fangkampanat's notes; not checked): from there the trip may take more, so the
+  found by those two string ids), whose result passes through `HybridBattery.arrivalSentence`. The mode the car is in (Auto, or
+  Save with its level) is read by Services, so the lists change with it. Maps is said to show no figure below -99% (fangkampanat's notes; not checked): from there the trip may take more, so the
   fuel is shown as "≤".
 - **Hybrid, charging stops**: Maps adds charging stops by itself on a route longer than the battery, when one Google flag
   is on. The flag's getter passes its value through `HybridBattery.daisyChain`: with **Don't add** (the default) it is
@@ -310,12 +308,14 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   {1 °C, 2 HVAC W, 4 total W}. Speeds are **m/s**: MG4Link's model (Cd 0.287 → ~0.4 N per (m/s)²) predicted within a
   few % with Maps, and BYD's own 128 and 420 files agree (their 81, 215 and 251 have ~13× too small a drag).
   From Services: `road_constant_n` = 3.6 × (ROAD + traffic Wh/km), `road_quadratic_n` = 46.656 × SPEED, `aux_base_w`
-  = BASE, `aux_ac_w_per_c` = AC; HVAC row = AC × max(1, T − set) when the A/C cools (as reported; unknown: from 24 °C up),
+  = BASE, `aux_ac_w_per_c` = AC; HVAC row = AC × max(1, T − set) when the A/C cools (as Services says),
   total = BASE + HVAC. The learned figures are at the battery, so driving loses 0 and braking 30%. Air density
-  101325 / (287.05 · (T + 273.15)) at the sent outside temperature (last known, else 30 °C), so Google's drag stays as
+  101325 / (287.05 · (T + 273.15)) at the sent outside temperature, so Google's drag stays as
   learned. Force × km / 3.6 + watts × hours equals Services' formula exactly (Services' LearningTest checks it).
   `get_arrivals` always has these parts (a starting guess before 30 km are learned) and the car's weight, motor and charging power.
-  An older Services that has learned nothing: the published figures with 12% losses, 250 W and 100 W per °C.
+- **"Return with" turned off** (owner, 2026-12-27; BYD Settings → EV/Hybrid, on by default): Maps' sentence is recognized by the words of its own text
+  (`CAR_EV_RETURN_WITH_BATTERY_TEXT`, in Maps' language) and gets an invisible mark; `ArrivalRows` hides the row that shows it, before it is drawn: the largest
+  part of the card around it without other text, and its icon. Another text in the same row brings it back. A row that isn't found keeps the sentence. Not tried in a car.
 - **Station shortcut**: the search card's shortcut row comes from one of three lists in Maps' server settings, the
   electric car's (charging stations), the plug-in hybrid's or everyone else's (fuel stations), picked by two questions to
   the vehicle: electric only? plug-in hybrid? With the planner on, Maps sees its demo electric car and shows charging
