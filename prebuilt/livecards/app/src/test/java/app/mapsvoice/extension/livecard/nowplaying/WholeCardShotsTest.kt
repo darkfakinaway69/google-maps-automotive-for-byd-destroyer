@@ -252,7 +252,7 @@ internal class RestlessWholeCardShotsTest : WholeCard() {
         val seen = HashSet<Rect>()
         for (i in 0 until 60) { b.visibility = if (i % 2 == 0) View.VISIBLE else View.GONE; run(700); if (i > 25) seen.add(rect(card)) }
         assertTrue("still jumping: $seen", seen.size <= 3)
-        b.visibility = View.GONE; still(); check("restless-over"); bottom()
+        b.visibility = View.GONE; run(12_000); check("restless-over"); bottom()
         // A page of Maps' over nearly the whole screen: the cards make room.
         val page = box("Search results", 0, Color.WHITE, -1, 1300, Gravity.BOTTOM, tap = true); still(); save("page"); assertTrue("clear of the page or closed: ${rect(card)} ${rect(page)}", !Rect.intersects(rect(card), rect(page)) || rect(card).width() < dp(120))
         maps.removeView(page); important.remove("Search results"); still(); check("page-closed"); bottom()
