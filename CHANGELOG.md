@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.6-dev.1
+
+### Added
+
+- **Live cards: a layout of their own in portrait.** With the screen upright, the cards lie at the bottom of the map and are only as tall as what they show, instead of a narrow strip stretched over the whole height. The music card and Car info show **side by side**; one card alone uses the width of the screen: **Car info** with the car on its side, larger, and the fuel use in the row of the gears, and the music card with its lyrics beside the cover. The map moves up, so your position stays in view. While navigating, Maps' trip card (your arrival time) and its buttons move up, above the cards. The cards never lie on anything of Maps'; without enough room they turn small, or close to their tab until there is room again. Pull the bar above the cards **down** to close them. Portrait has the sizes `1/3` and `2/3` and remembers its own. Landscape is unchanged.
+- **BYD Settings → Live cards → Cards at the bottom in portrait:** turn it off to have the cards at the side in portrait too, as before.
+
+### Changed
+
+- **BYD battery planner (Hybrid): the battery and fuel on arrival now come from BYD Destroyer Services**, with the same calculation as its Trip estimate and what it learned of your driving. Maps' own setting for the level the car keeps is gone. Needs BYD Destroyer Services `1.8.2.dev-4` or newer; with an older one the fuel on arrival isn't shown.
+- **BYD battery planner (Hybrid): the battery always comes before the fuel**, each with its icon right before its number ("🔋 23% · ⛽ 46%"), in the trip card, the search list and the place card.
+
+### Fixed
+
+- **BYD battery planner (Hybrid): the place card's battery icon** stood at the start of the row, before the words. It is now beside the percentage: "Arrive with 🔋 20% · ⛽ 44%".
+
 ## 1.4.5
 
 ### Changed
