@@ -30,7 +30,7 @@ public final class CarInfo {
 
     /** Turned on by the patch: this Maps has the card. */
     public static boolean patched() {
-        return false;
+        return true;
     }
 
     /** The card is in this Maps and turned on. */

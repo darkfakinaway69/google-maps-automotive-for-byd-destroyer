@@ -46,7 +46,7 @@ public final class NowPlayingSettings {
 
     /** Turned on by the Live card patch: its settings are in BYD Settings. */
     public static boolean patched() {
-        return false;
+        return true;
     }
 
     /** Summary of the enabled card sizes, e.g. "1/3, 2/3, 3/3" or "1/3, 3/3". */

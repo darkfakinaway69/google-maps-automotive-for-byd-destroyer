@@ -1,0 +1,5 @@
+<resources>
+<item type="id" name="nav_card_view"/><item type="id" name="recenter_button_container"/><item type="id" name="main_suggested_destinations_search_box"/>
+<item type="id" name="map_buttons_view_settings_button"/><item type="id" name="map_buttons_view_mute_container"/><item type="id" name="map_buttons_view_zoom_in"/><item type="id" name="map_buttons_view_compass_container"/>
+<item type="id" name="speed_limit_view"/><item type="id" name="trip_card"/><item type="id" name="trip_exit"/>
+</resources>

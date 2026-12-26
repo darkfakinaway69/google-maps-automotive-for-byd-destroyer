@@ -29,6 +29,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    sourceSets.getByName("test").java.srcDir("../../../extensions/extension/src/main/java")
     dependenciesInfo { includeInApk = false }
     testOptions { unitTests {
         isIncludeAndroidResources = true
