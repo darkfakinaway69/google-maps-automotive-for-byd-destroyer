@@ -3,3 +3,4 @@
 <item type="id" name="map_buttons_view_settings_button"/><item type="id" name="map_buttons_view_mute_container"/><item type="id" name="map_buttons_view_zoom_in"/><item type="id" name="map_buttons_view_compass_container"/>
 <item type="id" name="speed_limit_view"/><item type="id" name="trip_card"/><item type="id" name="trip_exit"/>
 <string name="CAR_EV_ARRIVE_WITH_BATTERY_TEXT">Arrive with {0}</string><string name="CAR_EV_RETURN_WITH_BATTERY_TEXT">Return with {0}</string></resources>
+
