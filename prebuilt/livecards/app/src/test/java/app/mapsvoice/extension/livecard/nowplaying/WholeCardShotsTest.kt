@@ -69,6 +69,9 @@ internal abstract class WholeCard {
 
     protected fun navigate(on: Boolean) {
         maps.removeAllViews(); important.clear()
+        // The map, and as in many apps a see-through shade over all of it with things in it: neither is a page.
+        val holder0 = FrameLayout(a).apply { setBackgroundColor(0xFFDCE7E0.toInt()) }; maps.addView(holder0, FrameLayout.LayoutParams(-1, -1)); holder0.addView(SurfaceView(a), FrameLayout.LayoutParams(-1, -1))
+        val shade = FrameLayout(a).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x22000000, 0)); addView(TextView(a).apply { text = "Map data" }) }; maps.addView(shade, FrameLayout.LayoutParams(-1, -1))
         val right = Gravity.TOP or Gravity.RIGHT
         box("Settings", R.id.map_buttons_view_settings_button, Color.WHITE, 56, 56, right, tap = true)
         box("Mute", R.id.map_buttons_view_mute_container, Color.WHITE, 56, 56, right, t = 88, tap = true)
@@ -255,6 +258,6 @@ internal class RestlessWholeCardShotsTest : WholeCard() {
         b.visibility = View.GONE; run(12_000); check("restless-over"); bottom()
         // A page of Maps' over nearly the whole screen: the cards make room.
         val page = box("Search results", 0, Color.WHITE, -1, 1300, Gravity.BOTTOM, tap = true); still(); save("page"); assertTrue("clear of the page or closed: ${rect(card)} ${rect(page)}", !Rect.intersects(rect(card), rect(page)) || rect(card).width() < dp(120))
-        maps.removeView(page); important.remove("Search results"); still(); check("page-closed"); bottom()
+        assertTrue("it closes for now", rect(card).width() < dp(120)); maps.removeView(page); important.remove("Search results"); still(); check("page-closed"); bottom()
     }
 }
