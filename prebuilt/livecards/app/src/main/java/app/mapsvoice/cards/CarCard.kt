@@ -319,16 +319,20 @@ private fun TyresBeside(car: Bundle, own: Bundle, dark: Boolean, modifier: Modif
 @Composable
 private fun LowLevel(icon: ImageVector, name: String, percent: Int?, range: Int?, modifier: Modifier) =
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
+        BoxWithConstraints {
+        // In a narrow tile the icon alone says what it is: the name would break in two.
+        val named = maxWidth >= 160.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, Modifier.size(20.dp), tint = levelColor(percent))
+                Icon(icon, name.takeIf { !named }, Modifier.size(20.dp), tint = levelColor(percent))
                 Spacer(Modifier.width(4.dp))
-                Title(name, Modifier.weight(1f))
+                if (named) Title(name, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
                 Text(percent(percent), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
             }
             Bar(percent, 10.dp, Modifier.fillMaxWidth().padding(vertical = 4.dp))
             Text(range?.let { "$it km range" } ?: "Range not reported", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         }
     }
 
