@@ -102,6 +102,9 @@ code, patching stops with a "Saved Home and Work" message.
   they are). If the large card has no room for 0.3 seconds, it turns small; if the small one has none, it closes to
   its bar. It goes back after 0.7 seconds with room. This isn't saved: the chosen size and closed state
   stay. The Patch log says "card: closed for now", "card: small for now" or "card: as chosen again".
+- Portrait is tested on GitHub with the whole card and a stand-in for Maps' screen (branch `check-1.4.6`, its Pictures workflow: `WholeCardShotsTest`,
+  `ArrivalWholeCardShotsTest`; nothing covered, nothing keeps moving, lifted buttons take taps, landscape the same as 1.4.5 to the pixel). Never merge that
+  branch: it switches the cards on by itself. Pages of Maps' over the whole map count too (`MapCentre.page`), only when drawn after the map.
 - Portrait (owner, 2026-12-26): Maps' screen upright, at least 640 x 800 dp, not split, with "Move the map aside" and "Cards at
   the bottom in portrait" on (`NowPlayingCard.portrait()`; everything of it is only asked then, so landscape is as it was).
   The cards lie at the bottom (`BottomDock`: the lowest place clear of everything in `MapCentre.taken`: Maps' panels, wide ones
@@ -273,7 +276,7 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   apps only) and read the model from `EnergyFeed` (Maps' resolver refuses its own package). Every read of the demo
   setting is changed, wherever Maps reads it.
 - **The model** comes from BYD Destroyer Services alone (owner, 2026-12-27: Maps should only read the values Services gives): `get_arrivals`
-  (API 16, from 1.8.2.dev-6), read every 10 s; a reading is fresh for 30 s, then the model is withdrawn. It has the battery and its size, the car's
+  (API 16, from 1.8.2.dev-7), read every 10 s; a reading is fresh for 30 s, then the model is withdrawn. It has the battery and its size, the car's
   weight, motor and charging power, the learned road load and drains, the A/C and the temperatures, always all of them (`EnergyFeed.NEEDED`).
   Maps has no figure of the car's and no fallback: with an incomplete answer there is no battery in Maps, and BYD Settings → EV/Hybrid says why.
   Maps must be allowed in BYD Destroyer Services. The choice is made once, when Maps' Application starts, so every hook agrees for the whole run.
