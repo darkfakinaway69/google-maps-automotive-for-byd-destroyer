@@ -84,7 +84,7 @@ internal abstract class WholeCard {
         box("60", R.id.speed_limit_view, Color.WHITE, 56, 64, Gravity.BOTTOM or Gravity.RIGHT, b = 136, into = holder)
     }
 
-    protected fun run(ms: Int) { var t = 0; while (t < ms) { stage.rootView.invalidate(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)); t += 16; if (t % 320 == 0) Thread.sleep(4) }; crash?.let { throw AssertionError("crashed", it) } }
+    protected fun run(ms: Int) { var t = 0; while (t < ms) { stage.rootView.viewTreeObserver.dispatchOnPreDraw(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)); t += 16; if (t % 320 == 0) Thread.sleep(4) }; crash?.let { throw AssertionError("crashed", it) } }
 
     protected fun start(nav: Boolean, music: Boolean, car: Boolean, prefs: android.content.SharedPreferences.Editor.() -> Unit = {}) {
         Thread.setDefaultUncaughtExceptionHandler { _, e -> crash = e }
@@ -240,4 +240,21 @@ internal class LandscapeNavWholeCardShotsTest : WholeCard() {
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
 internal class SwitchedOffWholeCardShotsTest : WholeCard() {
     @Test fun works() { start(false, true, true) { putBoolean("portrait_bottom", false) }; check("side", clear = false) }
+}
+
+/** Maps' search results open and close, a button that keeps coming and going, a page swipe, the lyrics' room. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [29], qualifiers = "w864dp-h1536dp-port-notnight-200dpi")
+internal class RestlessWholeCardShotsTest : WholeCard() {
+    @Test fun works() {
+        start(true, true, true) { putBoolean("split", true) }
+        val b = box("Alert", 0, Color.YELLOW, 300, 90, Gravity.BOTTOM or Gravity.LEFT, b = 260, tap = true); important.remove("Alert")
+        // An alert of Maps' that comes and goes every 0.7 s: the cards may move at first, then they stay put, and they never lie on it.
+        val seen = HashSet<Rect>()
+        for (i in 0 until 60) { b.visibility = if (i % 2 == 0) View.VISIBLE else View.GONE; run(700); if (i > 25) seen.add(rect(card)) }
+        assertTrue("still jumping: $seen", seen.size <= 3)
+        b.visibility = View.GONE; still(); check("restless-over"); bottom()
+        // A page of Maps' over nearly the whole screen: the cards make room.
+        val page = box("Search results", 0, Color.WHITE, -1, 1300, Gravity.BOTTOM, tap = true); still(); save("page"); assertTrue("clear of the page or closed: ${rect(card)} ${rect(page)}", !Rect.intersects(rect(card), rect(page)) || rect(card).width() < dp(120))
+        maps.removeView(page); important.remove("Search results"); still(); check("page-closed"); bottom()
+    }
 }
