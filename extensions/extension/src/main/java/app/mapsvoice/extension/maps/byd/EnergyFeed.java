@@ -60,7 +60,7 @@ public final class EnergyFeed {
     /** What Services says its figures are based on, and why there are none (null: there are). */
     private static volatile String basis, problem = "Not read yet";
     private static volatile String lastNote;
-    /** Everything the model needs from Services (its API 16, from 1.8.2.dev-6). */
+    /** Everything the model needs from Services (its API 16, from 1.8.2.dev-7). */
     private static final String[] NEEDED = {"battery", "arrive_battery", "battery_energy", "battery_capacity", "road_constant_n", "road_quadratic_n", "aux_base_w",
             "aux_ac_w_per_c", "ac_on", "temp_outside", "temp_set", "mass_kg", "motor_w", "charging_w", "loss_braking"};
     private static Handler reader;
@@ -229,7 +229,7 @@ public final class EnergyFeed {
         reader.postDelayed(EnergyFeed::read, READ_EVERY_MS);
     }
 
-    private static final String UPDATE = "Update BYD Destroyer Services: this Maps needs 1.8.2.dev-6 or newer";
+    private static final String UPDATE = "Update BYD Destroyer Services: this Maps needs 1.8.2.dev-7 or newer";
 
     /** Keeps [next] as Maps' model and tells Maps' listener, only when it changed. */
     private static void show(byte[] next) {
