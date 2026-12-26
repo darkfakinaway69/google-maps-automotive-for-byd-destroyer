@@ -24,8 +24,8 @@ import java.util.logging.Logger
 // Maps' own electric-car planner for a BYD plug-in hybrid (owner, 2026-12-19: only the stock planner's look and
 // elements). Three parts, each in BYD Settings → EV/Hybrid (Off, EV or Hybrid):
 // - the car's battery for Maps' planner (EnergyFeedHooks.kt): Maps sees an electric car and reads its energy model from
-//   this app, built from BYD Destroyer Services' battery_energy and battery_capacity;
-// - Hybrid: battery on arrival never below the level a DM-i keeps. Maps shows every battery-on-arrival percentage
+//   this app, built from what BYD Destroyer Services says (get_arrivals);
+// - Hybrid: battery and fuel on arrival as Services says. Maps shows every battery-on-arrival percentage
 //   (guidance card, stops, search and place rows) through one value, BatteryOnArrivalInfo, made by one constructor taking
 //   the icon and the percentage text first; at its end the text passes through HybridBattery.arrivalText. Found by its
 //   toString ("BatteryOnArrivalInfo(icon="). With the fuel beside it the battery comes first, with an icon of its own, and
