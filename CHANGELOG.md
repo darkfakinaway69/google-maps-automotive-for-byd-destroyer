@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.6-dev.3
+
+### Changed
+
+- **MicroG-RE support: now for Morphe MicroG `8.0` or newer.** MicroG 8.0 has a new name (`app.morphe.android.gms`), so Maps has to be patched again for it. **Before you update Maps:** install MicroG 8.0 next to the one you have and open it once; it copies your accounts and settings from MicroG 7. Then patch and install Maps. This Maps doesn't work with MicroG 7 or older, and says so when it opens. Keep MicroG 7 as long as other apps need it. Not tried in a car yet.
+
 ## 1.4.6-dev.2
 
 ### Changed
