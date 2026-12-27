@@ -72,7 +72,7 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 </tr>
 </table>
 
-**Portrait** (from `1.4.6`)
+**Portrait**
 
 <table>
 <tr><th>Now playing (1/3)</th><th>Now playing (2/3)</th><th>Both cards</th><th>Car info (1/3)</th><th>Car info (2/3)</th></tr>
