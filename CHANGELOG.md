@@ -1,16 +1,11 @@
 # Changelog
 
-## 1.4.8-dev.2
+## 1.4.8
 
 ### Changed
 
 - **Live card: Car info, 1/3 in portrait.** Fuel economy (last 50 km and average) and the pressure of the four tires now have cards of their own beside the battery and the fuel, where the card is wide enough.
 - **Live card: Now playing, 1/3 in portrait.** The lyrics are beside the title, larger and with the next line, instead of squeezed in above the buttons.
-
-## 1.4.8-dev.1
-
-### Changed
-
 - **Live card: Now playing.** A song without lyrics now keeps the card at 1/3, as the larger sizes would be mostly empty. The card goes back to your size when a song has lyrics. With two cards in landscape, Car info gets the larger part meanwhile. If you turned lyrics off, nothing changes.
 
 ### Fixed
