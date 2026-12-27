@@ -905,6 +905,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private static final int HEADER_COVER_DP = 88, HEADER_COVER_FULL_DP = 120;
     /** The small card's lyric: the line being sung, up to two lines (owner, 2026-12-21). */
     private TextView thirdLyric;
+    /** The same beside the title, where the small card is wide (see {@link #applySideLyric}). */
+    private TextView sideLyric;
+    private View thirdTop;
+    private boolean sideOn;
     /** The app whose card shows (NowPlayingSettings.LiveApps), and each app's layout now (the button's choice). */
     private String cardApp = NowPlayingSettings.LiveApps.YOUTUBE_MUSIC;
     private final java.util.Map<String, String> layoutNow = new java.util.HashMap<>();
@@ -1337,6 +1341,19 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         thirdArtParams.gravity = Gravity.CENTER_VERTICAL;
         thirdTop.addView(thirdArt, thirdArtParams);
         thirdTop.addView(thirdTexts, thirdTextsParams);
+        this.thirdTop = thirdTop;
+        sideLyric = new TextView(context);
+        sideLyric.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        sideLyric.setTextColor(TEXT);
+        sideLyric.setMaxLines(3);
+        sideLyric.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        sideLyric.setLineSpacing(0, 1.05f);
+        sideLyric.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams sideLyricParams = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.MATCH_PARENT, 1.4f);
+        sideLyricParams.leftMargin = dp(20);
+        thirdTop.addView(sideLyric, sideLyricParams);
+        sideLyric.setVisibility(GONE);
         // The line being sung, wrapping onto a second line when long (owner, 2026-12-21: no cut-off lines).
         // Fixed 2-row minimum space so the title, artist, cover and buttons never shift when lyrics appear or wrap.
         thirdLyric = new TextView(context);
@@ -2093,6 +2110,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
         setLyricsShown(true);
         if (synced) light(index);
+        showThirdLyric();
     }
 
     private boolean isYouTubeMusic() {
@@ -2111,7 +2129,46 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         boolean show = line != null && line.toString().trim().length() > 0;
         if (show) thirdLyric.setText(line.toString().trim());
         int v = show ? VISIBLE : INVISIBLE;
+        if (sideOn) v = GONE;
         if (thirdLyric.getVisibility() != v) thirdLyric.setVisibility(v);
+        showSideLyric();
+    }
+
+    /** Beside the title: the line being sung and the next one, dimmed, as on the larger card. */
+    private void showSideLyric() {
+        boolean has = sideOn && lyricsSynced && lyricsScroll.getVisibility() == VISIBLE && !hidingLyrics;
+        if (has) {
+            String now = lyricAt(litLine), next = lyricAt(litLine + 1);
+            android.text.SpannableStringBuilder both = new android.text.SpannableStringBuilder(now);
+            if (now.length() > 0) both.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, now.length(), 0);
+            if (next.length() > 0) {
+                if (now.length() > 0) both.append('\n');
+                int at = both.length();
+                both.append(next);
+                both.setSpan(new android.text.style.ForegroundColorSpan(LYRIC_DIM), at, both.length(), 0);
+            }
+            if (!both.toString().contentEquals(sideLyric.getText())) sideLyric.setText(both);
+        }
+        int v = has ? VISIBLE : GONE;
+        if (sideLyric.getVisibility() != v) sideLyric.setVisibility(v);
+    }
+
+    private String lyricAt(int i) {
+        return i < 0 || i >= lyricsList.getChildCount() ? "" : ((TextView) lyricsList.getChildAt(i)).getText().toString().trim();
+    }
+
+    /**
+     * Portrait's small card where it is wide: its lyrics beside the title, as on the larger one, not squeezed in between the title
+     * and the buttons (owner, 2026-12-27). Its height stays the same.
+     */
+    private void applySideLyric(boolean on) {
+        if (sideLyric == null || on == sideOn) return;
+        sideOn = on;
+        LinearLayout.LayoutParams top = (LinearLayout.LayoutParams) thirdTop.getLayoutParams();
+        top.height = on ? 0 : LinearLayout.LayoutParams.WRAP_CONTENT;
+        top.weight = on ? 1f : 0f;
+        thirdTop.setLayoutParams(top);
+        showThirdLyric();
     }
 
     /** Lyrics on the card: the patch option, the card's lyrics button, and room for them on this screen. */
@@ -2138,7 +2195,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      * to its place) and the lyrics rise and fade in; off, they fade out quickly, then the room closes the same way.
      */
     private void setLyricsShown(boolean shown) {
-        if (!shown && thirdLyric != null) thirdLyric.setVisibility(INVISIBLE);
+        if (!shown && thirdLyric != null) {
+            thirdLyric.setVisibility(sideOn ? GONE : INVISIBLE);
+            sideLyric.setVisibility(GONE);
+        }
         boolean visible = lyricsScroll.getVisibility() == VISIBLE;
         boolean showing = visible && !hidingLyrics;
         if (shown == showing) return;
@@ -3147,12 +3207,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private int thirdContentHeight() {
         if (car) return (int) (dp(CAR_THIRD_DP) * Math.max(1f, getResources().getConfiguration().fontScale));
         applyLowLook(portrait());
+        boolean side = sideOn;
+        applySideLyric(false);   // the same height with the lyrics beside the title
         int min = thirdCard.getMinimumHeight();
         if (min != 0) thirdCard.setMinimumHeight(0);   // its rows' own height, not the third it is given
         thirdCard.measure(MeasureSpec.makeMeasureSpec(portrait() ? dp(PAIR_MIN_DP) : openWidth(), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         int h = thirdCard.getMeasuredHeight();
         if (min != 0) thirdCard.setMinimumHeight(min);
+        applySideLyric(side);
         return h;
     }
 
@@ -4376,6 +4439,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** Small: as tall as its row (the picture behind it must not make the card grow to its own height). */
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
+        if (!closed) applySideLyric(portrait() && (splitOn() ? musicW : MeasureSpec.getSize(widthSpec)) >= dp(WIDE_MIN_DP));
         ViewGroup.LayoutParams p = getLayoutParams();
         boolean wrap = p != null && p.height == ViewGroup.LayoutParams.WRAP_CONTENT;
         if (wrap && shownThird && !closed && MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
