@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.6-dev.2
+
+### Changed
+
+- **BYD battery planner: closer to your real driving.** Stopping and speeding up again now counts by the speed of the road (much in town, little on a highway), and what braking gives back is what your car was learned to give back. BYD Destroyer Services also compares Google's estimate for a route with what your car then really uses, and corrects the battery and fuel on arrival. **Needs BYD Destroyer Services `1.8.2.dev-8` or newer:** with an older one Maps shows no battery, and BYD Settings → EV/Hybrid asks for the update. Not tried in a car yet.
+
 ## 1.4.6-dev.1
 
 ### Added
@@ -10,8 +16,7 @@
 
 ### Changed
 
-- **BYD battery planner (Hybrid): the battery and fuel on arrival now come from BYD Destroyer Services**, with the same calculation as its Trip estimate, what it learned of your driving and the mode the car is in (Auto, or Save with its percentage). Maps only shows them: it has no figures or settings for the car of its own any more. **Needs BYD Destroyer Services `1.8.2.dev-8` or newer:** with an older one Maps shows no battery, and BYD Settings → EV/Hybrid asks for the update.
-- **BYD battery planner: closer to your real driving.** Stopping and speeding up again now counts by the speed of the road (much in town, little on a highway), and what braking gives back is what your car was learned to give back. BYD Destroyer Services also compares Google's estimate for a route with what your car then really uses, and corrects the battery and fuel on arrival.
+- **BYD battery planner (Hybrid): the battery and fuel on arrival now come from BYD Destroyer Services**, with the same calculation as its Trip estimate, what it learned of your driving and the mode the car is in (Auto, or Save with its percentage). Maps only shows them: it has no figures or settings for the car of its own any more. **Needs BYD Destroyer Services `1.8.2.dev-7` or newer:** with an older one Maps shows no battery, and BYD Settings → EV/Hybrid asks for the update.
 - **BYD battery planner (Hybrid): the battery always comes before the fuel**, each with its icon right before its number ("🔋 23% · ⛽ 46%"), in the trip card, the search list and the place card.
 
 ### Fixed
