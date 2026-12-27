@@ -50,6 +50,8 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 | Android 10 support | Runs Maps on Android 10 and 11 head units (DiLink 3). |
 | Patch log | **For the developer only: don't select it** unless asked. Adds a "Maps log" icon to record a log. |
 
+**Landscape**
+
 <table>
 <tr><th>Now playing (1/3)</th><th>Now playing (2/3)</th><th>Now playing (3/3)</th><th>Split view (1/3 + 2/3)</th></tr>
 <tr>
@@ -64,9 +66,22 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 <tr><th>Car info (1/3)</th><th>Car info (2/3)</th><th>Car info (3/3)</th><th>Car info settings (BYD Destroyer 05)</th></tr>
 <tr>
 <td><img src=".github/assets/car-info-third.webp" alt="Live card: Car info, 1/3 card with battery, fuel, gear and range"></td>
-<td><img src=".github/assets/car-info-two-thirds.webp" alt="Live card: Car info, 2/3 card with battery, fuel, tyre tiles, gear and range"></td>
+<td><img src=".github/assets/car-info-two-thirds.webp" alt="Live card: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, gear and range"></td>
 <td><img src=".github/assets/car-info.webp" alt="Live card: Car info, 3/3 card with battery, fuel, car drawing with tyre pressure and lights, gear and range"></td>
 <td><img src=".github/assets/car-info-settings.webp" alt="Car info settings: the car's colour, its sunroof and the sections shown"></td>
+</tr>
+</table>
+
+**Portrait** (in the test version `1.4.6-dev`)
+
+<table>
+<tr><th>Now playing (1/3)</th><th>Now playing (2/3)</th><th>Both cards</th><th>Car info (1/3)</th><th>Car info (2/3)</th></tr>
+<tr>
+<td><img src=".github/assets/portrait-now-playing-third.webp" alt="Portrait: Now playing, 1/3 card at the bottom of the map"></td>
+<td><img src=".github/assets/portrait-now-playing-two-thirds.webp" alt="Portrait: Now playing, 2/3 card with the song's progress"></td>
+<td><img src=".github/assets/portrait-both-cards.webp" alt="Portrait: Now playing and Car info side by side"></td>
+<td><img src=".github/assets/portrait-car-info-third.webp" alt="Portrait: Car info, 1/3 card with battery, fuel, gear and range"></td>
+<td><img src=".github/assets/portrait-car-info-two-thirds.webp" alt="Portrait: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, fuel use, gear and range"></td>
 </tr>
 </table>
 
