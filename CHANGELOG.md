@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.4.9
+## 1.5.0
+
+**This is the first real stable version.** The versions before it were really beta versions, so please update to this one.
+
+It needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD Destroyer Services `1.8.2` or newer**.
 
 ### Changed
 

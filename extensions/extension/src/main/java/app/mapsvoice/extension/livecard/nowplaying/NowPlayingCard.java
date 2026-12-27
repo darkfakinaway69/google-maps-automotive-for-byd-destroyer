@@ -3299,7 +3299,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     // Portrait (owner, 2026-12-26: "our live cards look horrible on portrait"). With the screen upright the cards lie at the
     // bottom of the map, only as tall as what they show, and the map moves up (MapCentre.mapBottom); at the side they were
-    // stretched over the whole height. They have the whole width (owner, 2026-12-27; two cards too since 1.4.9), side by side and
+    // stretched over the whole height. They have the whole width (owner, 2026-12-27; two cards too since 1.5.0), side by side and
     // both small when there are two: Maps' buttons there go above them (MapsLift). They never lie on anything of Maps' (BottomDock, MapCentre.taken): they go beside it, else above it, else
     // they turn small, else they close to their tab. Everything here is only asked while portrait() says so.
 
