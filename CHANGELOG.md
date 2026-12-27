@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1-dev.2
+
+**Test version.**
+
+### Changed
+
+- **Car colour & sunroof moved to BYD Destroyer Services:** the Maps Car info live card now always follows `car_colour` and `has_sunroof` from Services (API 18; falls back to Cosmos Black on older Services). Removed the duplicate colour and sunroof pickers from Maps' Car info settings page.
+- **Soft Ridges hood shading:** updated the Destroyer 05 drawing to match Services (subtle sculpted shading along the real hood creases instead of thick flat stripes).
+
 ## 1.5.1-dev.1
 
 **Test version.**
