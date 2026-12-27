@@ -461,6 +461,8 @@ public final class MapCentre {
     private static void collect(View v, int width, int height, float density, StringBuilder names, int depth) {
         if (depth > 60 || v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.05f) return;
         if (v.getClass().getName().startsWith("app.mapsvoice.")) return;
+        // Android's own bars, drawn by Maps' window: not Maps' panels (the one at the bottom looked like a trip card).
+        if (v.getId() == android.R.id.navigationBarBackground || v.getId() == android.R.id.statusBarBackground) return;
         int w = v.getWidth(), h = v.getHeight();
         boolean big = w >= 120 * density && h >= 48 * density, narrow = w <= width * 0.6f, list = big && isList(v);
         // Portrait: a panel can be as wide as the screen (the trip card, say); one of those is solid and not tall.

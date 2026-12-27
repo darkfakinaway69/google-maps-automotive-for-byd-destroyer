@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.8
+
+### Changed
+
+- **Live card: Now playing.** A song without lyrics now keeps the card at 1/3, as the larger sizes would be mostly empty. The card goes back to your size when a song has lyrics. With two cards in landscape, Car info gets the larger part meanwhile. If you turned lyrics off, nothing changes.
+
+### Fixed
+
+- **Live cards in portrait: one card alone really uses the whole width now.** In `1.4.7` Maps' search box kept the zoom buttons and the Google logo from moving up, so the card stayed narrow and the Fuel economy card didn't show.
+
 ## 1.4.7
 
 ### Changed

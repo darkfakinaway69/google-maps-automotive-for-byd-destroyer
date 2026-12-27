@@ -234,9 +234,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             if (morphing) finishMorph();
             swipeX.stop();
             shownContent().setTranslationX(0f);
-            car = now;
-            carLook();
-            applySize();
+            if (bare && !closed) morph(() -> {   // the music card is smaller than Car info
+                car = now;
+                carLook();
+            });
+            else {
+                car = now;
+                carLook();
+                applySize();
+            }
         }
         showCard(hasSong || carOn());
         applySplitLook();
@@ -310,6 +316,53 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return 2 * third(full) + dp(SPLIT_GAP_DP);
     }
 
+    // A song without lyrics (owner, 2026-12-27): the music card is at most a third, its larger sizes would be mostly empty.
+    // The chosen size is kept, for the next song that has them and for Car info. With lyrics turned off nothing changes.
+
+    /** How long a song may take to get its lyrics before it counts as one without. */
+    private static final long BARE_MS = 4000;
+    /** The song has no lyrics. A new song keeps the last one's until it is known. */
+    private boolean bare;
+    private String bareSong;
+    private final Runnable foundBare = () -> setBare(true);
+
+    /** Lyrics came ([has]), or there are none for now. */
+    private void lyricsKnown(boolean has) {
+        String song = has || lyricsTitle == null || !lyricsWanted() ? null : lyricsTitle + "\n" + lyricsArtist;
+        if (song != null && song.equals(bareSong)) return;   // waiting already, or known
+        bareSong = song;
+        main.removeCallbacks(foundBare);
+        if (song != null) main.postDelayed(foundBare, BARE_MS);
+        else if (bare) main.post(() -> { if (bareSong == null) setBare(false); });
+    }
+
+    private void setBare(boolean now) {
+        if (bare == now) return;
+        if (dragging || dividing || morphing) {   // once the finger is off, or the card has its new shape
+            main.postDelayed(() -> { if (now == (bareSong != null)) setBare(now); }, 400);
+            return;
+        }
+        Log.i("MapsNowPlaying", now ? "card: a third at most, the song has no lyrics" : "card: as chosen, the song has lyrics");
+        if (closed || car || !hasSong) {
+            bare = now;
+        } else if (splitOn()) {
+            moveSplit(() -> {
+                bare = now;
+                applySize();
+            });
+        } else morph(() -> bare = now);
+    }
+
+    /** The music card shows alone, kept at a third. */
+    private boolean bareHere() {
+        return bare && !car && !splitOn();
+    }
+
+    /** Two cards: Car info has the two thirds, chosen or because the song has no lyrics. */
+    private boolean carLarger() {
+        return carTwoThirds || bare;
+    }
+
     /** One card's height at a third: never less than its rows. */
     private int thirdHeight() {
         if (portrait()) return portraitThird();
@@ -319,7 +372,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The music card's look follows its size: its two-thirds look has fewer rows. */
     private void applyTwoThirdsLook() {
         boolean upright = portrait();
-        boolean m = !car && (splitOn() ? !upright && !carTwoThirds : sizeHere() == TWO_THIRDS && !isThird());
+        boolean m = !car && (splitOn() ? !upright && !carLarger() : sizeHere() == TWO_THIRDS && !isThird());
         applyLowLook(upright);
         applyWideLook(upright && !splitOn() && !isThird());
         // The cover beside the title: smaller at two thirds (owner, 2026-12-21 mockup).
@@ -361,7 +414,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** A tap on one of the two cards: it takes the two thirds. */
     private void tapSplit(boolean onCar) {
         if (portrait()) return;   // side by side, both have the same size
-        if (!NowPlayingSettings.TapResize.on(preferences) || carTwoThirds == onCar) return;
+        if (!NowPlayingSettings.TapResize.on(preferences) || carTwoThirds == onCar || bare) return;
         moveSplit(() -> {
             carTwoThirds = onCar;
             preferences.edit().putBoolean(SPLIT_CAR_TWO_THIRDS_KEY, carTwoThirds).apply();
@@ -539,7 +592,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
         int gap = dp(SPLIT_GAP_DP), room = Math.max(0, h - gap), carMin = carThirdHeight(), u = third(h);
         // A third and two thirds; while the line is dragged, where the finger is.
-        int music = dividing && dividerMoved ? Math.round(musicShare * room) : carTwoThirds ? u : room - u;
+        int music = dividing && dividerMoved ? Math.round(musicShare * room) : carLarger() ? u : room - u;
         music = Math.max(Math.min(music, room - carMin), Math.min(thirdContentHeight(), room));
         boolean thirdCard = music * 2 < room;
         int carPart = room - music;
@@ -1946,7 +1999,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The closed tab: the music card's cover and play/pause, or Car info's battery and fuel, in the bar's colours. */
     private void showClosedContent() {
         if (closedContent == null) return;
-        boolean onCar = splitChosen ? carTwoThirds : car;
+        boolean onCar = splitChosen ? carLarger() : car;
         for (View v : closedMusic) v.setVisibility(onCar ? GONE : VISIBLE);
         int battery = carInfo == null ? -1 : carInfo.battery(), fuel = carInfo == null ? -1 : carInfo.fuel();
         closedBattery.setVisibility(onCar ? VISIBLE : GONE);
@@ -1992,6 +2045,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void showLyrics() {
         ownLyrics = null;
         if (!lyricsWanted()) {
+            lyricsKnown(false);
             lyricsId = null;
             setLyricsShown(false);
             return;
@@ -2026,6 +2080,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 index = own.indexAt(Player.position(state));
             }
         }
+        lyricsKnown(lines != null && lines.length > 0);
         if (lines == null || lines.length == 0) {
             lyricsId = null;
             setLyricsShown(false);
@@ -2486,6 +2541,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** A tap: the next enabled size (1/3 -> 2/3 -> 3/3 -> 1/3). */
     private void nextStyle() {
         if (!NowPlayingSettings.TapResize.on(preferences)) return;   // Settings → Tap to change size: off
+        if (bareHere()) return;
         if (portrait()) {   // portrait has two sizes, and keeps its own choice: landscape's stays as it is
             int to = isThird() ? TWO_THIRDS : THIRD;
             if (!uprightOn[to]) return;
@@ -3033,7 +3089,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             splitRegions(fullHeight());
             return splitMusicThird;
         }
-        return size == THIRD || forcedThird || !expandedFits();
+        return sizeHere() == THIRD || forcedThird || !expandedFits();
     }
 
     private int minExpandedW = -1, minExpandedH;
@@ -3198,6 +3254,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** One card's size, in portrait or landscape. */
     private int sizeHere() {
+        if (bareHere()) return THIRD;
         if (!portrait()) return size;
         return uprightOn[uprightSize] ? uprightSize : uprightSize == THIRD ? TWO_THIRDS : THIRD;
     }
@@ -3348,8 +3405,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (views.size() != takenThere.size()) return;
         boolean bottom = false;
         for (int i = 0; i < views.size(); i++) {
-            if (views.get(i) == null) return;   // a list or search results: nothing moves
             int[] t = takenThere.get(i);
+            // A list or search results where things would move: nothing does. One that stays above that is only in the way there:
+            // Maps' search box is in its "scene card", which counts as a list, and kept everything in its place in the car.
+            if (views.get(i) == null && t[3] > part) return;
             bottom |= MapCentre.takenPanel(i) && t[1] > part && t[3] > height * 0.75f;
         }
         List<View> up = new java.util.ArrayList<>();
@@ -3359,7 +3418,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         int parentTop = at[1];
         for (int i = 0; i < views.size(); i++) {
             int[] t = takenThere.get(i);
-            if (t[1] <= part) {
+            if (t[1] <= part || views.get(i) == null) {
                 stayThere.add(t);
                 limit = Math.max(limit, t[3] + dp(DOCK_GAP_DP));
                 continue;
@@ -4200,7 +4259,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (inSplitScreen()) return FIT_CLOSED;
         if (portrait()) return portraitFit();
         boolean both = splitWanted();
-        boolean expanded = both || style != NowPlayingSettings.Styles.THIRD && expandedFits();
+        boolean expanded = both || !bareHere() && style != NowPlayingSettings.Styles.THIRD && expandedFits();
         float room = room(parent, near());
         if (both && room >= splitMin()) return FIT_CHOSEN;
         if (!both && expanded && room >= fullHeight()) return FIT_CHOSEN;
@@ -4503,6 +4562,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         preferences.unregisterOnSharedPreferenceChangeListener(stylesChanged);
         main.removeCallbacks(tick);
         main.removeCallbacks(fitAgain);
+        main.removeCallbacks(foundBare);
+        bareSong = null;
         pendingFit = -1;
         main.removeCallbacks(backToLine);
         if (morphing) finishMorph();
