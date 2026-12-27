@@ -42,10 +42,10 @@ public final class HybridBattery {
     /** The page name (owner, 2026-12-20: "EV/Hybrid"; it was "Battery"). */
     public static final String TITLE = "EV/Hybrid";
     private static final String PREFS = "byd_hybrid_battery";
-    private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_STOPS = "maps_adds_stops",
+    private static final String KEY_MODE = "mode", KEY_MODE_V2 = "mode_v2", KEY_OLD_ON = "on", KEY_STOPS = "maps_adds_stops",
             KEY_SHORTCUT = "station_shortcut", KEY_FUEL = "fuel_on_arrival", KEY_RETURN = "return_with";
-    static final int OFF = 0, EV = 1, HYBRID = 2;
-    private static final String[] MODE_LABELS = {"Off", "EV", "Hybrid"};
+    static final int OFF = 0, GOOGLE = 1, SERVICES = 2;
+    private static final String[] MODE_LABELS = {"Off", "Google Maps original", "BYD Destroyer Services"};
     private static final String[] STOP_LABELS = {"Don't add", "Maps adds them"};
     static final int SHORTCUT_AUTO = 0, SHORTCUT_FUEL = 1, SHORTCUT_CHARGING = 2;
     private static final String[] SHORTCUT_LABELS = {"Automatic", "Fuel", "Charging"};
@@ -84,12 +84,24 @@ public final class HybridBattery {
     }
 
     private static int mode(SharedPreferences p) {
-        // Off until the person chooses (owner, 2026-12-19): stock Maps, like every other new feature.
+        // Off until the person chooses: no battery or range calculations in Maps.
         if (p == null) return OFF;
-        if (!p.contains(KEY_MODE) && p.contains(KEY_OLD_ON))                          // 1.2.8-dev.1's switch
-            return p.getBoolean(KEY_OLD_ON, false) ? HYBRID : EV;
-        int m = p.getInt(KEY_MODE, OFF);
-        return m >= OFF && m <= HYBRID ? m : OFF;
+        if (p.contains(KEY_MODE_V2)) {
+            int m = p.getInt(KEY_MODE_V2, OFF);
+            return m >= OFF && m <= SERVICES ? m : OFF;
+        }
+        // Migrate earlier installs: old EV (1) and Hybrid (2) both read from BYD Destroyer Services.
+        if (p.contains(KEY_MODE)) {
+            int old = p.getInt(KEY_MODE, OFF);
+            return old == 1 || old == 2 ? SERVICES : OFF;
+        }
+        if (p.contains(KEY_OLD_ON)) return SERVICES;
+        return OFF;
+    }
+
+    /** True when using BYD Destroyer Services and Services reports a hybrid (has a fuel tank). */
+    private static boolean useHybrid() {
+        return mode() == SERVICES && EnergyFeed.isHybrid();
     }
 
     /** The stored choice: whether Maps adds charging stops by itself (default: no). */
@@ -168,7 +180,7 @@ public final class HybridBattery {
     /** [route]: a figure of Maps' own for a route, which Services compares with what the car really uses (not the alert's, from Google's server). */
     private static CharSequence arrivalText(CharSequence text, boolean route) {
         try {
-            if (text == null || mode() != HYBRID) return text;
+            if (text == null || !useHybrid()) return text;
             String s = text.toString();
             Matcher m = PERCENT.matcher(s);
             if (!m.find()) return text;
@@ -223,12 +235,12 @@ public final class HybridBattery {
      */
     public static String arrivalSentence(String text) {
         try {
-            if (text == null || mode() == OFF) return text;
+            if (text == null || mode() != SERVICES) return text;
             if (!showReturn() && ArrivalRows.on() && ArrivalRows.isReturn(text)) {
                 ArrivalRows.written();
                 return ArrivalRows.HIDDEN + text;
             }
-            if (mode() != HYBRID) return text;
+            if (!EnergyFeed.isHybrid()) return text;
             Matcher m = PERCENT.matcher(text);
             if (!m.find()) return text;
             int maps = Integer.parseInt(m.group(2)) * (m.group(1).isEmpty() ? 1 : -1);
@@ -252,7 +264,7 @@ public final class HybridBattery {
      */
     public static CharSequence alertText(CharSequence text) {
         try {
-            if (text == null || mode() != HYBRID || text.toString().indexOf('%') < 0) return text;
+            if (text == null || !useHybrid() || text.toString().indexOf('%') < 0) return text;
             // A sentence, without an icon: the battery, the words after it, then the fuel.
             CharSequence changed = arrivalText(text, false);
             if (!(changed instanceof android.text.SpannableStringBuilder)) return changed;
@@ -269,9 +281,10 @@ public final class HybridBattery {
         }
     }
 
-    /** Google's "add charging stops" flag at each of its returns: off in Hybrid with "Don't add", else Google's. */
+    /** Google's "add charging stops" flag at each of its returns: off when Off or Hybrid with "Don't add", else Google's. */
     public static boolean daisyChain(boolean google) {
         try {
+            if (mode() == OFF) return false;
             boolean result = google && !dontAddStops();
             int value = (google ? 1 : 0) | (result ? 2 : 0);
             if (googleStops != value) {
@@ -286,7 +299,7 @@ public final class HybridBattery {
     }
 
     private static boolean dontAddStops() {
-        if (!EnergyFeed.isOn() || mode() != HYBRID) return false;
+        if (!EnergyFeed.isOn() || !EnergyFeed.isHybrid()) return false;
         Boolean adds = stopsAtStart;
         if (adds == null) {
             if (prefs() == null) return false;
@@ -307,21 +320,23 @@ public final class HybridBattery {
         switch (mode()) {
             case OFF:
                 return "Off";
-            case EV:
-                return "EV: Maps' own planner";
+            case GOOGLE:
+                return "Google Maps original";
             default:
-                return "Hybrid" + (mapsAddsStops() ? "" : ", no charging stops");
+                if (EnergyFeed.isEv()) return "BYD Destroyer Services (Full EV)";
+                if (EnergyFeed.isHybrid()) return "BYD Destroyer Services (Hybrid" + (mapsAddsStops() ? "" : ", no charging stops") + ")";
+                return "BYD Destroyer Services";
         }
     }
 
     private static String modeText(int mode) {
         switch (mode) {
             case OFF:
-                return "Stock Maps: no electric car, no battery shown";
-            case EV:
-                return "Maps' electric-car planner with the car's battery. On a hybrid it can go below 0%";
+                return "No battery or range calculations in Maps";
+            case GOOGLE:
+                return "Uses Google Maps' built-in range calculator as it is";
             default:
-                return "Maps' planner, with the battery and fuel on arrival worked out by BYD Destroyer Services";
+                return "Follows BYD Destroyer Services automatically (Full EV or Hybrid)";
         }
     }
 
@@ -332,7 +347,7 @@ public final class HybridBattery {
             case SHORTCUT_CHARGING:
                 return "The search card's shortcut finds charging stations";
             default:
-                return "Maps' choice: charging stations while Battery is on, fuel stations when it is off";
+                return "Maps' choice: charging stations when electric, fuel stations when off";
         }
     }
 
@@ -343,25 +358,25 @@ public final class HybridBattery {
             // Read once as Maps starts (EnergyFeed decides then): Maps asks to restart (owner, 2026-12-20).
             rows.add(SettingsPage.Row.segmented("Mode", modeText(mode()), MODE_LABELS, mode(), i -> {
                 if (p == null || i == mode()) return;
-                p.edit().putInt(KEY_MODE, i).commit();
+                p.edit().putInt(KEY_MODE_V2, i).commit();
                 RestartPrompt.ask(host, TITLE, "Maps uses " + MODE_LABELS[i] + " after it restarts.");
             }));
-            if (mode() != OFF) rows.add(SettingsPage.Row.info("From BYD Destroyer Services", EnergyFeed.source()));
-            if (mode() == HYBRID) {
-                rows.add(SettingsPage.Row.segmented("Charging stops",
-                        mapsAddsStops() ? "Maps adds charging stops on long routes, as for an electric car"
-                                : "Maps doesn't add charging stops: the engine takes over. Chargers can still be searched",
-                        STOP_LABELS, mapsAddsStops() ? 1 : 0, i -> {
-                            if (p == null || (i == 1) == mapsAddsStops()) return;
-                            p.edit().putBoolean(KEY_STOPS, i == 1).commit();
-                            RestartPrompt.ask(host, "Charging stops", "Maps reads this when it starts.");
-                        }));
-                rows.add(SettingsPage.Row.segmented("Fuel on arrival",
-                        showFuel() ? "After the battery on arrival, the fuel left, as \"25% \u00B7 \u26FD 62%\""
-                                : "Only the battery on arrival", FUEL_LABELS, showFuel() ? 1 : 0,
-                        i -> { if (p != null) p.edit().putBoolean(KEY_FUEL, i == 1).apply(); }));
-            }
-            if (mode() != OFF) {
+            if (mode() == SERVICES) {
+                rows.add(SettingsPage.Row.info("From BYD Destroyer Services", EnergyFeed.source()));
+                if (!EnergyFeed.isEv()) {
+                    rows.add(SettingsPage.Row.segmented("Charging stops",
+                            mapsAddsStops() ? "Maps adds charging stops on long routes, as for an electric car"
+                                    : "In Hybrid, Maps doesn't add charging stops: the engine takes over. Chargers can still be searched",
+                            STOP_LABELS, mapsAddsStops() ? 1 : 0, i -> {
+                                if (p == null || (i == 1) == mapsAddsStops()) return;
+                                p.edit().putBoolean(KEY_STOPS, i == 1).commit();
+                                RestartPrompt.ask(host, "Charging stops", "Maps reads this when it starts.");
+                            }));
+                    rows.add(SettingsPage.Row.segmented("Fuel on arrival",
+                            showFuel() ? "In Hybrid, shows the fuel left after the battery, as \"25% \u00B7 \u26FD 62%\""
+                                    : "Only the battery on arrival", FUEL_LABELS, showFuel() ? 1 : 0,
+                            i -> { if (p != null) p.edit().putBoolean(KEY_FUEL, i == 1).apply(); }));
+                }
                 rows.add(SettingsPage.Row.segmented("\u201CReturn with\u201D on a place",
                         showReturn() ? "What is left if you drive there and back, under \"Arrive with\"" : "Only \"Arrive with\"",
                         FUEL_LABELS, showReturn() ? 1 : 0,
@@ -373,9 +388,10 @@ public final class HybridBattery {
                 p.edit().putInt(KEY_SHORTCUT, i).commit();
                 RestartPrompt.ask(host, "Station shortcut", "Maps keeps its search card's shortcuts until it restarts.");
             }));
-            rows.add(SettingsPage.Row.note("Uses the battery and its size from BYD Destroyer Services (set the size "
-                    + "there: Dynamic, Premium or your own). Everything shown is Maps' own. The mode, the charging stops "
-                    + "and the station shortcut apply after Maps restarts: it asks when you change them."));
+            rows.add(SettingsPage.Row.note("In BYD Destroyer Services mode, Maps automatically follows the car model and "
+                    + "Full EV / Hybrid setting from Services. Choose Google Maps original to use Google's built-in "
+                    + "calculator, or Off for no range calculations. Mode, charging stops and station shortcut apply "
+                    + "after Maps restarts."));
             return rows;
         });
     }

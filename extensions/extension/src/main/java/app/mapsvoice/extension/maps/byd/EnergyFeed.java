@@ -54,6 +54,7 @@ public final class EnergyFeed {
 
     /** Null until decided: at {@link #attach}, or at the first hook if Maps' Application was not reached. */
     private static volatile Boolean on;
+    private static volatile Boolean off;
     private static volatile Context context;
     private static volatile byte[] model;
     private static volatile long readAt = Long.MIN_VALUE / 2;
@@ -91,13 +92,25 @@ public final class EnergyFeed {
         return c != null && decide(c);
     }
 
+    static boolean isOff() {
+        Boolean o = off;
+        if (o != null) return o;
+        Context c = BydCar.context();
+        if (c != null) decide(c);
+        return Boolean.TRUE.equals(off);
+    }
+
     private static synchronized boolean decide(Context c) {
         if (on != null) return on;
         String process = Application.getProcessName();
-        boolean yes = HybridBattery.mode(c) != HybridBattery.OFF && (process == null || process.equals(c.getPackageName()));
+        int m = HybridBattery.mode(c);
+        boolean mainProcess = process == null || process.equals(c.getPackageName());
+        boolean yes = m == HybridBattery.SERVICES && mainProcess;
+        boolean disabled = m == HybridBattery.OFF && mainProcess;
         authority = c.getPackageName() + AUTHORITY_SUFFIX;
         modelUri = Uri.parse("content://" + authority + "/model");
         on = yes;
+        off = disabled;
         if (yes) {
             context = c;
             HandlerThread thread = new HandlerThread(TAG);
@@ -105,7 +118,9 @@ public final class EnergyFeed {
             reader = new Handler(thread.getLooper());
             reader.postDelayed(EnergyFeed::read, FIRST_READ_MS);
         }
-        Log.i(TAG, yes ? "on: Maps plans with the car's battery from BYD Destroyer Services" : "off");
+        Log.i(TAG, yes ? "on: Maps plans with BYD Destroyer Services (auto EV/Hybrid)"
+                : disabled ? "off: battery and range calculations disabled"
+                : "google: using Google Maps' original calculator");
         return yes;
     }
 
@@ -125,6 +140,18 @@ public final class EnergyFeed {
     static int percent() {
         Answer a = answer;
         return a == null ? -1 : a.percent;
+    }
+
+    /** True when Services reported a fuel array (Hybrid car); false for Full EV or before the first reading. */
+    static boolean isHybrid() {
+        Answer a = answer;
+        return a != null && a.fuel != null;
+    }
+
+    /** True when Services reported an answer without a fuel array (Full EV car). */
+    static boolean isEv() {
+        Answer a = answer;
+        return a != null && a.fuel == null;
     }
 
     /**
@@ -180,11 +207,13 @@ public final class EnergyFeed {
 
     /** Every read of Maps' demo_ev_connector_types setting. */
     public static String connectorTypes(String original) {
+        if (isOff()) return "";
         return isOn() ? TYPE_2 : original;
     }
 
     /** The energy-model listener factory's switch (at first: an electric car outside the system user). */
     public static boolean energyListener(boolean original) {
+        if (isOff()) return false;
         return original || isOn();
     }
 

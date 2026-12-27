@@ -49,9 +49,9 @@ private val logger = Logger.getLogger("app.mapsvoice.patches.maps.byd.HybridBatt
 val hybridBatteryPatch = patch(
     name = "BYD battery planner",
     description = "Maps' own electric-car planner (battery on arrival, charging) with the car's battery and battery size " +
-        "from BYD Destroyer Services. For plug-in hybrids (DM-i) the battery on arrival stops at the level the car keeps, " +
-        "and Maps adds no charging stops unless chosen. The search card's shortcut shows fuel or charging stations, as chosen. " +
-        "Off, EV or Hybrid in BYD Settings → EV/Hybrid. " +
+        "from BYD Destroyer Services. Automatically follows Full EV or Hybrid from Services (for hybrids, battery on arrival " +
+        "stops at the level the car keeps, and Maps adds no charging stops unless chosen). " +
+        "Off, Google Maps original, or BYD Destroyer Services in BYD Settings → EV/Hybrid. " +
         "Don't use it with another patch that feeds Maps the battery.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)

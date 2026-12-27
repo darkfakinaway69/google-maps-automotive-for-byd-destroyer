@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.1-dev.1
+
+**Test version.**
+
+### Changed
+
+- **BYD Settings → EV/Hybrid mode choices reworked:** now **Off** (no battery or range calculations in Maps), **Google Maps original** (Google's built-in range calculator as it is), or **BYD Destroyer Services** (automatically follows Full EV or Hybrid from Services, no separate EV/Hybrid toggle to get out of sync).
+- Existing installs that used `EV` or `Hybrid` migrate automatically to **BYD Destroyer Services**.
+- In **BYD Destroyer Services** mode, Full EV cars (like BYD Seagull) hide fuel-only options and keep Google's charging stops active, while Hybrid cars keep the battery/fuel arrival and charging-stop options.
+
 ## 1.5.0
 
 **This is the first real stable version.** The versions before it were really beta versions, so please update to this one.
