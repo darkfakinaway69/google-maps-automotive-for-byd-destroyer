@@ -42,9 +42,33 @@ class ShotsTest {
         putStringArray("colour_names", arrayOf("Cosmos Black", "Arctic White", "Harbour Grey", "Quartz Blue"))
     }
 
+    /** BYD Destroyer Services' steering-wheel icon (ic_mono.xml), tinted for the light Dusty Nebula card. */
+    private fun wheelIcon(): Bitmap {
+        val size = 96
+        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        val p = androidx.core.graphics.PathParser.createPathFromPathData(
+            "M54,29 A25,25 0 1,1 54,79 A25,25 0 1,1 54,29 Z " +
+                "M37.5,48.5 A17,17 0 0,1 70.5,48.5 Q62,45.5 54,45.5 Q46,45.5 37.5,48.5 Z " +
+                "M37.2,55.5 Q44.2,56.5 47.8,60.5 L49.5,70.2 A17,17 0 0,1 37.2,55.5 Z " +
+                "M70.8,55.5 A17,17 0 0,1 58.5,70.2 L60.2,60.5 Q63.8,56.5 70.8,55.5 Z",
+        )
+        p.fillType = android.graphics.Path.FillType.EVEN_ODD
+        c.save()
+        // Center and scale the 50-unit wheel inside the 96px icon canvas.
+        val s = size / 54f
+        c.translate(size / 2f - 54f * s, size / 2f - 54f * s)
+        c.scale(s, s)
+        c.drawPath(p, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1C1B20.toInt() })
+        c.restore()
+        return b
+    }
+
     private fun values(doors: IntArray, unit: String = "psi") = Bundle().apply {
-        putString("status", "ok"); putBoolean("dark", false); putBundle("destroyer05", own)
+        putString("status", "ok"); putBoolean("dark", false); putString("theme", "dusty_nebula")
+        putParcelable("app_icon", wheelIcon()); putBundle("destroyer05", own)
         putBundle("car", Bundle().apply {
+            putString("theme", "dusty_nebula")
             putString("pressure_unit", unit); putInt("battery", 78); putInt("range_electric", 42); putInt("fuel", 56); putInt("range_fuel", 640)
             putIntArray("tyres", intArrayOf(240, 238, 241, 237)); putIntArray("tyre_temps", intArrayOf(34, 34, 31, 31))
             putIntArray("lights", intArrayOf(1, 1, 0, 0, 0)); putIntArray("doors", doors); putIntArray("windows", intArrayOf(0, -1, -1, -1))
