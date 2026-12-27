@@ -210,7 +210,7 @@ private fun SmallLine(label: String, value: String, unit: String) = Row(Modifier
 }
 
 @Composable
-private fun SmallEconomyTile(car: Bundle, modifier: Modifier) = SmallTile(Icons.Fuel, "Fuel economy", modifier) {
+private fun SmallEconomyTile(car: Bundle, modifier: Modifier) = SmallTile(Icons.Fuel, "Fuel use", modifier) {
     val state = car.getString("fuel_use_state")
     val figures = listOfNotNull(
         car.double("fuel_use_car_50")?.let { "Last 50 km" to it },
@@ -234,7 +234,7 @@ private fun SmallTyresTile(car: Bundle, modifier: Modifier) {
     val tyres = car.list("tyres")
     fun one(i: Int) = tyres?.getOrNull(i)?.takeIf { it >= 0 }
         ?.let { if (kpa) "$it" else String.format(Locale.US, "%.1f", it / KPA_PER_PSI) } ?: "–"
-    SmallTile(Icons.Tyre, if (kpa) "Tires (kPa)" else "Tires (psi)", modifier) {
+    SmallTile(Icons.Tyre, if (kpa) "Tyres (kPa)" else "Tyres (psi)", modifier) {
         SmallLine("Front", one(0) + "   " + one(1), "")
         SmallLine("Rear", one(2) + "   " + one(3), "")
     }
@@ -253,7 +253,7 @@ private fun EconomyTile(car: Bundle, modifier: Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Fuel, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(4.dp))
-                Text("Fuel economy", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text("Fuel use", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             for ((label, litres) in figures) FuelStat(label, litres, Modifier)
