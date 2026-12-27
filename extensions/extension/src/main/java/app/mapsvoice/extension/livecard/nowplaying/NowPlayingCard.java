@@ -1368,8 +1368,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
         // The page indicators (Material 3 Expressive): in the card's padding, so they never cover its contents.
         appDots = new PageDots(context, false);
+        appDots.setSlim(lowLook);
         appDots.setColors(0x33000000, Color.WHITE);
-        // At the top right, in line with the app's icon (owner, 2026-12-21: the pill has the middle).
+        // At the top right, in line with the app's icon (owner, 2026-12-21: the pill has the middle). In portrait there is no
+        // pill, and they are smaller, in the empty strip along the top (owner, 2026-12-27: they lay on the tyre pressure).
         LayoutParams appDotsParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.END);
         appDotsParams.topMargin = dp(PAD_DP + 8);
@@ -2928,6 +2930,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             if (appDots.getTranslationY() != 0f) appDots.setTranslationY(0f);
         } else if (appDots.getTranslationY() != 0f) appDots.setTranslationY(0f);
         if (!splitOn() && appDots.getTranslationX() != 0f) appDots.setTranslationX(0f);
+        if (!morphing && portrait()) {   // in the empty strip along the card's top, in its middle
+            boolean both = splitOn();
+            int x = both ? musicLeft : 0, w = both ? musicW : right - left;
+            appDots.setTranslationX(x + (w - appDots.getWidth()) / 2f - appDots.getLeft());
+            appDots.setTranslationY((both ? shownMusicTop : 0) + dp(1) - appDots.getTop());
+        }
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             setSystemGestureExclusionRects(closed ? java.util.Collections.singletonList(
                     new Rect(0, 0, right - left, bottom - top)) : java.util.Collections.<Rect>emptyList());
@@ -3168,8 +3176,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     // Portrait (owner, 2026-12-26: "our live cards look horrible on portrait"). With the screen upright the cards lie at the
     // bottom of the map, only as tall as what they show, and the map moves up (MapCentre.mapBottom); at the side they were
-    // stretched over the whole height. One card is as wide as the room beside Maps' buttons; two are side by side, both
-    // small. They never lie on anything of Maps' (BottomDock, MapCentre.taken): they go beside it, else above it, else
+    // stretched over the whole height. One card has the whole width (owner, 2026-12-27): Maps' buttons there go above it
+    // (MapsLift); two are side by side, both small, beside those buttons. They never lie on anything of Maps' (BottomDock, MapCentre.taken): they go beside it, else above it, else
     // they turn small, else they close to their tab. Everything here is only asked while portrait() says so.
 
     /** The least width of Maps' screen for it, and height; two cards side by side need PAIR_MIN_DP each. */
@@ -3244,19 +3252,19 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return Math.min(Math.round(dp(MEDIUM_DP) * text), Math.round(screen()[1] * 0.45f));
     }
 
-    /** {left, top, width} for cards [height] tall and at least [least] dp wide, or null. */
-    private int[] dockFor(int height, int least) {
+    /** {left, top, width} for cards [height] tall and at least [least] dp wide, or null. [alone]: for one card. */
+    private int[] dockFor(int height, int least, boolean alone) {
         int[] sc = screen();
         return BottomDock.place(sc[0], sc[1], dp(EDGE_DP), dp(DOCK_GAP_DP), Math.round(sc[1] * 0.3f), height, dp(least),
-                liftFits(height) ? stayThere : takenThere);
+                liftFits(height, alone) ? stayThere : takenThere);
     }
 
     /** Whether both cards fit, side by side or else one above the other. */
     private boolean fitPair() {
         int pair = 2 * PAIR_MIN_DP + SPLIT_GAP_DP;
-        boolean beside = dockFor(portraitThird(), pair) != null;
+        boolean beside = dockFor(portraitThird(), pair, false) != null;
         if (splitWanted()) pairStacked = !beside;
-        return beside || dockFor(2 * portraitThird() + dp(SPLIT_GAP_DP), PAIR_MIN_DP) != null;
+        return beside || dockFor(2 * portraitThird() + dp(SPLIT_GAP_DP), PAIR_MIN_DP, false) != null;
     }
 
     /** {left, top, width} of the open cards now. With no room anywhere (they close in a moment): right at the bottom. */
@@ -3265,7 +3273,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (both) fitPair();
         int least = both ? pairStacked ? PAIR_MIN_DP : 2 * PAIR_MIN_DP + SPLIT_GAP_DP : isThird() ? PAIR_MIN_DP : WIDE_MIN_DP;
         int height = portraitHeight();
-        int[] at = dockFor(height, least);
+        int[] at = dockFor(height, least, !both);
         if (at != null) return at;
         int[] sc = screen();
         int w = Math.min(roomW(sc), dp(400));
@@ -3274,8 +3282,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** See {@link #wantedFit}. */
     private int portraitFit() {
-        if (splitWanted() ? fitPair() : dockFor(portraitHeight(sizeHere()), sizeHere() == THIRD ? PAIR_MIN_DP : WIDE_MIN_DP) != null) return FIT_CHOSEN;
-        return dockFor(portraitThird(), PAIR_MIN_DP) != null ? FIT_THIRD : FIT_CLOSED;
+        if (splitWanted() ? fitPair() : dockFor(portraitHeight(sizeHere()), sizeHere() == THIRD ? PAIR_MIN_DP : WIDE_MIN_DP, true) != null) return FIT_CHOSEN;
+        return dockFor(portraitThird(), PAIR_MIN_DP, true) != null ? FIT_THIRD : FIT_CLOSED;
     }
 
     /** Looks at what of Maps' is on the screen; used once two looks agree (Maps' panels slide in and out). */
@@ -3316,19 +3324,22 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     // Maps' trip card (the arrival time) lies at the bottom of the screen: it goes above our cards (owner, 2026-12-27), and the
-    // buttons over it with it (MapsLift). Where that can't be, say the screen is too short, our cards go above it instead.
+    // buttons over it with it (MapsLift). For one card the buttons go up without a trip card too (the zoom buttons and the
+    // Google logo left it only the room between them). Where that can't be, say the screen is too short, our cards go above it instead.
 
-    /** What moves up, what stays, the highest top among what moves, and the highest it can go. */
+    /** What moves up, what stays, the highest top and the lowest bottom among what moves, and the highest it can go. */
     private List<View> liftViews = new java.util.ArrayList<>();
     private List<int[]> stayThere = new java.util.ArrayList<>();
-    private int liftTop, liftLimit;
+    private int liftTop, liftBottom, liftLimit;
+    /** One of Maps' panels is at the bottom; without one, only buttons are. */
+    private boolean liftPanel;
     private float liftNow;
     private final Spring liftSpring = new Spring(Spring.SPATIAL_DEFAULT, 0.5f, v -> {
         liftNow = v;
         invalidate();
     });
 
-    /** After {@link #takenThere} changed: whether one of Maps' panels is at the bottom, and what moves up with it. */
+    /** After {@link #takenThere} changed: whether one of Maps' panels is at the bottom, and what can move up. */
     private void findLift(View parent) {
         liftViews = new java.util.ArrayList<>();
         stayThere = new java.util.ArrayList<>();
@@ -3341,9 +3352,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             int[] t = takenThere.get(i);
             bottom |= MapCentre.takenPanel(i) && t[1] > part && t[3] > height * 0.75f;
         }
-        if (!bottom) return;
         List<View> up = new java.util.ArrayList<>();
-        int top = height, limit = Math.round(height * 0.12f);
+        int top = height, low = 0, limit = Math.round(height * 0.12f);
         int[] at = new int[2];
         parent.getLocationInWindow(at);
         int parentTop = at[1];
@@ -3355,6 +3365,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 continue;
             }
             top = Math.min(top, t[1]);
+            low = Math.max(low, t[3]);
             // With what it is in, while that is only its own small holder at the bottom: a holder would cut it off.
             View v = views.get(i);
             while (v.getParent() instanceof ViewGroup && v.getParent() != parent) {
@@ -3375,13 +3386,19 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             for (Object p = v.getParent(); p instanceof View; p = ((View) p).getParent()) inside |= up.contains(p);
             if (!inside) liftViews.add(v);
         }
+        liftPanel = bottom;
         liftTop = top;
+        liftBottom = low;
         liftLimit = limit;
-        Log.i("MapsNowPlaying", "card: Maps' panel at the bottom, " + liftViews.size() + " of Maps' views can go above the cards");
+        Log.i("MapsNowPlaying", "card: " + (bottom ? "Maps' panel" : "no panel of Maps'") + " at the bottom, " + liftViews.size() + " of Maps' views can go above the cards");
     }
 
-    /** There is room for them above cards [height] tall. */
-    private boolean liftFits(int height) {
+    /**
+     * They go above cards [height] tall: there is room for it, and Maps' panel is there or something is in the way of one
+     * card ([alone]) as wide as the screen.
+     */
+    private boolean liftFits(int height, boolean alone) {
+        if (!liftPanel && !(alone && liftBottom > screen()[1] - dp(EDGE_DP) - height - dp(DOCK_GAP_DP))) return false;
         return !liftViews.isEmpty() && liftTop - height - dp(LIFT_GAP_DP) >= liftLimit;
     }
 
@@ -3389,7 +3406,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private int liftWanted() {
         if (closed || dragging || getVisibility() != VISIBLE || !portrait() || pendingFit >= 0 && liftNow == 0) return 0;
         int height = portraitHeight();
-        return liftFits(height) ? height + dp(LIFT_GAP_DP) : 0;
+        return liftFits(height, !splitOn()) ? height + dp(LIFT_GAP_DP) : 0;
     }
 
     private void liftMaps() {
@@ -3467,6 +3484,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void applyLowLook(boolean on) {
         if (on == lowLook || thirdLyric == null || thirdNext == null) return;
         lowLook = on;
+        if (appDots != null) appDots.setSlim(on);
         int side = dp(SIDE_DP), pad = dp(PAD_DP);
         expandedCard.setPadding(side, on ? dp(16) : pad, side, on ? dp(12) : side);
         row(progress, on ? 40 : 44, on ? 0 : 10);

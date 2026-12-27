@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.7
+
+### Fixed
+
+- **Live cards in portrait: one card alone now uses the whole width.** It was squeezed in between Maps' zoom buttons and the Google logo. They now move up above the card and go back when it closes. Two cards stay side by side as before.
+- **Live cards in portrait: the page dots no longer cover the card.** They showed for a moment on top of the tyre pressure or the song title. They are now smaller and sit in the empty strip along the card's top.
+
 ## 1.4.6
 
 **Before you update:** this version needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD Destroyer Services `1.8.2` or newer**. Not everything in it was tried in a car yet.
