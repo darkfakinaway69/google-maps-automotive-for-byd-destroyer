@@ -258,7 +258,7 @@ public final class EnergyFeed {
         reader.postDelayed(EnergyFeed::read, READ_EVERY_MS);
     }
 
-    private static final String UPDATE = "Update BYD Destroyer Services: this Maps needs 1.8.2.dev-8 or newer";
+    private static final String UPDATE = "Update BYD Destroyer Services: this Maps needs 1.8.2 or newer";
 
     /** Keeps [next] as Maps' model and tells Maps' listener, only when it changed. */
     private static void show(byte[] next) {

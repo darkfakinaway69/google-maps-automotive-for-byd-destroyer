@@ -46,7 +46,7 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 | BYD GPS stability | Asks for GPS at the car's real rate, and stops the "Turn on location" screen flashing. |
 | BYD navigation voice volume | Maps speaks on the car's navigation volume, not the media volume. |
 | Display size | Maps' own display density: smaller text and buttons, more map. |
-| MicroG-RE support | Runs Maps without Google Play services, using [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer** (`1.4.6-dev.2` and older: MicroG 7). Installs next to the stock Maps. |
+| MicroG-RE support | Runs Maps without Google Play services, using [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer** (`1.4.5` and older: MicroG 7). Installs next to the stock Maps. |
 | Android 10 support | Runs Maps on Android 10 and 11 head units (DiLink 3). |
 | Patch log | **For the developer only: don't select it** unless asked. Adds a "Maps log" icon to record a log. |
 
@@ -72,7 +72,7 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 </tr>
 </table>
 
-**Portrait** (in the test version `1.4.6-dev`)
+**Portrait** (from `1.4.6`)
 
 <table>
 <tr><th>Now playing (1/3)</th><th>Now playing (2/3)</th><th>Both cards</th><th>Car info (1/3)</th><th>Car info (2/3)</th></tr>
