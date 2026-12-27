@@ -39,7 +39,7 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 | Navigation voice engine | Speaks directions with the text-to-speech app you choose (such as [SherpaTTS](https://github.com/woheller69/ttsEngine)) instead of Google's. Pick it in BYD Settings → Voice. |
 | Saved Home and Work | "Navigate home" / "Navigate to work" goes to your saved Home or Work. |
 | Assistant button | Maps' Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
-| Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: cover art, controls and scrolling lyrics in **1/3**, **2/3** and **3/3** sizes. Tap to resize, swipe between cards, long-press to show two cards together, pull the side bar to close to an edge tab. The music app needs **Live card: Now playing support** from [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). Turn it on in BYD Settings → Live cards → the card. |
+| Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: cover art, controls and scrolling lyrics in **1/3** and **2/3** sizes. Tap to resize, swipe between cards, long-press to show two cards together, pull the side bar to close to an edge tab. The music app needs **Live card: Now playing support** from [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). Turn it on in BYD Settings → Live cards → the card. |
 | Live card: Car info | Battery, fuel, tyre pressure/temperature, gear (P R N D) and combined range in **1/3**, **2/3** and **3/3** sizes, on the same card: swipe sideways or long-press to stack both cards. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services) 1.1.0 or newer. Turn it on in BYD Settings → Live cards → Car info. |
 | BYD vehicle icon | Your vehicle instead of the arrow while navigating: Google's 3D car, truck or SUV, chosen in BYD Settings → Vehicle icon. |
 | BYD battery planner | Maps' own electric-car planner (battery on arrival, charging) using data from BYD Destroyer Services. BYD Settings → EV/Hybrid: **Off** (no range/battery calculations), **Google Maps original** (Google's built-in calculator), or **BYD Destroyer Services** (automatically follows Full EV or Hybrid from Services). Not together with another battery patch. |
@@ -53,21 +53,20 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 **Landscape**
 
 <table>
-<tr><th>Now playing (1/3)</th><th>Now playing (2/3)</th><th>Now playing (3/3)</th><th>Split view (1/3 + 2/3)</th></tr>
+<tr><th>Now playing (1/3)</th><th>Now playing (2/3)</th><th>Split view (1/3 + 2/3)</th></tr>
 <tr>
-<td><img src=".github/assets/now-playing-third.webp" alt="Live card: Now playing, 1/3 card"></td>
-<td><img src=".github/assets/now-playing-two-thirds.webp" alt="Live card: Now playing, 2/3 card"></td>
-<td><img src=".github/assets/now-playing-full.webp" alt="Live card: Now playing, 3/3 card"></td>
-<td><img src=".github/assets/live-cards-split.webp" alt="Live cards: Now playing (1/3) and Car info (2/3) stacked together"></td>
+<td><img src=".github/assets/now-playing-third-2.webp" alt="Live card: Now playing, 1/3 card"></td>
+<td><img src=".github/assets/now-playing-two-thirds-2.webp" alt="Live card: Now playing, 2/3 card"></td>
+<td><img src=".github/assets/live-cards-split-2.webp" alt="Live cards: Now playing (1/3) and Car info (2/3) stacked together"></td>
 </tr>
 </table>
 
 <table>
 <tr><th>Car info (1/3)</th><th>Car info (2/3)</th><th>Car info (3/3)</th><th>Car info settings (BYD Destroyer 05)</th></tr>
 <tr>
-<td><img src=".github/assets/car-info-third.webp" alt="Live card: Car info, 1/3 card with battery, fuel, gear and range"></td>
-<td><img src=".github/assets/car-info-two-thirds.webp" alt="Live card: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, gear and range"></td>
-<td><img src=".github/assets/car-info.webp" alt="Live card: Car info, 3/3 card with battery, fuel, car drawing with tyre pressure and lights, gear and range"></td>
+<td><img src=".github/assets/car-info-third-2.webp" alt="Live card: Car info, 1/3 card with battery, fuel, gear and range"></td>
+<td><img src=".github/assets/car-info-two-thirds-2.webp" alt="Live card: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, gear and range"></td>
+<td><img src=".github/assets/car-info-2.webp" alt="Live card: Car info, 3/3 card with battery, fuel, car drawing with tyre pressure and lights, gear and range"></td>
 <td><img src=".github/assets/car-info-settings.webp" alt="Car info settings: car preview (model, colour and sunroof follow BYD Destroyer Services)"></td>
 </tr>
 </table>
@@ -77,11 +76,11 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 <table>
 <tr><th>Now playing (1/3)</th><th>Now playing (2/3)</th><th>Both cards</th><th>Car info (1/3)</th><th>Car info (2/3)</th></tr>
 <tr>
-<td><img src=".github/assets/portrait-now-playing-third-2.webp" alt="Portrait: Now playing, 1/3 card across the screen, the lyrics beside the title (sample text)"></td>
-<td><img src=".github/assets/portrait-now-playing-two-thirds-2.webp" alt="Portrait: Now playing, 2/3 card with the song's progress and lyrics (sample text)"></td>
-<td><img src=".github/assets/portrait-both-cards-2.webp" alt="Portrait: Now playing and Car info side by side"></td>
-<td><img src=".github/assets/portrait-car-info-third-2.webp" alt="Portrait: Car info, 1/3 card with battery, fuel, fuel economy, tire pressure, gear and range"></td>
-<td><img src=".github/assets/portrait-car-info-two-thirds-2.webp" alt="Portrait: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, fuel economy, gear and range"></td>
+<td><img src=".github/assets/portrait-now-playing-third-4.webp" alt="Portrait: Now playing, 1/3 card at the bottom of the map, with the line being sung (sample text)"></td>
+<td><img src=".github/assets/portrait-now-playing-two-thirds-4.webp" alt="Portrait: Now playing, 2/3 card with the song's progress and lyrics (sample text)"></td>
+<td><img src=".github/assets/portrait-both-cards-4.webp" alt="Portrait: Now playing and Car info side by side"></td>
+<td><img src=".github/assets/portrait-car-info-third-4.webp" alt="Portrait: Car info, 1/3 card with battery, fuel, fuel use, tyre pressure, gear and range"></td>
+<td><img src=".github/assets/portrait-car-info-two-thirds-4.webp" alt="Portrait: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, fuel use, gear and range"></td>
 </tr>
 </table>
 

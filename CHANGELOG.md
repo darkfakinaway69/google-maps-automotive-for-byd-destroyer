@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.1-dev.4
+
+**Test version.**
+
+### Fixed
+
+- **Maps crashed in portrait** when the 2/3 Now playing card showed alone (`1.5.1-dev.3` only): working out the card's width and height went round in circles.
+- **Now playing, 2/3 in portrait, shows its lyrics again:** the line being sung and the next one, both whole.
+- **The improvements of `1.5.0` are back.** The `1.5.1` test versions were built without them: two portrait cards at full width, whole lyric lines, and "Fuel use" and "Tyres" on Car info.
+
 ## 1.5.1-dev.3
 
 **Test version.**
