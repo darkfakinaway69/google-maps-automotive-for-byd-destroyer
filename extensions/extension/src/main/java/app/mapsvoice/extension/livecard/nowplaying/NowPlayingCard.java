@@ -234,7 +234,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             if (morphing) finishMorph();
             swipeX.stop();
             shownContent().setTranslationX(0f);
-            if (bare && !closed) morph(() -> {   // the music card is smaller than Car info
+            if ((bare || !portrait() && size == FULL) && !closed) morph(() -> {   // the music card is smaller than Car info
                 car = now;
                 carLook();
             });
@@ -374,7 +374,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         boolean upright = portrait();
         boolean m = !car && (splitOn() ? !upright && !carLarger() : sizeHere() == TWO_THIRDS && !isThird());
         applyLowLook(upright);
-        applyWideLook(upright && !splitOn() && !isThird());
+        applyWideLook(upright && !splitOn() && !isThird() && openWidth() >= dp(WIDE_MIN_DP));
         // The cover beside the title: smaller at two thirds (owner, 2026-12-21 mockup).
         if (headerCover != null) {
             int c = dp(wideLook ? WIDE_COVER_DP : m ? HEADER_COVER_DP : HEADER_COVER_FULL_DP);
@@ -401,7 +401,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         } else if (splitOn()) {
             splitRegions(expandedH);
             expandedH = Math.max(1, musicH);
-        } else if (size == TWO_THIRDS) expandedH = twoThirds(expandedH);
+        } else if (sizeHere() == TWO_THIRDS) expandedH = twoThirds(expandedH);
         if (bp != null && bp.height != expandedH) {
             bp.height = expandedH;
             expandedCard.setLayoutParams(bp);
@@ -860,11 +860,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             trackCentre();
             return;
         }
-        if (NowPlayingSettings.Layouts.isKey(key)) {   // Layouts changed: each card opens in its default again
-            this.layoutNow.clear();
-            applyAppLayout();
-            return;
-        }
         if (NowPlayingSettings.LiveApps.ORDER_KEY.equals(key)) {
             syncCarOnTopFromOrder();
             updateDots(true);
@@ -1006,7 +1001,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (saved < 0) saved = NowPlayingSettings.Styles.FULL;
         style = NowPlayingSettings.Styles.allowed(saved, NowPlayingSettings.Styles.enabled(preferences));
         lyricsHidden = preferences.getBoolean("lyrics_hidden", false);
-        coverLayout = NowPlayingSettings.Layouts.COVER.equals(currentLayout());
+        coverLayout = true;
         layoutV = coverLayout ? 1f : 0f;
         closed = preferences.getBoolean("closed", false);
         if (!closed && multiWindow(context)) closed = forcedClosed = true;   // Maps opened in split screen
@@ -1878,36 +1873,27 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         player.refreshApps();
     }
 
-    /** The layout the card's app shows now: the layout button's choice, else its default (one that is on). */
+    /** The layout is always cover (the layout toggle was removed). */
     private String currentLayout() {
-        String now = layoutNow.get(cardApp);
-        if (now != null && NowPlayingSettings.Layouts.enabled(preferences, cardApp).contains(now)) return now;
-        return NowPlayingSettings.Layouts.defaultFor(preferences, cardApp);
+        return "cover";
     }
 
-    /** The card's app or its Layouts changed: the card takes that app's layout, and the button follows. */
+    /** Applies the cover layout and hides the unused layout button. */
     private void applyAppLayout() {
-        setCoverLayout(NowPlayingSettings.Layouts.COVER.equals(currentLayout()));
+        setCoverLayout(true);
         showLayoutButton();
     }
 
-    /** The layout button: the next layout that is on (only for this Maps session; Settings has the default). */
+    /** Layout toggle removed: keep cover layout. */
     private void nextLayout() {
-        String next = NowPlayingSettings.Layouts.next(preferences, cardApp, currentLayout());
-        layoutNow.put(cardApp, next);
-        setCoverLayout(NowPlayingSettings.Layouts.COVER.equals(next));
+        setCoverLayout(true);
         showLayoutButton();
     }
 
-    /** Shown when the card's app has two or more layouts on; its icon is the layout now. */
+    /** Only one layout exists now: keep the button hidden. */
     private void showLayoutButton() {
         if (layoutButton == null) return;
-        boolean many = NowPlayingSettings.Layouts.enabled(preferences, cardApp).size() > 1;
-        layoutButton.setVisibility(many ? VISIBLE : GONE);
-        String now = currentLayout();
-        layoutIcon.setKind(NowPlayingSettings.Layouts.COVER.equals(now) ? Icon.LAYOUT_COVER : Icon.LAYOUT_BACKDROP);
-        layoutButton.setContentDescription("Layout: " + NowPlayingSettings.Layouts.label(now) + ". Tap for "
-                + NowPlayingSettings.Layouts.label(NowPlayingSettings.Layouts.next(preferences, cardApp, now)));
+        layoutButton.setVisibility(GONE);
     }
 
     /** Changes the layout (cover or backdrop), with its animation. */
@@ -2612,6 +2598,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             return;
         }
         boolean[] on = enabledStyles();
+        if (!car) {
+            on[TWO_THIRDS] = on[TWO_THIRDS] || on[FULL];
+            on[FULL] = false;
+            int next = NowPlayingSettings.Styles.next(sizeHere(), on);
+            if (next != size) setSize(next);
+            return;
+        }
         int next = NowPlayingSettings.Styles.next(size, on);
         if (next != size) setSize(next);
     }
@@ -3244,7 +3237,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (portrait()) return portraitHeight();
         if (splitOn()) return fullHeight();
         if (isThird()) return thirdHeight();
-        if (size == TWO_THIRDS) return twoThirds(fullHeight());
+        if (sizeHere() == TWO_THIRDS) return twoThirds(fullHeight());
         return fullHeight();
     }
 
@@ -3318,7 +3311,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** One card's size, in portrait or landscape. */
     private int sizeHere() {
         if (bareHere()) return THIRD;
-        if (!portrait()) return size;
+        if (!portrait()) return !car && size == FULL ? TWO_THIRDS : size;
         return uprightOn[uprightSize] ? uprightSize : uprightSize == THIRD ? TWO_THIRDS : THIRD;
     }
     /** The small Car info page there (its battery and fuel in fewer lines), at the usual text size. */
@@ -3391,10 +3384,16 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private int[] dock() {
         boolean both = splitOn();
         if (both) fitPair();
-        int least = both ? pairStacked ? PAIR_MIN_DP : 2 * PAIR_MIN_DP + SPLIT_GAP_DP : isThird() ? PAIR_MIN_DP : WIDE_MIN_DP;
+        int least = both ? pairStacked ? PAIR_MIN_DP : 2 * PAIR_MIN_DP + SPLIT_GAP_DP : isThird() || !car ? PAIR_MIN_DP : WIDE_MIN_DP;
         int height = portraitHeight();
         int[] at = dockFor(height, least, !both);
-        if (at != null) return at;
+        if (at != null) {
+            if (!both && !car) {
+                int w = Math.max(Math.min(at[2], dp(PAIR_MIN_DP)), at[2] / 2);
+                return new int[]{at[0] + (at[2] - w) / 2, at[1], w};
+            }
+            return at;
+        }
         int[] sc = screen();
         int w = Math.min(roomW(sc), dp(400));
         return new int[]{sc[0] - dp(EDGE_DP) - w, sc[1] - dp(EDGE_DP) - height, w};
@@ -3402,7 +3401,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** See {@link #wantedFit}. */
     private int portraitFit() {
-        if (splitWanted() ? fitPair() : dockFor(portraitHeight(sizeHere()), sizeHere() == THIRD ? PAIR_MIN_DP : WIDE_MIN_DP, true) != null) return FIT_CHOSEN;
+        if (splitWanted() ? fitPair() : dockFor(portraitHeight(sizeHere()), sizeHere() == THIRD || !car ? PAIR_MIN_DP : WIDE_MIN_DP, true) != null) return FIT_CHOSEN;
         return dockFor(portraitThird(), PAIR_MIN_DP, true) != null ? FIT_THIRD : FIT_CLOSED;
     }
 
