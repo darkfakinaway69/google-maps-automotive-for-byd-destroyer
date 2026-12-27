@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1-dev.3
+
+**Test version.**
+
+### Fixed
+
+- **Portrait Now playing overlap:** on narrow solo portrait cards, uses the compact cover size and respects the card's minimum expanded height so the cover art no longer overlaps the app icon or progress bar, and the title/artist stay readable.
+- **Car info settings subtitle:** changed `"Car colour and sunroof"` under Appearance to `"Car model"`.
+
 ## 1.5.1-dev.2
 
 **Test version.**
