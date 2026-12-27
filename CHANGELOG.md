@@ -2,6 +2,10 @@
 
 ## 1.4.7
 
+### Changed
+
+- **Live card: Car info in portrait.** Fuel economy (last 50 km and average) now has a card of its own beside the car, and the car's panel is shorter. On a narrower screen or with large text it stays in the bottom row.
+
 ### Fixed
 
 - **Live cards in portrait: one card alone now uses the whole width.** It was squeezed in between Maps' zoom buttons and the Google logo. They now move up above the card and go back when it closes. Two cards stay side by side as before.

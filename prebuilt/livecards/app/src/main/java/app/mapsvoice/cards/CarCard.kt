@@ -141,10 +141,15 @@ private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitma
 /**
  * Portrait (owner, 2026-12-26; lower since 2026-12-27): wide and low. Small: the battery and the fuel side by side. Larger: one
  * above the other at the left, and the car on its side beside them. The bottom row has
- * the fuel use too, so 2/3 shows everything; it is the largest size there (owner, 2026-12-27).
+ * the fuel use too, so 2/3 shows everything; it is the largest size there (owner, 2026-12-27). Where the card is wide enough the
+ * fuel use has a tile of its own beside the car instead (owner, 2026-12-27: "the car is too long").
  */
 @Composable
-private fun LowLayout(car: Bundle, own: Bundle?, dark: Boolean, size: String, pair: Boolean) =
+private fun LowLayout(car: Bundle, own: Bundle?, dark: Boolean, size: String, pair: Boolean) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val fuelUse = car.takeIf { size != "third" && it.hasFuelUse() }
+    val text = maxOf(1f, androidx.compose.ui.platform.LocalDensity.current.fontScale)
+    val tile = fuelUse != null && maxWidth >= ECONOMY_FROM * text
+    val snug = tile && maxWidth < ECONOMY_WIDE * text   // the car needs the room more
     Column(Modifier.fillMaxSize()) {
         val sides = Modifier.padding(horizontal = 14.dp)
         val battery: @Composable (Modifier) -> Unit = { LowLevel(Icons.Bolt, "Battery", car.int("battery"), car.int("range_electric"), it) }
@@ -154,17 +159,50 @@ private fun LowLayout(car: Bundle, own: Bundle?, dark: Boolean, size: String, pa
                 battery(Modifier.weight(1f).fillMaxHeight())
                 fuel(Modifier.weight(1f).fillMaxHeight())
             } else {
-                Column(Modifier.width(180.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.width(if (snug) 162.dp else 180.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     battery(Modifier.weight(1f).fillMaxWidth())
                     fuel(Modifier.weight(1f).fillMaxWidth())
                 }
                 val rest = Modifier.weight(1f).fillMaxHeight()
                 if (own != null) TyresBeside(car, own, dark, rest) else TyreTiles(car, rest)
+                if (tile) EconomyTile(car, Modifier.width(if (snug) 144.dp else 160.dp).fillMaxHeight())
             }
         }
         GearAndRangeRow(car.getString("gear"), car.getString("drive_mode"), car.combinedRange(), dark, tight = pair, above = 4.dp,
-            fuelUse = car.takeIf { size != "third" && it.hasFuelUse() })
+            fuelUse = fuelUse.takeIf { !tile })
     }
+}
+
+/** From this width on (at the usual text size) the low card has room for the fuel use beside the car; and with wider tiles. */
+private val ECONOMY_FROM = 680.dp
+private val ECONOMY_WIDE = 760.dp
+
+/** The fuel use as a tile beside the car, for portrait's wide card: the last 50 km above the average. */
+@Composable
+private fun EconomyTile(car: Bundle, modifier: Modifier) {
+    val state = car.getString("fuel_use_state")
+    val figures = listOfNotNull(
+        car.double("fuel_use_car_50")?.let { "Last 50 km" to it },
+        car.double("fuel_use_car")?.let { "Average" to it },
+    ).ifEmpty { listOfNotNull(car.double("fuel_use").takeIf { state == "ok" }?.let { "Measured" to it }) }
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Fuel, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(4.dp))
+                Text("Fuel economy", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            for ((label, litres) in figures) FuelStat(label, litres, Modifier)
+            if (figures.isEmpty()) Text(
+                when (state) {
+                    "too_early" -> "Too early to tell"
+                    "refuel_missing" -> "Enter your last refuel in BYD Destroyer Services"
+                    else -> "No readings yet"
+                }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
 
 /** There is something to show in the Fuel use card. */
 private fun Bundle.hasFuelUse() = double("fuel_use_car") != null || double("fuel_use_car_50") != null ||
