@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0
+
+**This is the first real stable version.** The versions before it were really beta versions, so please update to this one.
+
+It needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD Destroyer Services `1.8.2` or newer**.
+
+### Changed
+
+- **Live cards in portrait: two cards now use the whole width too.** Maps' zoom buttons and the Google logo move up above them, as they already did for one card, and go back when the cards close.
+- **Live card: Car info in portrait** now says "Fuel use" and "Tyres", the words of BYD Destroyer Services, instead of "Fuel economy" and "Tires".
+
+### Fixed
+
+- **Live card: Now playing, 2/3 in portrait.** The next line of the lyrics was cut in half and faded away. Both lines now show in full.
+
 ## 1.4.8
 
 ### Changed
