@@ -14,6 +14,7 @@ import android.util.Log;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
 
 /**
@@ -31,8 +32,9 @@ import java.util.Arrays;
  * <li>{@link #ownsEnergyModel}, {@link #openEnergyModel}: Maps reads the model from here.</li>
  * </ul>
  * Everything about the car comes from BYD Destroyer Services (owner, 2026-12-27: "Maps should only read the values given by Services"):
- * every 10 s {@code get_arrivals} (API 16) gives the battery, the energy model it learned from this car's driving, in Google's own
- * parts, and what a trip leaves of the battery and the fuel in the mode the car is in now ({@link #arrival}). There is no figure of the car's in
+ * every 10 s {@code get_arrivals} (API 17) gives the battery, the energy model it learned from this car's driving, in Google's own
+ * parts, and what a trip leaves of the battery and the fuel in the mode the car is in now ({@link #arrival}). It is told what Maps says the routes
+ * take ({@link #seen}), holds that against what the car then really uses, and corrects its answer. There is no figure of the car's in
  * here, not even as a fallback: without a complete answer (Services too old, missing or not allowed) Maps has no battery to show, and BYD
  * Settings says why ({@link #source}). A reading older than 30 s withdraws the model, so Maps never plans with an old battery. Maps is told only
  * when the model changes. Logcat tag {@code MapsEnergyFeed}.
@@ -60,9 +62,12 @@ public final class EnergyFeed {
     /** What Services says its figures are based on, and why there are none (null: there are). */
     private static volatile String basis, problem = "Not read yet";
     private static volatile String lastNote;
-    /** Everything the model needs from Services (its API 16, from 1.8.2.dev-7). */
-    private static final String[] NEEDED = {"battery", "arrive_battery", "battery_energy", "battery_capacity", "road_constant_n", "road_quadratic_n", "aux_base_w",
-            "aux_ac_w_per_c", "ac_on", "temp_outside", "temp_set", "mass_kg", "motor_w", "charging_w", "loss_braking"};
+    /** Everything the model needs from Services (its API 17, from 1.8.2.dev-8). */
+    private static final String[] NEEDED = {"battery", "arrive_battery", "battery_energy", "battery_capacity", "road_only_n", "road_quadratic_n", "aux_base_w",
+            "aux_ac_w_per_c", "ac_on", "temp_outside", "temp_set", "mass_kg", "motor_w", "charging_w", "loss_braking", "loss_speeds", "loss_watts"};
+    /** What Maps said since the last question that routes take, in percent of the battery's size ({@link #seen}); guarded by itself. */
+    private static final ArrayList<Integer> takes = new ArrayList<>();
+    private static final int MOST_TAKES = 32;
     private static Handler reader;
 
     private EnergyFeed() {
@@ -136,6 +141,30 @@ public final class EnergyFeed {
         return new int[]{a.battery[at], a.fuel == null ? -1 : a.fuel[at]};
     }
 
+    /** Maps shows [maps]% on arrival for a route: Services gets it with the next question, the latest last. */
+    static void seen(int maps) {
+        Answer a = answer;
+        if (a == null || a.percent <= maps) return;
+        Integer n = a.percent - maps;
+        synchronized (takes) {
+            takes.remove(n);
+            takes.add(n);
+            if (takes.size() > MOST_TAKES) takes.remove(0);
+        }
+    }
+
+    /** What to tell Services with the next question; starts again from nothing. */
+    private static Bundle told() {
+        Bundle b = new Bundle();
+        synchronized (takes) {
+            int[] n = new int[takes.size()];
+            for (int i = 0; i < n.length; i++) n[i] = takes.get(i);
+            takes.clear();
+            b.putIntArray("route_takes", n);
+        }
+        return b;
+    }
+
     /** What Services works from, in its own words, or why there is nothing: for the settings page. */
     static String source() {
         if (!isOn()) return "Read once Maps has restarted";
@@ -193,7 +222,7 @@ public final class EnergyFeed {
             Bundle car = null;
             String why = null;
             try {
-                car = context.getContentResolver().call(SERVICES, "get_arrivals", null, null);
+                car = context.getContentResolver().call(SERVICES, "get_arrivals", null, told());
                 if (car == null) why = "BYD Destroyer Services gives no answer";
             } catch (Throwable missing) {
                 why = "BYD Destroyer Services can't be read. Is it installed?";
@@ -229,7 +258,7 @@ public final class EnergyFeed {
         reader.postDelayed(EnergyFeed::read, READ_EVERY_MS);
     }
 
-    private static final String UPDATE = "Update BYD Destroyer Services: this Maps needs 1.8.2.dev-7 or newer";
+    private static final String UPDATE = "Update BYD Destroyer Services: this Maps needs 1.8.2.dev-8 or newer";
 
     /** Keeps [next] as Maps' model and tells Maps' listener, only when it changed. */
     private static void show(byte[] next) {
@@ -263,7 +292,8 @@ public final class EnergyFeed {
          * each {1 mean}}; 3 drivetrain losses {7 per speed: {1 m/s, 2 per power: {1 W (sint32), 2 loss {1 W}}}};
          * 7 drain by outside temperature: {1 °C, 2 HVAC W, 4 total W (each {1 mean})}.
          * <p>
-         * Services' figures are measured at the battery, so driving loses nothing more; braking loses {@code loss_braking} of its energy. The
+         * Services' figures are measured at the battery, so driving loses nothing more; braking loses {@code loss_braking} of its energy. What
+         * stopping and speeding up again costs goes by the road's speed ({@code loss_speeds}, {@code loss_watts}): much in town, little on a highway. The
          * A/C draws its watts per °C the outside is above the set temperature (at least 1 °C, as Services learns it), while it is on. The air
          * density is the outside air's (dry, at sea level), so Google keeps the drag as learned.
          */
@@ -283,15 +313,16 @@ public final class EnergyFeed {
                     .number(9, car.getInt("motor_w"))
                     .number(10, car.getInt("charging_w"));
             Proto road = new Proto()
-                    .message(1, new Proto().decimal(1, (float) car.getDouble("road_constant_n")))
+                    .message(1, new Proto().decimal(1, (float) car.getDouble("road_only_n")))
                     .message(2, new Proto().decimal(1, 0f))
                     .message(3, new Proto().decimal(1, (float) car.getDouble("road_quadratic_n")));
             Proto drivetrain = new Proto();
-            for (int speed = 0; speed <= 50; speed += 10) {
-                Proto series = new Proto().decimal(1, speed);
+            double[] speeds = car.getDoubleArray("loss_speeds"), stops = car.getDoubleArray("loss_watts");
+            for (int i = 0; i < speeds.length; i++) {
+                Proto series = new Proto().decimal(1, (float) speeds[i]);
                 for (int kw : new int[]{-100, -75, -50, -25, 0, 25, 50, 75, 100, 150}) {
                     int watts = kw * 1000;
-                    int loss = watts < 0 ? (int) Math.round(-watts * braking) : 0;
+                    int loss = (int) Math.round(Math.max(0, stops[i]) + (watts < 0 ? -watts * braking : 0));
                     series.message(2, new Proto().signed(1, watts).message(2, new Proto().number(1, loss)));
                 }
                 drivetrain.message(7, series);

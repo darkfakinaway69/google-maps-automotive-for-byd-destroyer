@@ -162,12 +162,18 @@ public final class HybridBattery {
 
     /** The end of Maps' battery-on-arrival constructor: its percentage text, in Hybrid with Services' figures. */
     public static CharSequence arrivalText(Object icon, CharSequence text) {
+        return arrivalText(text, true);
+    }
+
+    /** [route]: a figure of Maps' own for a route, which Services compares with what the car really uses (not the alert's, from Google's server). */
+    private static CharSequence arrivalText(CharSequence text, boolean route) {
         try {
             if (text == null || mode() != HYBRID) return text;
             String s = text.toString();
             Matcher m = PERCENT.matcher(s);
             if (!m.find()) return text;
             int maps = Integer.parseInt(m.group(2)) * (m.group(1).isEmpty() ? 1 : -1);
+            if (route && maps > MAPS_LOWEST) EnergyFeed.seen(maps);
             int[] left = arrival(maps);
             if (left == null) return text;
             int estimate = left[0], fuel = left[1];
@@ -248,7 +254,7 @@ public final class HybridBattery {
         try {
             if (text == null || mode() != HYBRID || text.toString().indexOf('%') < 0) return text;
             // A sentence, without an icon: the battery, the words after it, then the fuel.
-            CharSequence changed = arrivalText(null, text);
+            CharSequence changed = arrivalText(text, false);
             if (!(changed instanceof android.text.SpannableStringBuilder)) return changed;
             android.text.SpannableStringBuilder b = (android.text.SpannableStringBuilder) changed;
             BatteryGlyph[] glyph = b.getSpans(0, b.length(), BatteryGlyph.class);
