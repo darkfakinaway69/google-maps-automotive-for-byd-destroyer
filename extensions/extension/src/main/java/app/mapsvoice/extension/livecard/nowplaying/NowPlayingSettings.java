@@ -86,7 +86,7 @@ public final class NowPlayingSettings {
                     preferences.getBoolean(LiveApps.key(card), false),
                     value -> preferences.edit().putBoolean(LiveApps.key(card), value).apply()));
             if (car) {
-                rows.add(SettingsPage.Row.open("Appearance", "Car colour and sunroof", () -> {
+                rows.add(SettingsPage.Row.open("Appearance", "Car model", () -> {
                     Typeface font = MapsFont.mapsFont(host);
                     CarInfoSettings.open(host, preferences, MapsFont.weighted(font, MapsFont.REGULAR),
                             MapsFont.weighted(font, MapsFont.MEDIUM));
