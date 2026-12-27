@@ -77,11 +77,11 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 <table>
 <tr><th>Now playing (1/3)</th><th>Now playing (2/3)</th><th>Both cards</th><th>Car info (1/3)</th><th>Car info (2/3)</th></tr>
 <tr>
-<td><img src=".github/assets/portrait-now-playing-third.webp" alt="Portrait: Now playing, 1/3 card at the bottom of the map"></td>
-<td><img src=".github/assets/portrait-now-playing-two-thirds.webp" alt="Portrait: Now playing, 2/3 card with the song's progress"></td>
-<td><img src=".github/assets/portrait-both-cards.webp" alt="Portrait: Now playing and Car info side by side"></td>
-<td><img src=".github/assets/portrait-car-info-third.webp" alt="Portrait: Car info, 1/3 card with battery, fuel, gear and range"></td>
-<td><img src=".github/assets/portrait-car-info-two-thirds.webp" alt="Portrait: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, fuel use, gear and range"></td>
+<td><img src=".github/assets/portrait-now-playing-third-2.webp" alt="Portrait: Now playing, 1/3 card across the screen, the lyrics beside the title (sample text)"></td>
+<td><img src=".github/assets/portrait-now-playing-two-thirds-2.webp" alt="Portrait: Now playing, 2/3 card with the song's progress and lyrics (sample text)"></td>
+<td><img src=".github/assets/portrait-both-cards-2.webp" alt="Portrait: Now playing and Car info side by side"></td>
+<td><img src=".github/assets/portrait-car-info-third-2.webp" alt="Portrait: Car info, 1/3 card with battery, fuel, fuel economy, tire pressure, gear and range"></td>
+<td><img src=".github/assets/portrait-car-info-two-thirds-2.webp" alt="Portrait: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, fuel economy, gear and range"></td>
 </tr>
 </table>
 
