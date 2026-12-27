@@ -377,7 +377,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         applyWideLook(upright && !splitOn() && !isThird() && openWidth() >= dp(WIDE_MIN_DP));
         // The cover beside the title: smaller at two thirds (owner, 2026-12-21 mockup).
         if (headerCover != null) {
-            int c = dp(wideLook ? WIDE_COVER_DP : m ? HEADER_COVER_DP : HEADER_COVER_FULL_DP);
+            int c = dp(wideLook ? WIDE_COVER_DP : (m || (upright && !splitOn() && !isThird())) ? HEADER_COVER_DP : HEADER_COVER_FULL_DP);
             ViewGroup.LayoutParams lp = headerCover.getLayoutParams();
             if (lp != null && lp.width != c) {
                 lp.width = lp.height = c;
@@ -3362,7 +3362,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private int portraitHeight(int size) {
         if (size == THIRD) return portraitThird();
         float text = Math.max(1f, getResources().getConfiguration().fontScale);
-        return Math.min(Math.round(dp(MEDIUM_DP) * text), Math.round(screen()[1] * 0.45f));
+        int want = Math.round(dp(MEDIUM_DP) * text);
+        if (!car && !splitOn() && !wideLook) want = Math.max(want, minExpandedHeight());
+        return Math.min(want, Math.round(screen()[1] * 0.45f));
     }
 
     /** {left, top, width} for cards [height] tall and at least [least] dp wide, or null. [alone]: for one card. */
