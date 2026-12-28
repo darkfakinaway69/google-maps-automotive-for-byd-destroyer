@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.1-dev.6
+
+**Test version.** Not tried in a car yet.
+
+### New
+
+- **Hybrid: warnings follow the fuel.** Maps warns, in writing and by voice, only when the fuel won't last, and its button searches gas stations.
+- **Hybrid: a trip you can't make shows 0% battery and 0% fuel.**
+- **Hybrid: far trips show battery and fuel too.** "Charging required", "Out of battery range" and the "End of battery range" marker are gone.
+- **Full EV:** all of Google's battery warnings stay as they are.
+- **Clearer EV/Hybrid settings:** "Charging stops" is now "Low range warnings", with **By fuel** (as "Don't add") or **Like an EV**. The page says which car it follows and shows only what matters for it.
+
 ## 1.5.1-dev.5
 
 **Test version.**

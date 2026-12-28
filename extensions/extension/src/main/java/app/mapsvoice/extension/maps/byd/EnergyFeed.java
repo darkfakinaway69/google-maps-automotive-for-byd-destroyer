@@ -173,15 +173,22 @@ public final class EnergyFeed {
     /**
      * The battery and the fuel (%; -1: not known) on arrival, worked out by Services, when Maps' figure as for an electric car is [maps]; null without an
      * answer. Maps' figure only says how much energy the trip takes: the battery now minus it. Services' last answer counts until Maps
-     * itself takes its figures away (the model is withdrawn after 30 s).
+     * itself takes its figures away (the model is withdrawn after 30 s). A trip the fuel doesn't last for ends with nothing left (owner, 2026-12-28:
+     * the 20% a hybrid keeps would look like arriving with it).
      */
     static int[] arrival(int maps) {
         Answer a = answer;
         if (a == null) return null;
         int takes = a.percent - maps;
         if (takes <= 0) return new int[]{maps, a.fuel == null ? -1 : a.fuel[0]};      // charged on the way
+        if (runsOut(a, takes)) return new int[]{0, 0};
         int at = Math.min(takes, a.battery.length - 1);
         return new int[]{a.battery[at], a.fuel == null ? -1 : a.fuel[at]};
+    }
+
+    /** Services' lists end where the fuel does (its CarApi): a trip that takes this much can't be made. Never for a full EV, or a fuel level not known. */
+    private static boolean runsOut(Answer a, int takes) {
+        return a.fuel != null && takes >= a.fuel.length - 1 && a.fuel[a.fuel.length - 1] <= 0;
     }
 
     /** Maps shows [maps]% on arrival for a route: Services gets it with the next question, the latest last. */

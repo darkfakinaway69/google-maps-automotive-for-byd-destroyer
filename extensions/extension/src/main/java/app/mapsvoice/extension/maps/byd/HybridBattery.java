@@ -25,7 +25,7 @@ import app.mapsvoice.extension.settings.SettingsPage;
  * ({@link EnergyFeed#arrival}; owner, 2026-12-27: nothing about the hybrid is worked out or set in Maps). Maps shows every
  * battery-on-arrival percentage (guidance card, stops, search) through one constructor; the patch passes its text through
  * {@link #arrivalText};</li>
- * <li>charging stops: Maps adds them by itself on a route longer than the battery. With "Don't add" (the default) Google's
+ * <li>charging stops: Maps adds them by itself on a route longer than the battery. With "By fuel" (the default; was "Don't add") Google's
  * flag for that is off ({@link #daisyChain}), so Maps plans without them; a charger can still be added by search.</li>
  * </ul>
  * The text reads "🔋 25% · ⛽ 62%"; the fuel can be hidden in BYD Settings → EV/Hybrid → Fuel on arrival.
@@ -46,21 +46,31 @@ public final class HybridBattery {
             KEY_SHORTCUT = "station_shortcut", KEY_FUEL = "fuel_on_arrival", KEY_RETURN = "return_with", KEY_WAS_EV = "was_ev";
     static final int OFF = 0, GOOGLE = 1, SERVICES = 2;
     private static final String[] MODE_LABELS = {"Off", "Google Maps original", "BYD Destroyer Services"};
-    private static final String[] STOP_LABELS = {"Don't add", "Maps adds them"};
+    /** The setting for a hybrid (was "Charging stops", which said half of what it does). */
+    private static final String WARNINGS = "Low range warnings";
+    private static final String[] STOP_LABELS = {"By fuel", "Like an EV"};
     static final int SHORTCUT_AUTO = 0, SHORTCUT_FUEL = 1, SHORTCUT_CHARGING = 2;
     private static final String[] SHORTCUT_LABELS = {"Automatic", "Fuel", "Charging"};
     private static volatile int lastShortcut = -1;
     private static final String[] FUEL_LABELS = {"Hide", "Show"};
-    /** Maps shows no figure below this: a trip that takes more leaves less fuel than can be told. */
-    private static final int MAPS_LOWEST = -99;
-    /** A percentage in Maps' text: "66%", "-12 %", "−12%". */
-    private static final Pattern PERCENT = Pattern.compile("([-−]?)(\\d+)(\\s*%)");
+    /** Maps' figure when it has none ("no battery information"). */
+    private static final int NO_FIGURE = Integer.MIN_VALUE;
+    /** Arriving with this much fuel (%) or less is worth a warning: about 2 litres, less than the estimate can be off on a long trip. */
+    private static final int LOW_FUEL = 5;
+    /** A percentage in Maps' text: "66%", "-12 %", "−12%", and on a far trip "-1,125%" (with the language's own separator). */
+    private static final Pattern PERCENT = Pattern.compile("([-−]?)(\\d{1,3}(?:[.,'\u2019\\u00A0\\u202F]\\d{3})+|\\d+)(\\s*%)");
 
     private static volatile String lastLog;
     /** Whether Maps adds charging stops, as this process read it first (null before). */
     private static volatile Boolean stopsAtStart;
     private static volatile int googleStops = -1;
     private static volatile boolean alertLogged;
+    /** Maps' own reader of a route's battery on arrival (kept for the patched alert check, which asks it). */
+    private static volatile Object figures;
+    /** What the route being driven leaves, {battery, fuel}, when that is too little fuel; null otherwise. */
+    private static volatile int[] shortOfFuel;
+    /** Whether the alert Maps made last is the fuel warning. */
+    private static volatile boolean fuelAlert;
 
     private HybridBattery() {
     }
@@ -149,9 +159,10 @@ public final class HybridBattery {
         return left == null ? null : new int[]{Math.min(100, left[0]), showFuel() ? left[1] : -1};
     }
 
-    /** "46%", or "≤46%" on a trip too long for Maps' figure. */
-    private static String fuelText(int maps, int fuel, String percent) {
-        return (maps <= MAPS_LOWEST ? "\u2264" : "") + fuel + percent;
+    /** Maps' figure in its text: "-12%" is -12, "-1,125%" is -1125. */
+    private static int number(Matcher m) {
+        int n = Integer.parseInt(m.group(2).replaceAll("\\D", ""));
+        return m.group(1).isEmpty() ? n : -n;
     }
 
     // ---- Injection points ----
@@ -198,8 +209,8 @@ public final class HybridBattery {
             String s = text.toString();
             Matcher m = PERCENT.matcher(s);
             if (!m.find()) return text;
-            int maps = Integer.parseInt(m.group(2)) * (m.group(1).isEmpty() ? 1 : -1);
-            if (route && maps > MAPS_LOWEST) EnergyFeed.seen(maps);
+            int maps = number(m);
+            if (route) EnergyFeed.seen(maps);
             int[] left = arrival(maps);
             if (left == null) return text;
             int estimate = left[0], fuel = left[1];
@@ -217,7 +228,7 @@ public final class HybridBattery {
             icon(b, BatteryGlyph.FALLBACK, new BatteryGlyph(estimate));
             b.append(" ").append(String.valueOf(estimate)).append(m.group(3)).append(s.substring(m.end())).append(" \u00B7 ");
             icon(b, FuelIcon.FALLBACK, new FuelIcon());
-            b.append(" ").append(fuelText(maps, fuel, m.group(3)));
+            b.append(" ").append(String.valueOf(fuel)).append(m.group(3));
             return b;
         } catch (Throwable t) {
             return text;
@@ -257,7 +268,7 @@ public final class HybridBattery {
             if (!EnergyFeed.isHybrid()) return text;
             Matcher m = PERCENT.matcher(text);
             if (!m.find()) return text;
-            int maps = Integer.parseInt(m.group(2)) * (m.group(1).isEmpty() ? 1 : -1);
+            int maps = number(m);
             int[] left = arrival(maps);
             if (left == null) return text;
             int estimate = left[0], fuel = left[1];
@@ -265,7 +276,7 @@ public final class HybridBattery {
             boolean drawn = fuel >= 0 && ArrivalRows.on();
             if (drawn) ArrivalRows.written();
             return text.substring(0, m.start()) + (drawn ? BatteryGlyph.FALLBACK + " " : "") + estimate + m.group(3)
-                    + (fuel < 0 ? "" : " \u00B7 " + FuelIcon.FALLBACK + " " + fuelText(maps, fuel, "%")) + text.substring(m.end());
+                    + (fuel < 0 ? "" : " \u00B7 " + FuelIcon.FALLBACK + " " + fuel + "%") + text.substring(m.end());
         } catch (Throwable t) {
             return text;
         }
@@ -295,7 +306,116 @@ public final class HybridBattery {
         }
     }
 
-    /** Google's "add charging stops" flag at each of its returns: off when Off or Hybrid with "Don't add", else Google's. */
+    /**
+     * Maps shows no figure below -99%, which a hybrid reaches in about 100 km: [maps], whether it leaves this one out. Never on a hybrid, whose
+     * figure is worked out from it.
+     */
+    public static boolean figureHidden(boolean maps) {
+        try {
+            return maps && !useHybrid();
+        } catch (Throwable t) {
+            return maps;
+        }
+    }
+
+    /**
+     * Whether a figure of Maps' ([maps] %) says nothing about needing to charge: always on a hybrid with "By fuel". Maps then leaves out "Charging
+     * required" and "Out of battery range"; the figures themselves say when the fuel doesn't last.
+     */
+    public static boolean noCharging(int maps) {
+        try {
+            return maps != NO_FIGURE && useHybrid() && dontAddStops();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Whether the map leaves out "End of battery range": on a hybrid with "By fuel" the drive goes on there. */
+    public static boolean hideRangeEnd() {
+        try {
+            return dontAddStops();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static void keepFigures(Object reader) {
+        figures = reader;
+    }
+
+    public static Object figures() {
+        return figures;
+    }
+
+    /** Before each battery alert: Maps' figure [maps] for the end of the route being driven. */
+    public static void routeFigure(int maps) {
+        try {
+            int[] left = maps == NO_FIGURE || !useHybrid() ? null : EnergyFeed.arrival(maps);
+            boolean isShort = left != null && left[1] >= 0 && left[1] <= LOW_FUEL;
+            if (isShort != (shortOfFuel != null)) Log.i(TAG, isShort ? "Not enough fuel for this route (Maps " + maps + "% -> fuel " + left[1] + "%)" : "Enough fuel for this route");
+            shortOfFuel = isShort ? left : null;
+        } catch (Throwable t) {
+            shortOfFuel = null;
+        }
+    }
+
+    /** {@link #silenceBatteryAlert} for the alert of a route: on a hybrid it comes only when the fuel is too little, and is then about the fuel. */
+    public static boolean silenceRouteAlert(boolean maps) {
+        return shortOfFuel != null ? maps : silenceBatteryAlert(maps);
+    }
+
+    private static boolean warnsOfFuel() {
+        try {
+            return shortOfFuel != null && dontAddStops();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** A new alert of Maps', of Google's [kind]: 5 out of range, 6 low battery on arrival, others are about something else. Said before its texts are asked for. */
+    public static void newAlert(int kind) {
+        fuelAlert = (kind == 5 || kind == 6) && warnsOfFuel();
+    }
+
+    /** The battery alert's button: "Gas stations" (Maps' own words) instead of "Add charging stop" ([maps]) when it is about the fuel. */
+    public static int alertButton(int maps) {
+        try {
+            if (!warnsOfFuel()) return maps;
+            Context c = BydCar.context();
+            int id = c == null ? 0 : c.getResources().getIdentifier("CAR_SEARCH_CATEGORY_GAS_TITLE", "string", "com.google.android.apps.maps");
+            if (id == 0 && c != null) id = c.getResources().getIdentifier("CAR_SEARCH_CATEGORY_GAS_TITLE", "string", c.getPackageName());
+            return id == 0 ? maps : id;
+        } catch (Throwable t) {
+            return maps;
+        }
+    }
+
+    /** What that button searches, or null: Maps' charging stations. */
+    public static String fuelSearch() {
+        return fuelAlert ? "Gas stations" : null;
+    }
+
+    private static String fuelTitle() {
+        int[] left = shortOfFuel;
+        return left == null || left[1] <= 0 ? "Not enough fuel to get there" : "Low fuel on arrival: about " + left[1] + "%";
+    }
+
+    /** What the guidance voice reads for an alert. */
+    public static String alertSpoken(String maps) {
+        return fuelAlert ? fuelTitle() + ". Consider a stop for fuel." : maps;
+    }
+
+    /** The alert's title, when it is about the fuel. */
+    public static CharSequence alertTitle(CharSequence maps) {
+        return fuelAlert ? fuelTitle() : alertText(maps);
+    }
+
+    /** The line under it. */
+    public static CharSequence alertLine(CharSequence maps) {
+        return !fuelAlert ? alertText(maps) : maps == null ? null : "Consider a stop for fuel";
+    }
+
+    /** Google's "add charging stops" flag at each of its returns: off when Off or Hybrid with "By fuel", else Google's. */
     public static boolean daisyChain(boolean google) {
         try {
             if (mode() == OFF) return false;
@@ -304,7 +424,7 @@ public final class HybridBattery {
             if (googleStops != value) {
                 googleStops = value;
                 Log.i(TAG, "Google's automatic charging stops " + (google ? "on" : "off")
-                        + (result == google ? "" : ", turned off (Don't add)"));
+                        + (result == google ? "" : ", turned off (by fuel)"));
             }
             return result;
         } catch (Throwable t) {
@@ -314,14 +434,14 @@ public final class HybridBattery {
 
     /**
      * Whether Maps keeps its battery alert to itself ("won't reach", "Arriving with 6% battery": read aloud by the guidance voice, with "Add
-     * charging stop"): [maps], its own answer, or always on a hybrid with "Don't add" (owner, 2026-12-28): the engine takes over.
+     * charging stop"): [maps], its own answer, or always on a hybrid with "By fuel" (owner, 2026-12-28): the engine takes over.
      */
     public static boolean silenceBatteryAlert(boolean maps) {
         try {
             boolean silent = dontAddStops();
             if (silent && !alertLogged) {
                 alertLogged = true;
-                Log.i(TAG, "Maps' battery alert kept silent (Don't add)");
+                Log.i(TAG, "Maps' battery alert kept silent (by fuel)");
             }
             return maps || silent;
         } catch (Throwable t) {
@@ -329,7 +449,7 @@ public final class HybridBattery {
         }
     }
 
-    /** A hybrid with "Don't add". Asked while Maps starts too, before Services answers (1.5.1-dev.1 to dev.4 said no then, for the whole run). */
+    /** A hybrid with "By fuel". Asked while Maps starts too, before Services answers (1.5.1-dev.1 to dev.4 said no then, for the whole run). */
     private static boolean dontAddStops() {
         if (!EnergyFeed.isOn() || EnergyFeed.isEvOrWas()) return false;
         Boolean adds = stopsAtStart;
@@ -356,7 +476,7 @@ public final class HybridBattery {
                 return "Google Maps original";
             default:
                 if (EnergyFeed.isEv()) return "BYD Destroyer Services (Full EV)";
-                if (EnergyFeed.isHybrid()) return "BYD Destroyer Services (Hybrid" + (mapsAddsStops() ? "" : ", no charging stops") + ")";
+                if (EnergyFeed.isHybrid()) return "BYD Destroyer Services (Hybrid, warnings " + (mapsAddsStops() ? "like an EV" : "by fuel") + ")";
                 return "BYD Destroyer Services";
         }
     }
@@ -368,7 +488,7 @@ public final class HybridBattery {
             case GOOGLE:
                 return "Uses Google Maps' built-in range calculator as it is";
             default:
-                return "Follows BYD Destroyer Services automatically (Full EV or Hybrid)";
+                return "Uses what BYD Destroyer Services learned from your driving";
         }
     }
 
@@ -394,21 +514,29 @@ public final class HybridBattery {
                 RestartPrompt.ask(host, TITLE, "Maps uses " + MODE_LABELS[i] + " after it restarts.");
             }));
             if (mode() == SERVICES) {
+                // Which car it is, and only what does something for it (owner, 2026-12-28: the options were taken for the other car's).
+                boolean ev = EnergyFeed.isEvOrWas();
+                rows.add(SettingsPage.Row.header(ev ? "Your car: Full EV" : "Your car: Hybrid"));
                 rows.add(SettingsPage.Row.info("From BYD Destroyer Services", EnergyFeed.source()));
-                if (!EnergyFeed.isEv()) {
-                    rows.add(SettingsPage.Row.segmented("Charging stops",
-                            mapsAddsStops() ? "Maps adds charging stops on long routes, as for an electric car"
-                                    : "In Hybrid, Maps adds no charging stops and doesn't warn about the battery: the engine takes over. Chargers can still be searched",
+                if (ev) {
+                    rows.add(SettingsPage.Row.info(WARNINGS, "Google's own: battery warnings, and charging stops on long routes"));
+                } else {
+                    rows.add(SettingsPage.Row.segmented(WARNINGS,
+                            mapsAddsStops() ? "Google's battery warnings, and charging stops on long routes"
+                                    : "Warns only when your fuel won't last. No charging stops are added",
                             STOP_LABELS, mapsAddsStops() ? 1 : 0, i -> {
                                 if (p == null || (i == 1) == mapsAddsStops()) return;
                                 p.edit().putBoolean(KEY_STOPS, i == 1).commit();
-                                RestartPrompt.ask(host, "Charging stops", "Maps reads this when it starts.");
+                                RestartPrompt.ask(host, WARNINGS, "Maps reads this when it starts.");
                             }));
                     rows.add(SettingsPage.Row.segmented("Fuel on arrival",
-                            showFuel() ? "In Hybrid, shows the fuel left after the battery, as \"25% \u00B7 \u26FD 62%\""
-                                    : "Only the battery on arrival", FUEL_LABELS, showFuel() ? 1 : 0,
+                            showFuel() ? "Shows the fuel left after the battery, as \"25% \u00B7 \u26FD 62%\"" : "Only the battery on arrival",
+                            FUEL_LABELS, showFuel() ? 1 : 0,
                             i -> { if (p != null) p.edit().putBoolean(KEY_FUEL, i == 1).apply(); }));
                 }
+            }
+            rows.add(SettingsPage.Row.header("Places and search"));
+            if (mode() == SERVICES) {
                 rows.add(SettingsPage.Row.segmented("\u201CReturn with\u201D on a place",
                         showReturn() ? "What is left if you drive there and back, under \"Arrive with\"" : "Only \"Arrive with\"",
                         FUEL_LABELS, showReturn() ? 1 : 0,
@@ -420,10 +548,8 @@ public final class HybridBattery {
                 p.edit().putInt(KEY_SHORTCUT, i).commit();
                 RestartPrompt.ask(host, "Station shortcut", "Maps keeps its search card's shortcuts until it restarts.");
             }));
-            rows.add(SettingsPage.Row.note("In BYD Destroyer Services mode, Maps automatically follows the car model and "
-                    + "Full EV / Hybrid setting from Services. Choose Google Maps original to use Google's built-in "
-                    + "calculator, or Off for no range calculations. Mode, charging stops and station shortcut apply "
-                    + "after Maps restarts."));
+            rows.add(SettingsPage.Row.note(mode() == SERVICES ? "Full EV or Hybrid is chosen in BYD Destroyer Services, and Maps follows it."
+                    : "Choose BYD Destroyer Services for the battery and fuel your own car will have left."));
             return rows;
         });
     }
