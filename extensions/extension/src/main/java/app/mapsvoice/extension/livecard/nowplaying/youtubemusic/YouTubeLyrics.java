@@ -29,14 +29,12 @@ import java.util.regex.Pattern;
  * <li>its "next" page names the song's lyrics page (MUSIC_PAGE_TYPE_TRACK_LYRICS);</li>
  * <li>that page has the lyrics: timed (one line at a time, with its start) or plain text.</li>
  * </ol>
- * Only the title, artist and video id are sent, to music.youtube.com. Lookups run on their own thread;
+ * Only the title, artist and video id are sent, to music.youtube.com; it needs no API key. Lookups run on their own thread;
  * the answer for the song shown last is kept.
  */
 public final class YouTubeLyrics {
     private static final String TAG = "MapsNowPlaying";
     private static final String BASE = "https://music.youtube.com/youtubei/v1/";
-    /** YouTube Music website's public key (the same one its web pages send). */
-    private static final String KEY = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30";
     private static final String WEB = "WEB_REMIX", WEB_VERSION = "1.20260914.01.00";
     private static final String ANDROID = "ANDROID_MUSIC", ANDROID_VERSION = "7.21.50";
     private static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -299,7 +297,7 @@ public final class YouTubeLyrics {
     }
 
     private static JSONObject post(String endpoint, JSONObject body, String version) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(BASE + endpoint + "?key=" + KEY + "&alt=json")
+        HttpURLConnection connection = (HttpURLConnection) new URL(BASE + endpoint + "?alt=json")
                 .openConnection();
         try {
             connection.setRequestMethod("POST");
