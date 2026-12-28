@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1-dev.5
+
+**Test version.**
+
+### Fixed
+
+- **Hybrid with "Don't add" charging stops:** Maps no longer says the battery isn't enough, and no longer offers "Add charging stop". That warning came with the route and was never covered by this setting.
+- **"Don't add" works again from the start** (broken since `1.5.1-dev.1`): Maps reads it while starting, before BYD Destroyer Services had said the car is a hybrid.
+
 ## 1.5.1-dev.4
 
 **Test version.**

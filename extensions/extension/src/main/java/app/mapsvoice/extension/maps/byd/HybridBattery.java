@@ -43,7 +43,7 @@ public final class HybridBattery {
     public static final String TITLE = "EV/Hybrid";
     private static final String PREFS = "byd_hybrid_battery";
     private static final String KEY_MODE = "mode", KEY_MODE_V2 = "mode_v2", KEY_OLD_ON = "on", KEY_STOPS = "maps_adds_stops",
-            KEY_SHORTCUT = "station_shortcut", KEY_FUEL = "fuel_on_arrival", KEY_RETURN = "return_with";
+            KEY_SHORTCUT = "station_shortcut", KEY_FUEL = "fuel_on_arrival", KEY_RETURN = "return_with", KEY_WAS_EV = "was_ev";
     static final int OFF = 0, GOOGLE = 1, SERVICES = 2;
     private static final String[] MODE_LABELS = {"Off", "Google Maps original", "BYD Destroyer Services"};
     private static final String[] STOP_LABELS = {"Don't add", "Maps adds them"};
@@ -60,6 +60,7 @@ public final class HybridBattery {
     /** Whether Maps adds charging stops, as this process read it first (null before). */
     private static volatile Boolean stopsAtStart;
     private static volatile int googleStops = -1;
+    private static volatile boolean alertLogged;
 
     private HybridBattery() {
     }
@@ -71,7 +72,20 @@ public final class HybridBattery {
 
     private static SharedPreferences prefs() {
         Context c = BydCar.context();
+        if (c == null) c = EnergyFeed.startContext();   // while Maps starts
         return c == null ? null : c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** Whether Services said "full EV" the last time (no when never told). */
+    static boolean wasEv() {
+        SharedPreferences p = prefs();
+        return p != null && p.getBoolean(KEY_WAS_EV, false);
+    }
+
+    /** Keeps it for Maps' next start. */
+    static void rememberEv(boolean ev) {
+        SharedPreferences p = prefs();
+        if (p != null && (!p.contains(KEY_WAS_EV) || p.getBoolean(KEY_WAS_EV, false) != ev)) p.edit().putBoolean(KEY_WAS_EV, ev).apply();
     }
 
     static int mode() {
@@ -298,8 +312,26 @@ public final class HybridBattery {
         }
     }
 
+    /**
+     * Whether Maps keeps its battery alert to itself ("won't reach", "Arriving with 6% battery": read aloud by the guidance voice, with "Add
+     * charging stop"): [maps], its own answer, or always on a hybrid with "Don't add" (owner, 2026-12-28): the engine takes over.
+     */
+    public static boolean silenceBatteryAlert(boolean maps) {
+        try {
+            boolean silent = dontAddStops();
+            if (silent && !alertLogged) {
+                alertLogged = true;
+                Log.i(TAG, "Maps' battery alert kept silent (Don't add)");
+            }
+            return maps || silent;
+        } catch (Throwable t) {
+            return maps;
+        }
+    }
+
+    /** A hybrid with "Don't add". Asked while Maps starts too, before Services answers (1.5.1-dev.1 to dev.4 said no then, for the whole run). */
     private static boolean dontAddStops() {
-        if (!EnergyFeed.isOn() || !EnergyFeed.isHybrid()) return false;
+        if (!EnergyFeed.isOn() || EnergyFeed.isEvOrWas()) return false;
         Boolean adds = stopsAtStart;
         if (adds == null) {
             if (prefs() == null) return false;
@@ -366,7 +398,7 @@ public final class HybridBattery {
                 if (!EnergyFeed.isEv()) {
                     rows.add(SettingsPage.Row.segmented("Charging stops",
                             mapsAddsStops() ? "Maps adds charging stops on long routes, as for an electric car"
-                                    : "In Hybrid, Maps doesn't add charging stops: the engine takes over. Chargers can still be searched",
+                                    : "In Hybrid, Maps adds no charging stops and doesn't warn about the battery: the engine takes over. Chargers can still be searched",
                             STOP_LABELS, mapsAddsStops() ? 1 : 0, i -> {
                                 if (p == null || (i == 1) == mapsAddsStops()) return;
                                 p.edit().putBoolean(KEY_STOPS, i == 1).commit();

@@ -128,9 +128,11 @@ public final class EnergyFeed {
     private static final class Answer {
         final int percent;
         final int[] battery, fuel;
+        final boolean ev;
 
-        Answer(int percent, int[] battery, int[] fuel) {
+        Answer(int percent, int[] battery, int[] fuel, boolean ev) {
             this.percent = percent;
+            this.ev = ev;
             this.battery = battery;
             this.fuel = fuel;
         }
@@ -142,16 +144,30 @@ public final class EnergyFeed {
         return a == null ? -1 : a.percent;
     }
 
-    /** True when Services reported a fuel array (Hybrid car); false for Full EV or before the first reading. */
+    /** Services answered, and the car is a hybrid (also while its fuel can't be read); false before the first answer. */
     static boolean isHybrid() {
         Answer a = answer;
-        return a != null && a.fuel != null;
+        return a != null && !a.ev;
     }
 
-    /** True when Services reported an answer without a fuel array (Full EV car). */
+    /** Services answered, and the car is a full EV; false before the first answer. */
     static boolean isEv() {
         Answer a = answer;
-        return a != null && a.fuel == null;
+        return a != null && a.ev;
+    }
+
+    /**
+     * The same, also before the first answer: what it was the last time (a hybrid when never told). Maps asks some things only once,
+     * while it starts, a second or more before Services answers.
+     */
+    static boolean isEvOrWas() {
+        Answer a = answer;
+        return a != null ? a.ev : HybridBattery.wasEv();
+    }
+
+    /** Maps' Application as given at its start, or null when not on. */
+    static Context startContext() {
+        return context;
     }
 
     /**
@@ -272,8 +288,11 @@ public final class EnergyFeed {
             }
             if (car != null) {
                 int[] battery = car.getIntArray("arrive_battery"), fuel = car.getIntArray("arrive_fuel");
-                answer = new Answer(car.getInt("battery"), battery, fuel != null && fuel.length == battery.length ? fuel : null);
                 basis = car.getString("message");
+                // Services leaves the fuel out for a full EV, but also while a hybrid doesn't report it: its message tells which.
+                boolean ev = fuel == null && basis != null && basis.startsWith(EV_MESSAGE);
+                answer = new Answer(car.getInt("battery"), battery, fuel != null && fuel.length == battery.length ? fuel : null, ev);
+                HybridBattery.rememberEv(ev);
                 readAt = SystemClock.elapsedRealtime();
                 show(Model.of(car));
                 note("battery " + percent() + "%, arrivals for trips up to " + (battery.length - 1) + "% of the battery" + (fuel == null ? ", fuel not known" : "")
@@ -287,6 +306,8 @@ public final class EnergyFeed {
         reader.postDelayed(EnergyFeed::read, READ_EVERY_MS);
     }
 
+    /** How Services' message starts for a full EV (its CarInfo.arrivals). */
+    private static final String EV_MESSAGE = "Electric (EV)";
     private static final String UPDATE = "Update BYD Destroyer Services: this Maps needs 1.8.2 or newer";
 
     /** Keeps [next] as Maps' model and tells Maps' listener, only when it changed. */

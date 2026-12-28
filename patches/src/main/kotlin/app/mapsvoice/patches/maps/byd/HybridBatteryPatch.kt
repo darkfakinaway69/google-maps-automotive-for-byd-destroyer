@@ -31,7 +31,8 @@ import java.util.logging.Logger
 //   toString ("BatteryOnArrivalInfo(icon="). With the fuel beside it the battery comes first, with an icon of its own, and
 //   Maps' icon (which it draws after the text) is left out: Maps' layouts skip a missing one, and only the value's
 //   hashCode needs it (learned from fangkampanat's Battery icon patch, GPLv3), so that one call becomes null-safe;
-// - Hybrid: no automatic charging stops unless chosen (ChargingStopsHooks.kt);
+// - Hybrid: no automatic charging stops unless chosen (ChargingStopsHooks.kt), and then no battery alert either,
+//   which the guidance voice reads aloud (BatteryAlertHooks.kt);
 // - the search card's shortcut: fuel stations or charging stations, as chosen (StationShortcutHooks.kt);
 // - Hybrid: the place card's "Arrive with" / "Return with" sentences too (ArrivalSentenceHooks.kt).
 // Not for use with another patch that feeds the same planner. Anything not found fails the patch.
@@ -85,6 +86,7 @@ val hybridBatteryPatch = patch(
         chooseStationShortcuts(HYBRID_BATTERY)
         passArrivalSentences(HYBRID_BATTERY)
         passAlertTexts(HYBRID_BATTERY)
+        silenceBatteryAlerts(HYBRID_BATTERY)
         val classes = mutableSetOf<String>()
         mapsMethodsWhere { it.stringRef()?.startsWith(INFO_TITLE) == true }.forEach { classes += it.first.type }
         val type = classes.singleOrNull()
