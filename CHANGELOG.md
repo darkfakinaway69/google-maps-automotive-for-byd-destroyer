@@ -21,6 +21,8 @@ For the battery planner: **BYD Destroyer Services `1.8.2` or newer**. The new fu
 ### Fixed
 
 - **Now playing finds YouTube Music's lyrics much more often.** It could pick a live show, a cover or another song by the same artist. Now the title and artist must match, live and fan videos get the song's lyrics too, and it tries more than one result.
+- **BYD vehicle icon:** a newly picked vehicle was ignored until Maps was reopened. Maps now asks to restart after you pick one. The 3D vehicle has not been seen in a car yet.
+- **Restart now** opens Maps again. On Android 10 it closed Maps and left it closed (EV/Hybrid, Display size and Navigation voice engine too).
 
 ## 1.5.1-dev.5
 
