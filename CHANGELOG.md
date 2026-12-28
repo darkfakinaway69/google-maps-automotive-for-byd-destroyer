@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.1-dev.6
+
+**Test version.**
+
+### Added
+
+- **GPS counter in the log** (BYD GPS stability): once a minute, how many GPS positions the car gives and how many reach Maps, to see whether "Match the car's GPS rate" helps. Needs the **Patch log** patch with recording on. It never logs where you are.
+
 ## 1.5.1-dev.5
 
 **Test version.**
