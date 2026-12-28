@@ -18,6 +18,10 @@ For the battery planner: **BYD Destroyer Services `1.8.2` or newer**. The new fu
 - **Live card: Now playing** comes in 1/3 and 2/3, and its settings are shorter.
 - **Live cards in portrait:** Now playing fits narrow screens better.
 
+### Fixed
+
+- **Now playing finds YouTube Music's lyrics much more often.** It could pick a live show, a cover or another song by the same artist. Now the title and artist must match, live and fan videos get the song's lyrics too, and it tries more than one result.
+
 ## 1.5.1-dev.5
 
 **Test version.**
