@@ -1,12 +1,22 @@
 # Changelog
 
-## 1.5.1-dev.6
+## 1.5.1
 
-**Test version.**
+For the battery planner: **BYD Destroyer Services `1.8.2` or newer**. The new fuel warning has not been tried in a car yet.
 
-### Added
+### New
 
-- **GPS counter in the log** (BYD GPS stability): once a minute, how many GPS positions the car gives and how many reach Maps, to see whether "Match the car's GPS rate" helps. Needs the **Patch log** patch with recording on. It never logs where you are.
+- **Hybrid: warnings follow the fuel.** Maps warns, in writing and by voice, only when the fuel won't last, and its button searches gas stations. No charging stops are added.
+- **Hybrid: a trip you can't make shows 0% battery and 0% fuel.** Far trips show battery and fuel too.
+- **Full EV:** Google's battery warnings and charging stops, as they are.
+- **Clearer EV/Hybrid settings:** choose **Off**, **Google Maps original** or **BYD Destroyer Services**. The last one follows your car, Full EV or Hybrid, and shows only what matters for it. **Low range warnings** can be **By fuel** or **Like an EV**.
+- **GPS counter in the log:** once a minute, how many GPS positions the car gives and how many reach Maps. Needs the **Patch log** patch with recording on. It never logs where you are.
+
+### Changed
+
+- **Live card: Car info** follows the car model, colour and sunroof set in BYD Destroyer Services, with a finer drawing of the Destroyer 05.
+- **Live card: Now playing** comes in 1/3 and 2/3, and its settings are shorter.
+- **Live cards in portrait:** Now playing fits narrow screens better.
 
 ## 1.5.1-dev.5
 
