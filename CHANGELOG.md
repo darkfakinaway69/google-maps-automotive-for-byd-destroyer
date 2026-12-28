@@ -15,6 +15,7 @@ For the battery planner: **BYD Destroyer Services `1.8.2` or newer**. The new fu
 ### Changed
 
 - **Live card: Car info** follows the car model, colour and sunroof set in BYD Destroyer Services, with a finer drawing of the Destroyer 05.
+- **Live card: Car info** shows the driving style (**Eco**, **Normal** or **Sport**) beside EV / HEV. Needs the newest BYD Destroyer Services `1.8.8`.
 - **Live card: Now playing** comes in 1/3 and 2/3, and its settings are shorter.
 - **Live cards in portrait:** Now playing fits narrow screens better.
 

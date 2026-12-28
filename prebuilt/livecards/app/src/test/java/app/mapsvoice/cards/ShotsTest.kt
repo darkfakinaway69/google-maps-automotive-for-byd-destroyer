@@ -72,7 +72,7 @@ class ShotsTest {
             putString("pressure_unit", unit); putInt("battery", 78); putInt("range_electric", 42); putInt("fuel", 56); putInt("range_fuel", 640)
             putIntArray("tyres", intArrayOf(240, 238, 241, 237)); putIntArray("tyre_temps", intArrayOf(34, 34, 31, 31))
             putIntArray("lights", intArrayOf(1, 1, 0, 0, 0)); putIntArray("doors", doors); putIntArray("windows", intArrayOf(0, -1, -1, -1))
-            putString("gear", "D"); putDouble("fuel_use", 3.9); putString("fuel_use_state", "ok"); putInt("fuel_use_km", 210); putDouble("fuel_use_margin", 0.3)
+            putString("gear", "D"); putString("drive_mode", "hev"); putString("drive_style", "normal"); putDouble("fuel_use", 3.9); putString("fuel_use_state", "ok"); putInt("fuel_use_km", 210); putDouble("fuel_use_margin", 0.3)
             putDouble("fuel_use_car", 3.6); putDouble("fuel_use_car_50", 4.5)
             putInt("distance", 12345); putInt("distance_electric", 8000); putInt("distance_hybrid", 4345)
         })
@@ -123,6 +123,7 @@ class ShotsTest {
     @Test fun wideThird() = shot("wide-third", 925, 188) { f -> setContent { CarCard(wide("third"), f) {} } }
     @Test fun wideMedium() = shot("wide-medium", 925, 275) { f -> setContent { CarCard(wide("two_thirds"), f) {} } }
     @Test fun wideNarrow() = shot("wide-narrow", 650, 275) { f -> setContent { CarCard(wide("two_thirds"), f) {} } }
+    @Test fun wideMiddle() = shot("wide-middle", 780, 275) { f -> setContent { CarCard(wide("two_thirds"), f) {} } }
     @Test fun pair() = shot("pair", 363, 178) { f -> setContent { CarCard(sized("third").apply { putBoolean("pair", true) }, f) {} } }
     /** The rear fog lamp on too: the beam sign must not move. */
     @Test fun mediumFog() = shot("medium-fog", 500, 570) { f -> setContent { CarCard(sized("two_thirds").apply {
