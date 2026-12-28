@@ -85,8 +85,6 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 </tr>
 </table>
 
-How each patch works, its settings and its limits: [docs/DETAILS.md](docs/DETAILS.md).
-
 ## App version
 
 | App | Package | Version | Android |

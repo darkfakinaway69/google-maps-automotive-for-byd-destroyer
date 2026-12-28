@@ -539,4 +539,4 @@ this repository's history and its GitHub releases.
   without it: the Live card now only looks for Spotify under its own name (`com.spotify.*`).
 - **Patch log** is for Google Maps Automotive only (no longer Spotify). Its "Maps log" icon is a generic log icon
   instead of a second Maps icon.
-- Shorter README; the details moved to `docs/DETAILS.md`.
+- Shorter README.
