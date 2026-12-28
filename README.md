@@ -13,16 +13,16 @@ Only tested on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'd like to support 
 <tr>
 <td><img src=".github/assets/now-playing-third-2.webp" alt="Live card: Now playing, 1/3 card"></td>
 <td><img src=".github/assets/now-playing-two-thirds-2.webp" alt="Live card: Now playing, 2/3 card"></td>
-<td><img src=".github/assets/live-cards-split-2.webp" alt="Live cards: Now playing (1/3) and Car info (2/3) stacked together"></td>
+<td><img src=".github/assets/live-cards-split-3.webp" alt="Live cards: Now playing (1/3) and Car info (2/3) stacked together"></td>
 </tr>
 </table>
 
 <table>
 <tr><th>Car info (1/3)</th><th>Car info (2/3)</th><th>Car info (3/3)</th><th>Car info settings</th></tr>
 <tr>
-<td><img src=".github/assets/car-info-third-2.webp" alt="Live card: Car info, 1/3 card with battery, fuel, gear and range"></td>
-<td><img src=".github/assets/car-info-two-thirds-2.webp" alt="Live card: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, gear and range"></td>
-<td><img src=".github/assets/car-info-2.webp" alt="Live card: Car info, 3/3 card with battery, fuel, car drawing with tyre pressure and lights, gear and range"></td>
+<td><img src=".github/assets/car-info-third-3.webp" alt="Live card: Car info, 1/3 card with battery, fuel, gear and range"></td>
+<td><img src=".github/assets/car-info-two-thirds-3.webp" alt="Live card: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, gear and range"></td>
+<td><img src=".github/assets/car-info-3.webp" alt="Live card: Car info, 3/3 card with battery, fuel, car drawing with tyre pressure and lights, gear and range"></td>
 <td><img src=".github/assets/car-info-settings.webp" alt="Car info settings: car preview (model, colour and sunroof follow BYD Destroyer Services)"></td>
 </tr>
 </table>
@@ -34,9 +34,9 @@ Only tested on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'd like to support 
 <tr>
 <td><img src=".github/assets/portrait-now-playing-third-4.webp" alt="Portrait: Now playing, 1/3 card at the bottom of the map, with the line being sung (sample text)"></td>
 <td><img src=".github/assets/portrait-now-playing-two-thirds-4.webp" alt="Portrait: Now playing, 2/3 card with the song's progress and lyrics (sample text)"></td>
-<td><img src=".github/assets/portrait-both-cards-4.webp" alt="Portrait: Now playing and Car info side by side"></td>
-<td><img src=".github/assets/portrait-car-info-third-4.webp" alt="Portrait: Car info, 1/3 card with battery, fuel, fuel use, tyre pressure, gear and range"></td>
-<td><img src=".github/assets/portrait-car-info-two-thirds-4.webp" alt="Portrait: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, fuel use, gear and range"></td>
+<td><img src=".github/assets/portrait-both-cards-5.webp" alt="Portrait: Now playing and Car info side by side"></td>
+<td><img src=".github/assets/portrait-car-info-third-5.webp" alt="Portrait: Car info, 1/3 card with battery, fuel, fuel use, tyre pressure, gear and range"></td>
+<td><img src=".github/assets/portrait-car-info-two-thirds-5.webp" alt="Portrait: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, fuel use, gear and range"></td>
 </tr>
 </table>
 
