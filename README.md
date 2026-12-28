@@ -53,7 +53,7 @@ Only tested on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'd like to support 
 | BYD navigation voice volume | Uses the car's navigation volume. |
 | BYD GPS stability | Steadier GPS, and no flashing "Turn on location" screen. |
 | BYD vehicle icon | A 3D car instead of the arrow. |
-| Saved Home and Work | "Navigate home" goes to your saved places. |
+| Saved Home and Work | "Navigate home" and "Navigate to work" go to your saved places. Needed for [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Assistant button | Opens [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Display size | Smaller text and buttons, more map. |
 | MicroG-RE support | Runs without Google Play services. |
