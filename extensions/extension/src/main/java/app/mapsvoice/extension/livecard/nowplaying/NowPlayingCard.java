@@ -2074,7 +2074,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
         if ((lines == null || lines.length == 0) && !NowPlayingSettings.Lyrics.THIRD_PARTY.equals(source)
                 && isYouTubeMusic()) {
-            YouTubeLyrics.Result own = YouTubeLyrics.get(lyricsTitle, lyricsArtist, mediaId, this::showLyrics);
+            YouTubeLyrics.Result own = YouTubeLyrics.get(lyricsTitle, lyricsArtist, mediaId, duration, this::showLyrics);
             if (own != null && own.lines != null) {
                 ownLyrics = own;
                 lines = own.lines;
