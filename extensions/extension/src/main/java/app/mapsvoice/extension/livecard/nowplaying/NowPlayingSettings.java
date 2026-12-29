@@ -68,7 +68,7 @@ public final class NowPlayingSettings {
             boolean car = CarInfo.KEY.equals(card);
             boolean on = car ? preferences.getBoolean(CarInfo.KEY, false) : LiveApps.musicOn(preferences);
             rows.add(SettingsPage.Row.open(car ? CarInfo.TITLE : LiveApps.MUSIC_TITLE, !on ? "Not shown"
-                    : car || MusicAccess.given(host) ? "Shown" : "Shown, only for patched music apps", () -> openCard(host, card)));
+                    : car || MusicAccess.given(host) ? "Shown" : "Shown, for patched music apps", () -> openCard(host, card)));
         }
         rows.add(SettingsPage.Row.note("Tap a card for its settings."));
     }
@@ -98,7 +98,8 @@ public final class NowPlayingSettings {
             rows.add(SettingsPage.Row.toggle("Show this card", "The song playing, with its buttons and lyrics",
                     LiveApps.musicOn(preferences), value -> {
                         LiveApps.setMusic(preferences, value);
-                        if (value && !MusicAccess.given(host)) MusicAccessPrompt.ask(host, refresh);
+                        // Whether the music apps are patched is known once they answered. Never asks for access by itself (owner).
+                        if (value) host.getWindow().getDecorView().postDelayed(refresh, 1_500);
                     }));
             addAccessRows(host, rows, refresh);
             addLyricsRows(host, preferences, rows);
@@ -106,52 +107,50 @@ public final class NowPlayingSettings {
         });
     }
 
-    /** Which music apps the card can follow. */
+    /** Which music apps the card can follow: patched ones as they are, others with the optional access. */
     private static void addAccessRows(Activity host, List<SettingsPage.Row> rows, Runnable refresh) {
+        boolean given = MusicAccess.given(host), blocked = given && NowPlaying.musicAccessBlocked();
+        boolean sees = given && !blocked;
         rows.add(SettingsPage.Row.header("Music apps"));
+        Boolean youTube = NowPlaying.musicAppPatched(MusicApps.YOUTUBE_MUSIC), spotify = NowPlaying.musicAppPatched(MusicApps.SPOTIFY);
+        rows.add(SettingsPage.Row.info("YouTube Music", Boolean.TRUE.equals(youTube) ? "Patched: works without ADB access"
+                : sees ? "Works, with lyrics"
+                : Boolean.FALSE.equals(youTube) ? "Not patched: needs ADB access"
+                : "Unpatched YouTube Music needs ADB access. Patched works without it"));
+        rows.add(SettingsPage.Row.info("Spotify", Boolean.TRUE.equals(spotify) ? "Patched: works without ADB access, with lyrics"
+                : (Boolean.FALSE.equals(spotify) ? "Not patched: " : "Unpatched Spotify: ") + (sees ? "" : "needs ADB access, ")
+                + "has no lyrics, and some buttons may not work. Best patched"));
         String[] only = NowPlaying.musicApps();
-        if (MusicAccess.given(host) && NowPlaying.musicAccessBlocked()) {
-            rows.add(SettingsPage.Row.info("Blocked by this head unit", "Android doesn't show Maps what's playing. Patch your "
-                    + "music app with Live card: Now playing support instead"));
-        } else if (MusicAccess.given(host)) {
-            rows.add(SettingsPage.Row.info("Allowed", only.length == 0 ? "The card follows whichever app is playing"
+        if (blocked) {
+            rows.add(SettingsPage.Row.info("ADB access: blocked by this head unit", "Only patched music apps work"));
+        } else if (given) {
+            rows.add(SettingsPage.Row.info("ADB access: allowed", only.length == 0 ? "The card follows any music app"
                     : "Limited by the Music apps patch option to: " + String.join(", ", only)));
         } else {
-            rows.add(SettingsPage.Row.open("Let Maps see what's playing", "Needed once, to follow any music app. Until then "
-                    + "only apps patched with Live card: Now playing support show", () -> MusicAccessPrompt.ask(host, refresh)));
+            rows.add(SettingsPage.Row.open("ADB access (optional)", "For unpatched music apps. Tap to allow",
+                    () -> MusicAccessPrompt.ask(host, refresh)));
         }
+        rows.add(SettingsPage.Row.note("Patched: with the patch Live card: Now playing support."));
     }
 
-    /** YouTube Music's lyrics are looked up by Maps; Spotify's only come from a patched Spotify. */
+    /** Where YouTube Music's lyrics come from: a choice only when it is patched, as it then sends Third-party lyrics too. */
     private static void addLyricsRows(Activity host, SharedPreferences preferences, List<SettingsPage.Row> rows) {
-        rows.add(SettingsPage.Row.header("Lyrics"));
         if (!NowPlaying.lyricsEnabled()) {
+            rows.add(SettingsPage.Row.header("Lyrics"));
             rows.add(SettingsPage.Row.info("Off", "Turned off by the Lyrics patch option"));
             return;
         }
-        if (Boolean.TRUE.equals(NowPlaying.musicAppPatched(MusicApps.YOUTUBE_MUSIC))) {   // it sends Third-party lyrics too
-            String source = Lyrics.source(preferences);
-            int chosen = 0;
-            String[] labels = new String[Lyrics.SOURCES.length];
-            for (int i = 0; i < labels.length; i++) {
-                labels[i] = Lyrics.label(Lyrics.SOURCES[i]).replace(" lyrics", "");
-                if (Lyrics.SOURCES[i].equals(source)) chosen = i;
-            }
-            rows.add(SettingsPage.Row.segmented("YouTube Music", Lyrics.description(source).split(": ", 2)[1], labels, chosen,
-                    which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply()));
-        } else {
-            rows.add(SettingsPage.Row.info("YouTube Music", "Ready. No patch needed"));
+        if (!Boolean.TRUE.equals(NowPlaying.musicAppPatched(MusicApps.YOUTUBE_MUSIC))) return;
+        rows.add(SettingsPage.Row.header("Lyrics"));
+        String source = Lyrics.source(preferences);
+        int chosen = 0;
+        String[] labels = new String[Lyrics.SOURCES.length];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = Lyrics.label(Lyrics.SOURCES[i]).replace(" lyrics", "");
+            if (Lyrics.SOURCES[i].equals(source)) chosen = i;
         }
-        rows.add(SettingsPage.Row.info("Spotify", spotifyLyrics(host)));
-        rows.add(SettingsPage.Row.note("Songs without lyrics, and other music apps, stay at 1/3."));
-    }
-
-    private static String spotifyLyrics(Context context) {
-        if (MusicApps.copies(context, MusicApps.players(context), MusicApps.SPOTIFY).isEmpty()) return "Spotify isn't installed";
-        Boolean patched = NowPlaying.musicAppPatched(MusicApps.SPOTIFY);
-        return Boolean.TRUE.equals(patched) ? "Ready. Your Spotify is patched"
-                : Boolean.FALSE.equals(patched) ? "Your Spotify isn't patched. Patch it with Live card: Now playing support to get lyrics"
-                : "Needs Spotify patched with Live card: Now playing support";
+        rows.add(SettingsPage.Row.segmented("YouTube Music", Lyrics.description(source).split(": ", 2)[1], labels, chosen,
+                which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply()));
     }
 
     /** Tap-to-resize is always on (the toggle was removed from Settings). */
