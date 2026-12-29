@@ -16,6 +16,7 @@ import app.mapsvoice.extension.maps.byd.BydNavigationVoice;
 import app.mapsvoice.extension.maps.byd.HybridBattery;
 import app.mapsvoice.extension.maps.byd.VehicleIcon;
 import app.mapsvoice.extension.maps.display.DisplaySize;
+import app.mapsvoice.extension.maps.speed.FasterMaps;
 
 /**
  * "BYD Settings": the one row this bundle adds to Maps' Settings (before About & help). It opens a page in
@@ -92,6 +93,8 @@ public final class BydSettings {
             if (BydGps.patched()) rows.add(SettingsPage.Row.open("GPS", BydGps.summary(host), () -> BydGps.openPage(host)));
             if (DisplaySize.patched()) rows.add(SettingsPage.Row.open("Display", "Density: " + DisplaySize.summary(host),
                     () -> DisplaySize.openPage(host)));
+            if (FasterMaps.patched()) rows.add(SettingsPage.Row.open(FasterMaps.TITLE, FasterMaps.summary(host),
+                    () -> FasterMaps.openPage(host)));
             if (rows.isEmpty()) rows.add(SettingsPage.Row.info("No settings", "None of the patches here has settings"));
             return rows;
         });
@@ -106,6 +109,7 @@ public final class BydSettings {
         if (VehicleIcon.patched()) list.add(VehicleIcon.TITLE);
         if (BydGps.patched()) list.add("GPS");
         if (DisplaySize.patched()) list.add("Display");
+        if (FasterMaps.patched()) list.add(FasterMaps.TITLE);
         return list;
     }
 

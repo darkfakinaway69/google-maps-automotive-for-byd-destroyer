@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.3-dev.1
+
+Test version. Tested on an emulator only, not in a car yet.
+
+### New
+
+- **Faster Maps:** draws the map with less work for the processor, and has Android prepare Maps once after each install, so it opens faster. Map flashes black? Turn off **BYD Settings → Performance → Lighter map drawing**.
+
+### Changed
+
+- **Live card: Now playing** redraws its progress bar only when it moves.
+
 ## 1.5.2
 
 Small update. No need to patch again unless you want these.

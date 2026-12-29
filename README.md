@@ -56,6 +56,7 @@ Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'
 | Saved Home and Work | "Navigate home" and "Navigate to work" go to your saved places. Needed for [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Assistant button | Opens [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Display size | Smaller text and buttons, more map. |
+| Faster Maps | Less work for the processor, and Maps opens faster. |
 | MicroG-RE support | Runs without Google Play services. |
 | Android 10 support | Runs on Android 10 and 11. |
 | Patch log | For the developer. Leave it off unless asked. |
