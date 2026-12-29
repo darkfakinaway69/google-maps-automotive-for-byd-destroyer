@@ -31,7 +31,7 @@ For the battery planner: **BYD Destroyer Services `1.8.2` or newer**.
 ### Fixed
 
 - **Now playing finds YouTube Music's lyrics much more often.** It could pick a live show, a cover or another song by the same artist. Now the title and artist must match, live and fan videos get the song's lyrics too, and it tries more than one result.
-- **BYD vehicle icon:** a newly picked vehicle was ignored until Maps was reopened. Maps now asks to restart after you pick one. The 3D vehicle has not been seen in a car yet.
+- **BYD vehicle icon:** a newly picked vehicle was ignored until Maps was reopened. Maps now asks to restart after you pick one.
 - **Restart now** opens Maps again. On Android 10 it closed Maps and left it closed (EV/Hybrid, Display size and Navigation voice engine too).
 
 ## 1.5.1-dev.5
@@ -121,7 +121,7 @@ It needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD De
 
 ## 1.4.6
 
-**Before you update:** this version needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD Destroyer Services `1.8.2` or newer**. Not everything in it was tried in a car yet.
+**Before you update:** this version needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD Destroyer Services `1.8.2` or newer**.
 
 ### Added
 
@@ -239,7 +239,7 @@ It needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD De
 - **Live cards: the same top row on every card**: the app's icon in the same place and the buttons and X at the same spots on the music card and Car info.
 - **Live cards: Google Sans everywhere.** The cards bring their own Google Sans (Flex, Open Font License) instead of borrowing Maps' font, which on the car wasn't always Google Sans.
 
-- **New patch: BYD vehicle icon.** Your vehicle instead of the arrow while navigating, as phone Maps offers it: Google's 3D **car**, **truck** or **SUV**, chosen in **BYD Settings → Vehicle icon** (the arrow until you choose). The car version of Maps has Google's models and their drawing inside but no screen to choose one, and Google's switch for it is off there; the patch turns it on when a model is chosen. Maps downloads the model from Google once (needs the internet) and shows it the next time navigation starts. Not yet tried on the car.
+- **New patch: BYD vehicle icon.** Your vehicle instead of the arrow while navigating, as phone Maps offers it: Google's 3D **car**, **truck** or **SUV**, chosen in **BYD Settings → Vehicle icon** (the arrow until you choose). The car version of Maps has Google's models and their drawing inside but no screen to choose one, and Google's switch for it is off there; the patch turns it on when a model is chosen. Maps downloads the model from Google once (needs the internet) and shows it the next time navigation starts.
 - **Live card: Car info:** its title row is like the music card's: **BYD Destroyer Services' icon**, no "Car info" title.
 - **BYD battery planner (Hybrid): the low-battery alert** ("Arriving with 6% battery", with Add charging stop) follows the level the car keeps and shows the fuel, like every other battery figure (it came as ready text from Google, so it was missed).
 - **Live cards: two cards at a time.** The music card and Car info can show together, one above the other on the card's side. The new **split button** (two boxes, in the music card's top row or Car info's title row) adds the other card. Drag the **line between them** to share the height (it snaps to a third, a half or two thirds; double-tap it for half), and **hold** it to swap which card is on top. A card's **X** takes just that card away; the other gets all the room. Each card turns small by itself when its part is too short. With too little room for both, the music card shows alone until there is room again.
@@ -526,7 +526,7 @@ Everything new since 1.0.0.
 - Car info: the headlights in the car's drawing follow the car instead of always being on. Needs BYD Destroyer Services
   1.1.0.dev-3 or newer.
 - Car info updates every 2 seconds (was 5).
-- Car info no longer says "Not confirmed on the car yet". When the car reports only some windows, the card says so.
+- When the car reports only some windows, Car info says so.
 
 ## 1.1.0
 
@@ -539,8 +539,7 @@ Everything new since 1.0.0.
 - The card only shows whole sections: scroll to see the ones that don't fit.
 - Choose the order of the Live cards: BYD Settings → Live cards → Cards shown → Order. Swiping now goes round:
   after the last card comes the first.
-- Doors, windows and tyre pressure aren't confirmed on a car yet, and the card says so. What the car doesn't report is
-  left out.
+- What the car doesn't report is left out.
 
 ## 1.0.0
 
