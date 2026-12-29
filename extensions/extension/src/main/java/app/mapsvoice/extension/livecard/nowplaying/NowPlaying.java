@@ -56,18 +56,33 @@ public final class NowPlaying extends ContentProvider {
     }
 
 
-    /** "Music apps" option: package names separated by commas, or "" for YouTube Music and Spotify. */
+    /** "Music apps" option: package names separated by commas, or "" for any app. */
     static String musicAppsOption() {
         return "";
     }
 
-    /** The "Music apps" option's package names, in its order (none: YouTube Music and Spotify). */
+    /** The "Music apps" option's package names, in its order (none: any app). */
     static String[] musicApps() {
         java.util.List<String> apps = new java.util.ArrayList<>();
         for (String part : musicAppsOption().split("[,;\\s]+")) {
             if (!part.isEmpty() && !apps.contains(part)) apps.add(part);
         }
         return apps.toArray(new String[0]);
+    }
+
+    /** Notification access may have been given or taken away (main thread). */
+    static void musicAccessChanged() {
+        if (player != null) player.accessChanged();
+    }
+
+    /** {@link Player#isBlocked}. */
+    static boolean musicAccessBlocked() {
+        return player != null && player.isBlocked();
+    }
+
+    /** {@link Player#patched}: whether YouTube Music or Spotify is patched for the card, null: not known. */
+    static Boolean musicAppPatched(String app) {
+        return player == null ? null : player.patched(app);
     }
 
     static void background(Runnable r) {
@@ -112,6 +127,7 @@ public final class NowPlaying extends ContentProvider {
 
         @Override
         public void onActivityResumed(Activity activity) {
+            musicAccessChanged();   // given in Android's settings meanwhile, say
             try {
                 attach(activity);
             } catch (Throwable error) {

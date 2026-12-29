@@ -872,9 +872,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             carSetting();
             return;
         }
-        if (key != null && (key.startsWith(NowPlayingSettings.LiveApps.KEY_PREFIX)
-                || key.startsWith(MusicApps.CHOICE_PREFIX))) {
-            refreshApps();   // Cards shown, or the copy of an app, changed
+        if (NowPlayingSettings.LiveApps.MUSIC_KEY.equals(key)) {
+            refreshApps();   // the music card was turned on or off
             return;
         }
         if (NowPlayingSettings.Lyrics.KEY.equals(key)) {
@@ -905,8 +904,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private TextView sideLyric;
     private View thirdTop;
     private boolean sideOn;
-    /** The app whose card shows (NowPlayingSettings.LiveApps), and each app's layout now (the button's choice). */
-    private String cardApp = NowPlayingSettings.LiveApps.YOUTUBE_MUSIC;
     private final java.util.Map<String, String> layoutNow = new java.util.HashMap<>();
     private String artKey;
     private String iconPackage;
@@ -1483,15 +1480,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     @Override
     public void onPlayerChanged(MediaMetadata m, PlaybackState s, Bundle e) {
         cardsChanged();
-        String app = NowPlayingSettings.LiveApps.of(player.activePackage());
-        if (app != null && !app.equals(cardApp)) {   // another app's card: its own layout
-            cardApp = app;
-            applyAppLayout();
-        }
         metadata = m;
         state = s;
         extras = e;
-        String songTitle = m == null ? null : m.getString(MediaMetadata.METADATA_KEY_TITLE);
+        String songTitle = Player.title(m);
         int st = s == null ? PlaybackState.STATE_NONE : s.getState();
         boolean show = !TextUtils.isEmpty(songTitle) && st != PlaybackState.STATE_NONE
                 && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_ERROR;
@@ -1879,12 +1871,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return "cover";
     }
 
-    /** Applies the cover layout and hides the unused layout button. */
-    private void applyAppLayout() {
-        setCoverLayout(true);
-        showLayoutButton();
-    }
-
     /** Layout toggle removed: keep cover layout. */
     private void nextLayout() {
         setCoverLayout(true);
@@ -1973,8 +1959,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     /**
-     * The Live cards there are, in the order of the settings: the package of each app with a song (playing or paused)
-     * whose card is on, and Car info's key.
+     * The Live cards there are, in the order of the settings: the package of each app with a song (playing or paused),
+     * and Car info's key.
      */
     private List<String> pages() {
         List<String> pages = new ArrayList<>(player.songApps());
@@ -1983,8 +1969,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (carOn() && !splitOn()) pages.add(CarInfo.KEY);   // shown with the music, not swiped to
         List<String> order = NowPlayingSettings.LiveApps.order(preferences);
         pages.sort(java.util.Comparator.comparingInt(page -> {
-            int at = order.indexOf(CarInfo.KEY.equals(page) ? page : NowPlayingSettings.LiveApps.of(page));
-            return at < 0 ? order.size() : at;   // another music app: last
+            return order.indexOf(CarInfo.KEY.equals(page) ? page : NowPlayingSettings.LiveApps.MUSIC);
         }));
         return pages;
     }
@@ -2054,7 +2039,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             setLyricsShown(false);
             return;
         }
-        String source = NowPlayingSettings.Lyrics.source(preferences);
+        // The choice is only there for a patched YouTube Music (Settings hides it else).
+        String source = player.activePatched() ? NowPlayingSettings.Lyrics.source(preferences) : NowPlayingSettings.Lyrics.BOTH;
         String[] lines = null;
         long[] times = null;
         boolean synced = false;
@@ -2102,7 +2088,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private boolean isYouTubeMusic() {
         String pkg = player.connectedPackage();
-        return NowPlayingSettings.LiveApps.YOUTUBE_MUSIC.equals(MusicApps.of(pkg));
+        return MusicApps.YOUTUBE_MUSIC.equals(MusicApps.of(pkg));
     }
 
     /** The small card's lyric: the line being sung (timed lyrics only), else nothing. */
@@ -2576,7 +2562,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         int musicAt = order.size();
         for (int i = 0; i < order.size(); i++) {
             String id = order.get(i);
-            if (!CarInfo.KEY.equals(id) && NowPlayingSettings.LiveApps.on(preferences, id)) {
+            if (!CarInfo.KEY.equals(id) && NowPlayingSettings.LiveApps.musicOn(preferences)) {
                 musicAt = Math.min(musicAt, i);
             }
         }

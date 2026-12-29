@@ -46,7 +46,7 @@ Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'
 
 | Patch | What it does |
 |---|---|
-| Live card: Now playing | Your song, controls and lyrics on the map. Needs the [YouTube Music or Spotify patches](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). |
+| Live card: Now playing | Your song, controls and lyrics on the map, from any music app. Spotify lyrics need the [Spotify patch](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). |
 | Live card: Car info | Battery, fuel, tyres, gear and range on the map. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services). |
 | BYD battery planner | Battery and fuel on arrival, for full EVs and hybrids. Needs Services. |
 | Navigation voice engine | Speaks directions with the voice app you choose, such as [Google TTS Morphe](https://github.com/darkfakinaway69/google-tts-for-byd-destroyer) (preferred) or [BYD Destroyer Voice](https://github.com/darkfakinaway69/BYD-Destroyer-Voice). |
@@ -65,7 +65,7 @@ Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'
 1. Install [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer**.
 2. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer`
 3. Patch Google Maps Automotive in **expert mode** and install it.
-4. Turn on what you want in Maps: **Settings → BYD Settings**.
+4. Turn on what you want in Maps: **Settings → BYD Settings**. For **Now playing**, Maps asks once for access to see what's playing: tap **Allow** when the car asks "Allow USB debugging?".
 
 **Empty map?** Untick Morphe MicroG under **Disable Autostart**, open it once and restart the head unit. If that doesn't help, install the large `microg-<version>.apk`.
 

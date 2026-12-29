@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.3-dev.4
+
+Test version. Not tried in a car yet.
+
+### Changed
+
+- **Live card: Now playing** follows **any music app**, without patching it. Turn the card on and Maps asks once for access to see what's playing. The car may ask "Allow USB debugging?": tap **Allow**. On a phone, Android's own settings screen opens instead.
+- **One music card** in **BYD Settings → Live cards**, instead of one for YouTube Music and one for Spotify. It stays on if one of them was on.
+- **Lyrics:** YouTube Music needs no patch. Spotify still needs **Live card: Now playing support**, for its lyrics only. The card's settings say whether your Spotify is patched.
+- Music apps you already patched keep working, also without the new access.
+
+### Removed
+
+- Choosing between several copies of YouTube Music or Spotify. The card follows the one that is playing.
+
 ## 1.5.3-dev.3
 
 Test version.
