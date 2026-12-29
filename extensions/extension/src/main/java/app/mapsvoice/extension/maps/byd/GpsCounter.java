@@ -9,6 +9,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import app.mapsvoice.extension.patchlog.PatchLog;
+
 import java.util.Locale;
 
 /**
@@ -18,22 +20,25 @@ import java.util.Locale;
  * <p>
  * Once per start, after {@link #TEST_AFTER} minutes with positions, GPS is asked every 100 ms for one minute: does the car give more then?
  * <p>
- * Never logs where the car is.
+ * Only while Patch log records: without it nobody reads the lines. Never logs where the car is.
  */
-final class GpsCounter {
+public final class GpsCounter {
     private static final String TAG = "BydGps";
     static final long MINUTE_MS = 60_000, TEST_MS = 100;
     static final int TEST_AFTER = 3;
 
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static LocationManager manager;
-    /** What Maps asks now, 0 before (main thread, like everything below). */
+    /** The fastest Maps asked, 0 before (main thread, like everything below). */
+    private static long wanted;
+    /** What is being counted, 0: not counting. */
     private static long asked;
     private static int minutes;
     private static boolean tested, silent;
     private static Listener test;
     private static Count car, maps, carAll, mapsAll;
     private static Listener carListener, mapsListener;
+    private static final Runnable everyMinute = GpsCounter::minute;
 
     private GpsCounter() {
     }
@@ -76,8 +81,11 @@ final class GpsCounter {
     static void asks(long ms) {
         main.post(() -> {
             try {
-                if (asked != 0 && ms >= asked) return;
-                start(ms);
+                if (wanted != 0 && ms >= wanted) return;
+                Context c = BydCar.context();
+                if (c == null) return;
+                wanted = ms;
+                if (PatchLog.isOn(c)) start(ms);
             } catch (Throwable t) {
                 Log.w(TAG, "GPS counter not started", t);
             }
@@ -86,14 +94,33 @@ final class GpsCounter {
 
     /** The switch in BYD Settings was changed: Maps' next request counts anew. */
     static void again() {
-        main.post(() -> asked = 0);
+        main.post(() -> wanted = 0);
+    }
+
+    /** Patch log's recording was turned on or off. */
+    public static void recording(boolean on) {
+        main.post(() -> {
+            try {
+                if (!on) stop();
+                else if (asked == 0 && wanted != 0) start(wanted);
+            } catch (Throwable t) {
+                Log.w(TAG, "GPS counter not " + (on ? "started" : "stopped"), t);
+            }
+        });
+    }
+
+    private static void stop() {
+        main.removeCallbacks(everyMinute);
+        asked = 0;
+        for (Listener l : new Listener[]{carListener, mapsListener, test}) if (l != null) manager.removeUpdates(l);
+        carListener = mapsListener = test = null;
     }
 
     private static void start(long ms) {
         Context c = BydCar.context();
         if (c == null) return;
-        boolean first = manager == null;
-        if (first) manager = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        boolean first = asked == 0;
+        if (manager == null) manager = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
         if (manager == null) return;
         if (carListener != null) manager.removeUpdates(carListener);
         if (mapsListener != null) manager.removeUpdates(mapsListener);
@@ -119,7 +146,7 @@ final class GpsCounter {
         manager.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, ms, 0f, mapsListener, Looper.getMainLooper());
         asked = ms;
         Log.i(TAG, "GPS counter: started, Maps asks every " + ms + " ms");
-        if (first) main.postDelayed(GpsCounter::minute, MINUTE_MS);
+        if (first) main.postDelayed(everyMinute, MINUTE_MS);
     }
 
     private static void minute() {
@@ -152,7 +179,7 @@ final class GpsCounter {
         } catch (Throwable t) {
             Log.w(TAG, "GPS counter", t);
         }
-        main.postDelayed(GpsCounter::minute, MINUTE_MS);
+        main.postDelayed(everyMinute, MINUTE_MS);
     }
 
     private abstract static class Listener implements LocationListener {

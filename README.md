@@ -2,7 +2,7 @@
 
 [Morphe](https://morphe.software) patches for Google Maps Automotive on BYD head units without Google services.
 
-Car info live cards only works on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'd like to support other cars too: if you try it on yours, [open an issue](https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer/issues/new) and tell me how it went.
+Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'd like to support other cars too: if you try it on yours, [open an issue](https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer/issues/new) and tell me how it went.
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/darkfakinaway69)
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.2
+
+Small update. No need to patch again unless you want these.
+
+### Changed
+
+- **Patch log** is no longer selected by default. It is for the developer only.
+- **GPS counter** runs only while Patch log is recording, so Maps does less in the background.
+
 ## 1.5.1
 
 For the battery planner: **BYD Destroyer Services `1.8.2` or newer**. The new fuel warning has not been tried in a car yet.

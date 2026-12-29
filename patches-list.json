@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "patches": [
     {
       "name": "Android 10 support",
@@ -395,7 +395,7 @@
     {
       "name": "Patch log",
       "description": "For the developer only: don't select it unless the developer asks you to. Adds a \"Maps log\" icon. From it you can turn on a log of what Maps and its patches do (and crashes), view it, and save it to the Download folder to check problems.",
-      "default": true,
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
