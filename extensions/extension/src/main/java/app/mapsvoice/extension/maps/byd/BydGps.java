@@ -19,8 +19,6 @@ import app.mapsvoice.extension.settings.SettingsPage;
 import java.util.ArrayList;
 import java.util.List;
 
-import java.util.Arrays;
-
 /**
  * BYD GPS fixes for Google Maps Automotive (patch "BYD GPS fixes"). Based on fangkampanat's "BYD GPS interval" and
  * "BYD location flicker fix" (github.com/fangkampanat/google-maps-automotive-patches, GPL-3.0).
@@ -28,9 +26,9 @@ import java.util.Arrays;
  * <b>GPS rate.</b> During guidance Maps asks for a GPS fix every 100 ms, but a BYD head unit's GPS gives one only every
  * 500 ms (DiLink 3) whatever is asked. Every GPS request of Maps goes through {@link #interval}, which asks at the rate
  * the car really delivers. On DiLink 3 that is 500 ms from the start. On other BYD head units (DiLink 4 and 5) the rate
- * is measured while Maps' own requests run (a passive listener reads the fixes Maps gets, it starts no GPS of its own),
- * and used from then on; it is measured again every 30 days. Maps' slower requests (about 1 s) keep their own rate, and
- * no request is made slower than 1 s.
+ * is found by itself during guidance ({@link GpsRate}; a passive listener reads the fixes Maps gets, it starts no GPS of
+ * its own), and used from then on; it is measured again every 30 days, a slow one every week. Maps' slower requests
+ * (about 1 s) keep their own rate, and no request is made slower than 1 s.
  * <p>
  * <b>Location flicker.</b> BYD's GPS watchdog (com.byd.gpsinfo) turns location off and on again within about 70 ms when
  * it sees no satellites (parked under a roof: every 7 to 77 s), and Maps flashed its "Turn on location" lockout each
@@ -45,16 +43,16 @@ import java.util.Arrays;
 public final class BydGps {
     private static final String TAG = "BydGps";
     private static final String PREFS = "byd_gps";
-    private static final String KEY_INTERVAL = "fix_interval_ms", KEY_MEASURED_AT = "measured_at";
+    /** (Up to 1.5.3-dev.5 "fix_interval_ms" and "measured_at": could be measured while Maps itself asked slowly.) */
+    private static final String KEY_INTERVAL = "car_interval_ms", KEY_MEASURED_AT = "car_measured_at";
     /** The two switches in BYD Settings (both on by default). */
     private static final String KEY_RATE = "rate_on", KEY_FLICKER = "flicker_on";
     public static final String TITLE = "BYD GPS stability";
 
     /** DiLink 3's fix interval, and the slowest rate this asks for. */
     private static final long DILINK3_FIX_MS = 500, SLOWEST_MS = 1000;
-    /** How many gaps between fixes make a measurement, and when it is measured again. */
-    private static final int SAMPLES = 40;
-    private static final long REMEASURE_MS = 30L * 24 * 60 * 60 * 1000;
+    /** When it is measured again: a slow rate sooner, as it could have been Maps' own. */
+    private static final long DAY_MS = 24L * 60 * 60 * 1000, REMEASURE_MS = 30 * DAY_MS, REMEASURE_SLOW_MS = 7 * DAY_MS;
     /** How long location may be off before Maps hears of it. */
     private static final long GRACE_MS = 3000;
 
@@ -66,9 +64,7 @@ public final class BydGps {
     private static volatile long carMs = -1;
     /** Whether this process measures (it asked at Maps' own rate). */
     private static volatile boolean measuring;
-    private static final long[] gaps = new long[SAMPLES];
-    private static int gapCount;
-    private static long lastFixNanos;
+    private static final GpsRate rate = new GpsRate();
     private static volatile int raised;
 
     // Location flicker (main thread: Maps registers its receiver without a handler).
@@ -95,7 +91,10 @@ public final class BydGps {
         try {
             if (!LocationManager.GPS_PROVIDER.equals(provider) || !BydCar.isByd() || !on(KEY_RATE)) return maps;
             long car = carInterval();
-            watch();
+            if (measuring) {
+                rate.asked(maps, SystemClock.elapsedRealtime());
+                watch();
+            }
             if (car <= 0 || maps >= car) return maps;
             // Slower than Maps asked, up to the car's rate, but never slower than 1 s, and never faster than Maps
             // asked (a car measured slower than 1 s must not speed up a request Maps made at, say, 1.5 s).
@@ -117,19 +116,22 @@ public final class BydGps {
             if (BydCar.isDiLink3()) {
                 value = DILINK3_FIX_MS;
             } else {
-                SharedPreferences p = prefs();
-                long stored = p == null ? 0 : p.getLong(KEY_INTERVAL, 0);
-                long at = p == null ? 0 : p.getLong(KEY_MEASURED_AT, 0);
-                if (stored > 0 && System.currentTimeMillis() - at < REMEASURE_MS) {
-                    value = stored;
-                } else {
-                    measuring = true;   // Maps' own rate this time, to see what the car gives
-                }
+                value = stored();
+                if (value == 0) measuring = true;   // Maps' own rate this time, to see what the car gives
             }
             carMs = value;
             Log.i(TAG, value > 0 ? "car's GPS rate: every " + value + " ms" : "measuring the car's GPS rate");
             return value;
         }
+    }
+
+    /** The rate measured before, 0: none, or too long ago. */
+    private static long stored() {
+        SharedPreferences p = prefs();
+        long value = p == null ? 0 : p.getLong(KEY_INTERVAL, 0);
+        if (value <= 0) return 0;
+        long age = System.currentTimeMillis() - p.getLong(KEY_MEASURED_AT, 0);
+        return age >= 0 && age < (value >= GpsRate.DOUBTFUL_MS ? REMEASURE_SLOW_MS : REMEASURE_MS) ? value : 0;
     }
 
     /** Reads the fixes Maps gets (passive: no GPS of its own), to measure the car's rate. */
@@ -158,16 +160,8 @@ public final class BydGps {
         @Override
         public void onLocationChanged(Location location) {
             if (location == null || !LocationManager.GPS_PROVIDER.equals(location.getProvider())) return;
-            long nanos = location.getElapsedRealtimeNanos();
-            long gap = (nanos - lastFixNanos) / 1_000_000L;
-            lastFixNanos = nanos;
-            if (gap < 50 || gap > 3000) return;   // the first fix, a pause, or a duplicate
-            gaps[gapCount++] = gap;
-            if (gapCount < SAMPLES) return;
-            long[] sorted = Arrays.copyOf(gaps, SAMPLES);
-            Arrays.sort(sorted);
-            long median = Math.round(sorted[SAMPLES / 2] / 100.0) * 100;   // to 100 ms
-            gapCount = 0;
+            long found = rate.fix(location.getElapsedRealtimeNanos() / 1_000_000L);
+            if (found <= 0) return;
             measuring = false;
             try {
                 manager.removeUpdates(this);
@@ -175,10 +169,10 @@ public final class BydGps {
             }
             SharedPreferences p = prefs();
             if (p != null) {
-                p.edit().putLong(KEY_INTERVAL, Math.max(100, median))
+                p.edit().putLong(KEY_INTERVAL, found)
                         .putLong(KEY_MEASURED_AT, System.currentTimeMillis()).apply();
             }
-            carMs = Math.max(100, median);
+            carMs = found;
             Log.i(TAG, "car's GPS rate measured: every " + carMs + " ms (used from Maps' next request)");
         }
 
@@ -222,10 +216,9 @@ public final class BydGps {
         long car = carMs;
         if (car < 0) {
             if (BydCar.isDiLink3()) return "GPS every " + DILINK3_FIX_MS + " ms";
-            SharedPreferences p = prefs();
-            car = p == null ? 0 : p.getLong(KEY_INTERVAL, 0);
+            car = stored();
         }
-        return car > 0 ? "GPS every " + car + " ms" : "measuring the car's GPS rate";
+        return car > 0 ? "GPS every " + car + " ms" : "GPS rate found by itself during navigation";
     }
 
     public static void openPage(Activity host) {

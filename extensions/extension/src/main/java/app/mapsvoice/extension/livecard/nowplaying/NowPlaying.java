@@ -44,6 +44,16 @@ public final class NowPlaying extends ContentProvider {
     private static int started;
     /** The class of Maps' main screen (null = not known: every screen of Maps). */
     private static String mainScreen;
+    /**
+     * The first time Maps opens, the card and the music apps wait until its screen has been drawn and this much longer: Maps
+     * loads the map then, and building the card, unpacking the card module and waking the music apps took the processor from
+     * it (Faster Maps; owner, 2026-12-30). At the latest after {@link #LATEST_MS}.
+     */
+    private static final long AFTER_DRAWN_MS = 1_500, LATEST_MS = 6_000;
+    private static boolean ready, waiting;
+    /** Maps' main screen, waiting for its card. */
+    private static java.lang.ref.WeakReference<Activity> waits;
+    private static final Runnable begin = NowPlaying::begin;
     private static final Runnable release = () -> {
         if (started == 0 && player != null) player.stop();
     };
@@ -112,11 +122,7 @@ public final class NowPlaying extends ContentProvider {
         public void onActivityStarted(Activity activity) {
             started++;
             main.removeCallbacks(release);
-            try {
-                player.start();
-            } catch (Throwable error) {
-                Log.w(TAG, "could not connect", error);
-            }
+            if (ready) connect();
         }
 
         @Override
@@ -127,18 +133,67 @@ public final class NowPlaying extends ContentProvider {
 
         @Override
         public void onActivityResumed(Activity activity) {
+            if (!ready && waitForMap(activity)) return;
             musicAccessChanged();   // given in Android's settings meanwhile, say
-            try {
-                attach(activity);
-            } catch (Throwable error) {
-                Log.w(TAG, "could not show the card on " + activity, error);
-            }
+            show(activity);
         }
 
         @Override public void onActivityCreated(Activity activity, Bundle savedInstanceState) {}
         @Override public void onActivityPaused(Activity activity) {}
         @Override public void onActivitySaveInstanceState(Activity activity, Bundle outState) {}
         @Override public void onActivityDestroyed(Activity activity) {}
+    }
+
+    private static void connect() {
+        try {
+            player.start();
+        } catch (Throwable error) {
+            Log.w(TAG, "could not connect", error);
+        }
+    }
+
+    private static void show(Activity activity) {
+        try {
+            attach(activity);
+        } catch (Throwable error) {
+            Log.w(TAG, "could not show the card on " + activity, error);
+        }
+    }
+
+    /** Maps opens: begins once its screen has been drawn. False: begun already ([activity] is one of the patches' screens). */
+    private static boolean waitForMap(Activity activity) {
+        if (activity.getClass().getName().startsWith("app.mapsvoice.")) {   // Settings show what the player knows
+            begin();
+            return false;
+        }
+        waits = new java.lang.ref.WeakReference<>(activity);
+        if (waiting) return true;
+        waiting = true;
+        main.postDelayed(begin, LATEST_MS);
+        final View screen = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
+        if (screen == null) return true;
+        screen.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                screen.getViewTreeObserver().removeOnPreDrawListener(this);
+                if (!ready) {
+                    main.removeCallbacks(begin);
+                    main.postDelayed(begin, AFTER_DRAWN_MS);
+                }
+                return true;
+            }
+        });
+        return true;
+    }
+
+    private static void begin() {
+        if (ready) return;
+        ready = true;
+        main.removeCallbacks(begin);
+        if (started > 0) connect();
+        Activity activity = waits == null ? null : waits.get();
+        waits = null;
+        if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) show(activity);
     }
 
     /** Puts the card on [activity] if it is Maps' main screen and doesn't have it yet. */

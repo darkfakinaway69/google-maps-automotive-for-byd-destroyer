@@ -324,10 +324,18 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The song has no lyrics. A new song keeps the last one's until it is known. */
     private boolean bare;
     private String bareSong;
+    /** The car's radio plays: it has no length and no lyrics, so its card is always the small one (owner, 2026-12-30). */
+    private boolean radio;
     private final Runnable foundBare = () -> setBare(true);
 
     /** Lyrics came ([has]), or there are none for now. */
     private void lyricsKnown(boolean has) {
+        if (radio) {
+            bareSong = "";
+            main.removeCallbacks(foundBare);
+            if (!bare) main.post(() -> { if (radio) setBare(true); });
+            return;
+        }
         String song = has || lyricsTitle == null || !lyricsWanted() ? null : lyricsTitle + "\n" + lyricsArtist;
         if (song != null && song.equals(bareSong)) return;   // waiting already, or known
         bareSong = song;
@@ -342,7 +350,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             main.postDelayed(() -> { if (now == (bareSong != null)) setBare(now); }, 400);
             return;
         }
-        Log.i("MapsNowPlaying", now ? "card: a third at most, the song has no lyrics" : "card: as chosen, the song has lyrics");
+        Log.i("MapsNowPlaying", now ? "card: a third at most, no lyrics" : "card: as chosen");
         if (closed || car || !hasSong) {
             bare = now;
         } else if (splitOn()) {
@@ -1486,6 +1494,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         int st = s == null ? PlaybackState.STATE_NONE : s.getState();
         boolean show = !TextUtils.isEmpty(songTitle) && st != PlaybackState.STATE_NONE
                 && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_ERROR;
+        RadioStation station = show ? RadioStation.of(player.connectedPackage(), songTitle) : null;
+        radio = station != null;
+        if (radio && !bare && (closed || car || !hasSong)) {   // comes in small, instead of shrinking right away
+            bare = true;
+            applySize();
+        }
         hasSong = show;
         carChanged();   // shows or hides the card too
         if (!show) {
@@ -1502,6 +1516,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             songTitle = realTitle;
             songArtist = realArtist;
         }
+        if (radio) {
+            songTitle = station.name;
+            songArtist = station.band;
+        }
         boolean hasArtist = !TextUtils.isEmpty(songArtist);
         lyricsTitle = songTitle;
         lyricsArtist = songArtist;
@@ -1515,7 +1533,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         visible(artist, hasArtist ? VISIBLE : GONE);
         visible(thirdArtist, hasArtist ? VISIBLE : GONE);
 
-        duration = Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
+        duration = radio ? 0 : Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
         progress.setEnabled(duration > 0 && Player.can(s, PlaybackState.ACTION_SEEK_TO));
         text(total, duration > 0 ? time(duration) : "");
 
@@ -1534,7 +1552,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         updateTime();
         showLyrics();
         main.removeCallbacks(tick);
-        if (playing) main.postDelayed(tick, TICK_MS);
+        if (playing && !radio) main.postDelayed(tick, TICK_MS);
     }
 
     /** Sets [t] only if it differs (setting the same text again lays the card out again). */
@@ -1548,10 +1566,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private void updateTime() {
         if (metadata == null) return;
-        long pos = Player.position(state);
+        long pos = radio ? 0 : Player.position(state);
         if (duration > 0) pos = Math.min(pos, duration);
         progress.set(pos, duration, Player.isPlaying(state));
-        if (!progress.isDragging()) text(elapsed, time(pos));
+        if (!progress.isDragging()) text(elapsed, radio ? "" : time(pos));
     }
 
     private void showAppIcon() {
@@ -1746,13 +1764,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // No picture: no drawable at all (an empty bitmap drawable only made Android warn).
         art.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
         cover.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
-        if (headerCover != null) headerCover.setImageDrawable(bitmap == null ? new Icon(Icon.NOTE, TEXT_DIM)
+        if (headerCover != null) headerCover.setImageDrawable(bitmap == null ? new Icon(radio ? Icon.RADIO : Icon.NOTE, TEXT_DIM)
                 : new BitmapDrawable(getResources(), bitmap));
-        if (closedCover != null) closedCover.setImageDrawable(bitmap == null ? new Icon(Icon.NOTE, TEXT_DIM)
+        if (closedCover != null) closedCover.setImageDrawable(bitmap == null ? new Icon(radio ? Icon.RADIO : Icon.NOTE, TEXT_DIM)
                 : new BitmapDrawable(getResources(), bitmap));
         coverGhost.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
-        if (bitmap == null) {   // no picture: a note on a soft tile
-            thirdArt.setImageDrawable(new Icon(Icon.NOTE, TEXT_DIM));
+        if (bitmap == null) {   // no picture: a note (or a radio) on a soft tile
+            thirdArt.setImageDrawable(new Icon(radio ? Icon.RADIO : Icon.NOTE, TEXT_DIM));
             thirdArt.setBackgroundColor(0x26FFFFFF);
             int p = dp(13);
             thirdArt.setPadding(p, p, p, p);
@@ -2032,7 +2050,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private void showLyrics() {
         ownLyrics = null;
-        if (!lyricsWanted()) {
+        if (radio || !lyricsWanted()) {
             lyricsKnown(false);
             lyricsId = null;
             setLyricsShown(false);
@@ -3634,7 +3652,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         thirdLyric.setMinLines(on ? 1 : 2);
         thirdLyric.setMaxLines(on ? 1 : 2);
         thirdLyric.setEllipsize(on ? TextUtils.TruncateAt.MARQUEE : TextUtils.TruncateAt.END);
-        thirdLyric.setMarqueeRepeatLimit(-1);
+        thirdLyric.setMarqueeRepeatLimit(SCROLLS);
         thirdLyric.setSelected(on);   // it moves while selected
         minExpandedW = -1;
         portraitThirdH = 0;
@@ -4507,11 +4525,50 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Maps' map centre stays clear of the open card (Settings → Now playing card → Map centre). */
     private final ViewTreeObserver.OnPreDrawListener followCentre = () -> {
+        look(false);
+        return true;
+    };
+
+    /**
+     * How often the card looks where it and Maps' panels are while nothing of it moves: it asked on every drawn frame (Faster
+     * Maps; owner, 2026-12-30). While it moves, is moved, or holds Maps' trip card up, still on every frame.
+     */
+    private static final long LOOK_MS = 100;
+    private final Runnable lookLater = () -> look(true);
+    private long centreAt;
+    private boolean lookingLater, lookedClosed;
+    private float lookedX, lookedY;
+    private int lookedW, lookedH, lookedShown;
+
+    private void look(boolean now) {
+        long time = SystemClock.uptimeMillis(), wait = centreAt + LOOK_MS - time;
+        if (!now && wait > 0 && still()) {
+            if (!lookingLater) {   // the last change is seen too, even if nothing draws any more
+                lookingLater = true;
+                main.postDelayed(lookLater, wait);
+            }
+            return;
+        }
+        main.removeCallbacks(lookLater);
+        lookingLater = false;
+        centreAt = time;
         positionBar();
         trackCentre();
         liftMaps();
-        return true;
-    };
+        lookedX = getTranslationX();
+        lookedY = getTranslationY();
+        lookedW = getWidth();
+        lookedH = getHeight();
+        lookedClosed = closed;
+        lookedShown = getVisibility();
+    }
+
+    /** Nothing of the card moves, and it is as it was at the last look. */
+    private boolean still() {
+        return !morphing && !dragging && Float.isNaN(pullBase) && !closedMoving() && !liftSpring.running() && liftNow == 0
+                && lookedX == getTranslationX() && lookedY == getTranslationY() && lookedW == getWidth()
+                && lookedH == getHeight() && lookedClosed == closed && lookedShown == getVisibility();
+    }
 
     // The bar beside the open card, on its side facing the map. Pulled toward the screen's edge, the card follows
     // (part of the way) and closes to its bar there once pulled far enough or flung.
@@ -4651,6 +4708,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     @Override
     protected void onDetachedFromWindow() {
         getViewTreeObserver().removeOnPreDrawListener(followCentre);
+        main.removeCallbacks(lookLater);
+        lookingLater = false;
         MapCentre.clear(this);
         if (carInfo != null) carInfo.setActive(false);
         player.removeListener(this);
@@ -4710,11 +4769,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
     }
 
+    /**
+     * How often a line that is too long scrolls by, then it rests until its text changes: scrolling for as long as the song
+     * played drew the card anew on every frame (Faster Maps; owner, 2026-12-30).
+     */
+    private static final int SCROLLS = 3;
+
     /** A line that scrolls sideways when it is too long (song titles and artists), instead of ending in "…". */
     private TextView scrolling(Context context, int sp, int color, boolean bold) {
         TextView t = text(context, sp, color, bold);
         t.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-        t.setMarqueeRepeatLimit(-1);
+        t.setMarqueeRepeatLimit(SCROLLS);
         t.setHorizontalFadingEdgeEnabled(true);
         t.setFadingEdgeLength(dp(16));
         t.setSelected(true);   // marquee runs while selected
