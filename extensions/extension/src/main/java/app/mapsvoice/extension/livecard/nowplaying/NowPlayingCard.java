@@ -904,7 +904,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private TextView sideLyric;
     private View thirdTop;
     private boolean sideOn;
-    private final java.util.Map<String, String> layoutNow = new java.util.HashMap<>();
     private String artKey;
     private String iconPackage;
     private String lyricsId;
