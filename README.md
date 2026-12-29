@@ -52,7 +52,6 @@ Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'
 | Navigation voice engine | Speaks directions with the voice app you choose, such as [Google TTS Morphe](https://github.com/darkfakinaway69/google-tts-for-byd-destroyer) (preferred) or [BYD Destroyer Voice](https://github.com/darkfakinaway69/BYD-Destroyer-Voice). |
 | BYD navigation voice volume | Uses the car's navigation volume. |
 | BYD GPS stability | Steadier GPS, and no flashing "Turn on location" screen. |
-| BYD vehicle icon | A 3D car instead of the arrow. |
 | Saved Home and Work | "Navigate home" and "Navigate to work" go to your saved places. Needed for [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Assistant button | Opens [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Display size | Smaller text and buttons, more map. |

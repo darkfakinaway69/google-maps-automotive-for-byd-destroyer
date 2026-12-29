@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.3-dev.2
+
+Test version.
+
+### Removed
+
+- **BYD vehicle icon.** Maps shows its own arrow while navigating.
+
 ## 1.5.3-dev.1
 
 Test version. Tested on an emulator only, not in a car yet.

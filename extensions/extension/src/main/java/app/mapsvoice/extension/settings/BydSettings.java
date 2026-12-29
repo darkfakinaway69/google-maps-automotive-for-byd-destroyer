@@ -14,7 +14,6 @@ import app.mapsvoice.extension.livecard.nowplaying.NowPlayingSettings;
 import app.mapsvoice.extension.maps.byd.BydGps;
 import app.mapsvoice.extension.maps.byd.BydNavigationVoice;
 import app.mapsvoice.extension.maps.byd.HybridBattery;
-import app.mapsvoice.extension.maps.byd.VehicleIcon;
 import app.mapsvoice.extension.maps.display.DisplaySize;
 import app.mapsvoice.extension.maps.speed.FasterMaps;
 
@@ -88,8 +87,6 @@ public final class BydSettings {
                     NowPlayingSettings.getSettingsSummary(host), () -> NowPlayingSettings.openPage(host)));
             if (HybridBattery.patched()) rows.add(SettingsPage.Row.open(HybridBattery.TITLE, HybridBattery.summary(host),
                     () -> HybridBattery.openPage(host)));
-            if (VehicleIcon.patched()) rows.add(SettingsPage.Row.open(VehicleIcon.TITLE, VehicleIcon.summary(host),
-                    () -> VehicleIcon.openPage(host)));
             if (BydGps.patched()) rows.add(SettingsPage.Row.open("GPS", BydGps.summary(host), () -> BydGps.openPage(host)));
             if (DisplaySize.patched()) rows.add(SettingsPage.Row.open("Display", "Density: " + DisplaySize.summary(host),
                     () -> DisplaySize.openPage(host)));
@@ -106,7 +103,6 @@ public final class BydSettings {
         if (VoiceEngineSettings.patched() || BydNavigationVoice.patched()) list.add("Voice");
         if (NowPlayingSettings.patched()) list.add(NowPlayingSettings.TITLE);
         if (HybridBattery.patched()) list.add(HybridBattery.TITLE);
-        if (VehicleIcon.patched()) list.add(VehicleIcon.TITLE);
         if (BydGps.patched()) list.add("GPS");
         if (DisplaySize.patched()) list.add("Display");
         if (FasterMaps.patched()) list.add(FasterMaps.TITLE);
