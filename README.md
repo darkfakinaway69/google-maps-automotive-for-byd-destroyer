@@ -49,7 +49,7 @@ Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'
 | Live card: Now playing | Your song, controls and lyrics on the map. Needs the [YouTube Music or Spotify patches](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). |
 | Live card: Car info | Battery, fuel, tyres, gear and range on the map. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services). |
 | BYD battery planner | Battery and fuel on arrival, for full EVs and hybrids. Needs Services. |
-| Navigation voice engine | Speaks directions with the voice app you choose, such as [Google TTS Morphe](https://github.com/darkfakinaway69/google-tts-for-byd-destroyer). |
+| Navigation voice engine | Speaks directions with the voice app you choose, such as [Google TTS Morphe](https://github.com/darkfakinaway69/google-tts-for-byd-destroyer) (preferred) or [BYD Destroyer Voice](https://github.com/darkfakinaway69/BYD-Destroyer-Voice). |
 | BYD navigation voice volume | Uses the car's navigation volume. |
 | BYD GPS stability | Steadier GPS, and no flashing "Turn on location" screen. |
 | BYD vehicle icon | A 3D car instead of the arrow. |
