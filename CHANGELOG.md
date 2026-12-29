@@ -11,7 +11,7 @@ Small update. No need to patch again unless you want these.
 
 ## 1.5.1
 
-For the battery planner: **BYD Destroyer Services `1.8.2` or newer**. The new fuel warning has not been tried in a car yet.
+For the battery planner: **BYD Destroyer Services `1.8.2` or newer**.
 
 ### New
 
