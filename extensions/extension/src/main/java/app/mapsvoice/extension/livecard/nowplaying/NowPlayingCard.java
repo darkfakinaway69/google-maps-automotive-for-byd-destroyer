@@ -4340,10 +4340,20 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
     }
 
-    /** By size, for a car whose own split screen isn't Android's. Larger than the screen: it is turning, not split. */
+    /**
+     * By size, for a car whose own split screen isn't Android's. Larger than the screen: it is turning, not split.
+     * BYD Destroyer Launcher's split screen (1.0.7) gives each app a screen of its own, just as large as its part, so the
+     * size that counts is always the car's own screen's.
+     */
     private boolean partOfScreen(int w, int h) {
         android.view.Display display = getDisplay();
         if (display == null || w <= 0 || h <= 0) return false;
+        if (display.getDisplayId() != android.view.Display.DEFAULT_DISPLAY) {
+            android.hardware.display.DisplayManager displays =
+                    getContext().getSystemService(android.hardware.display.DisplayManager.class);
+            android.view.Display car = displays == null ? null : displays.getDisplay(android.view.Display.DEFAULT_DISPLAY);
+            if (car != null) display = car;
+        }
         android.graphics.Point screen = new android.graphics.Point();
         display.getRealSize(screen);
         return w <= screen.x && h <= screen.y
@@ -4388,7 +4398,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             return false;
         }
         long time = SystemClock.uptimeMillis();
-        long wait = now ? 0 : want > is ? FIT_SHRINK_MS : FIT_GROW_MS;
+        // Split screen comes at once and stays: no waiting with an open card over a narrow map.
+        long wait = now || split ? 0 : want > is ? FIT_SHRINK_MS : FIT_GROW_MS;
         if (want != pendingFit) {
             pendingFit = want;
             pendingSince = time;

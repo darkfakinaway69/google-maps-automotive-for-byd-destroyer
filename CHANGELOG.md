@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.3-dev.3
+
+Test version.
+
+### Fixed
+
+- **Live cards** close in **BYD Destroyer Launcher's** split screen and open again when Maps has the whole screen.
+
 ## 1.5.3-dev.2
 
 Test version.
