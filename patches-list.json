@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.3-dev.3",
+  "version": "1.5.3-dev.4",
   "patches": [
     {
       "name": "Android 10 support",
@@ -244,7 +244,7 @@
     },
     {
       "name": "Live card: Now playing",
-      "description": "Shows the song playing in YouTube Music or Spotify on the map, with its buttons and lyrics. Also patch the music app with \"Live card: Now playing support\".",
+      "description": "Shows the song playing in any music app on the map, with its buttons. Lyrics for YouTube Music; for Spotify, also patch Spotify with \"Live card: Now playing support\". Turn it on in BYD Settings, Live cards.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -283,7 +283,7 @@
         {
           "key": "musicApps",
           "title": "Music apps",
-          "description": "Leave empty for YouTube Music and Spotify. For other apps, type their package names (not their names), separated by commas, e.g. com.google.android.apps.youtube.music, com.spotify.music. With more than one, the card shows the app that is playing.",
+          "description": "Leave empty: the card follows any music app. To limit it to some apps, type their package names (not their names), separated by commas, e.g. com.google.android.apps.youtube.music, com.spotify.music.",
           "required": false,
           "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "",
