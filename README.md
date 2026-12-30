@@ -60,6 +60,8 @@ Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'
 | Android 10 support | Runs on Android 10 and 11. |
 | Patch log | A log to share when something goes wrong. It records nothing until you turn it on. |
 
+**How accurate is it?** On test drives with my BYD Destroyer 05, a hybrid, the battery and fuel estimates on arrival in Google Maps have been very accurate so far. They still need testing on more trips and other cars, so please [tell me how close they are on yours](https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer/issues/new).
+
 ## Install
 
 1. Install [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer**.
