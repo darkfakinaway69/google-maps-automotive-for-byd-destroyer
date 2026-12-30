@@ -259,8 +259,9 @@ public final class BydGps {
             long now = SystemClock.elapsedRealtime();
             if (lm.isLocationEnabled()) {
                 if (offSince >= 0) {
-                    flips++;
-                    Log.i(TAG, "location off for " + (now - offSince) + " ms and back: no lockout (flip " + flips + ")");
+                    boolean hidden = now - offSince < GRACE_MS;   // longer: Maps has shown its lockout
+                    if (hidden) flips++;
+                    Log.i(TAG, "location off for " + (now - offSince) + " ms and back" + (hidden ? ": no lockout (flip " + flips + ")" : ""));
                     offSince = -1;
                 }
                 cancelPending();

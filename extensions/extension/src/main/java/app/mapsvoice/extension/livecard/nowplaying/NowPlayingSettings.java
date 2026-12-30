@@ -4,6 +4,7 @@ import app.mapsvoice.extension.livecard.MapCentre;
 import app.mapsvoice.extension.livecard.carinfo.CarInfo;
 import app.mapsvoice.extension.livecard.Order;
 import app.mapsvoice.extension.livecard.carinfo.CarInfoSettings;
+import app.mapsvoice.extension.livecard.carinfo.TyreAlert;
 
 import app.mapsvoice.extension.settings.SettingsPage;
 
@@ -87,6 +88,9 @@ public final class NowPlayingSettings {
                     CarInfoSettings.open(host, preferences, MapsFont.weighted(font, MapsFont.REGULAR),
                             MapsFont.weighted(font, MapsFont.MEDIUM));
                 }));
+                rows.add(SettingsPage.Row.toggle("Low tyre alert", "A notice on the map when a tyre is under 28 psi (190 kPa). "
+                        + "Works without the card too", preferences.getBoolean(TyreAlert.KEY, false),
+                        value -> TyreAlert.set(host, preferences, value)));
                 return rows;
             });
             return;
