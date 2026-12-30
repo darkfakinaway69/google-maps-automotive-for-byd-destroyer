@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.3-dev.7",
+  "version": "1.5.3-dev.8",
   "patches": [
     {
       "name": "Android 10 support",
@@ -124,7 +124,7 @@
     },
     {
       "name": "BYD navigation voice volume",
-      "description": "Directions get the BYD head unit's navigation volume, so turning the music down no longer makes Maps quiet. Other head units keep Maps' own volume.",
+      "description": "Directions come from the driver's side at the BYD head unit's navigation volume, so turning the music down no longer makes Maps quiet. All speakers instead: Settings → BYD Settings → Voice. Other head units keep Maps' own volume.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -184,7 +184,7 @@
     },
     {
       "name": "Faster Maps",
-      "description": "Draws the map in a way that needs less of the processor (Settings → BYD Settings → Performance), and has Android compile Maps once after each install, so it opens faster.",
+      "description": "Draws the map in a way that needs less of the processor (Settings → BYD Settings → Performance), and has Android compile Maps once after each install, so it opens faster. The first starts after an install are slow.",
       "default": true,
       "category": null,
       "compatiblePackages": [

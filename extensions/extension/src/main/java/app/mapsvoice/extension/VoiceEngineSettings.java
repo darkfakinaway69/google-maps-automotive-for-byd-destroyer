@@ -2,16 +2,19 @@ package app.mapsvoice.extension;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-
-import app.mapsvoice.extension.settings.RestartPrompt;
-import app.mapsvoice.extension.settings.SettingsPage;
-
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 
+import app.mapsvoice.extension.maps.byd.BydNavigationVoice;
+import app.mapsvoice.extension.settings.RestartPrompt;
+import app.mapsvoice.extension.settings.SettingsPage;
+
+import java.io.File;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +60,7 @@ public final class VoiceEngineSettings {
     /** Its rows, on the main page's Voice group. */
     public static void addRows(Activity host, List<SettingsPage.Row> rows) {
         rows.add(SettingsPage.Row.open("Voice engine", label(host, VoiceEngine.stored(host)), () -> showChooser(host)));
-        rows.add(SettingsPage.Row.open("Test voice", "Speaks a sentence with the chosen engine", () -> testVoice(host)));
+        rows.add(SettingsPage.Row.open("Test voice", "Speaks a sentence like Maps speaks a direction", () -> testVoice(host)));
         rows.add(SettingsPage.Row.open("Voice status", "What Maps' voice uses now", () -> showStatus(host)));
     }
 
@@ -125,7 +128,10 @@ public final class VoiceEngineSettings {
         status.show();
     }
 
-    /** Speaks a sentence with the engine Maps' voice gets for the saved choice, and shows which engine answered. */
+    /**
+     * Speaks a sentence with the engine Maps' voice gets for the saved choice, and shows which engine answered. Like Maps,
+     * the engine writes it to a file and a player plays that, so it comes from the same speakers as the directions.
+     */
     private static void testVoice(Activity host) {
         String asked = VoiceEngine.packageFor(host, VoiceEngine.stored(host));
         final TextToSpeech[] holder = new TextToSpeech[1];
@@ -139,6 +145,7 @@ public final class VoiceEngineSettings {
                     return;
                 }
                 String used = currentEngine(tts);
+                File sentence = new File(host.getCacheDir(), "mapsvoice_test.wav");
                 tts.setLanguage(Locale.getDefault());
                 tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                     @Override
@@ -148,18 +155,42 @@ public final class VoiceEngineSettings {
                     @Override
                     public void onDone(String id) {
                         tts.shutdown();
+                        play(host, sentence);
                     }
 
                     @Override
                     @SuppressWarnings("deprecation")
                     public void onError(String id) {
                         tts.shutdown();
+                        showResult(host, "The engine could not speak the sentence.");
                     }
                 });
-                tts.speak("In two hundred meters, turn right.", TextToSpeech.QUEUE_FLUSH, null, "maps_voice_test");
+                tts.synthesizeToFile("In two hundred meters, turn right.", null, sentence, "maps_voice_test");
                 showResult(host, "Asked for: " + asked + "\nSpeaking with: " + (used == null ? "unknown" : label(host, used)));
             }, asked);
         } catch (Throwable error) {
+            showResult(host, "Test failed: " + error);
+        }
+    }
+
+    private static void play(Activity host, File sentence) {
+        MediaPlayer player = new MediaPlayer();
+        try {
+            player.setDataSource(sentence.getPath());
+            AudioAttributes directions = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+            player.setOnCompletionListener(MediaPlayer::release);
+            if (BydNavigationVoice.patched()) {
+                BydNavigationVoice.setAudioAttributes(player, directions);
+                BydNavigationVoice.prepare(player);
+            } else {
+                player.setAudioAttributes(directions);
+                player.prepare();
+            }
+            player.start();
+        } catch (Throwable error) {
+            player.release();
+            Log.w(VoiceEngine.TAG, "test sentence not played", error);
             showResult(host, "Test failed: " + error);
         }
     }

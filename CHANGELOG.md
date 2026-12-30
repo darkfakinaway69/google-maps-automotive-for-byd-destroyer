@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.3-dev.8
+
+Test version.
+
+### New
+
+- **Speak from:** choose the **driver's side** (default, the car's navigation volume) or **all speakers** (the media volume) in **BYD Settings → Voice**.
+
+### Changed
+
+- **Test voice** comes from the same speakers as the directions.
+- **Faster Maps** says that the first starts after an install are slow.
+
 ## 1.5.3-dev.7
 
 Test version.

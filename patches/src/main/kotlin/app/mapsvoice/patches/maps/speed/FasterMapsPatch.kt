@@ -38,7 +38,7 @@ private val logger = Logger.getLogger("app.mapsvoice.patches.maps.speed.FasterMa
 val fasterMapsPatch = patch(
     name = "Faster Maps",
     description = "Draws the map in a way that needs less of the processor (Settings → BYD Settings → Performance), and " +
-        "has Android compile Maps once after each install, so it opens faster.",
+        "has Android compile Maps once after each install, so it opens faster. The first starts after an install are slow.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")

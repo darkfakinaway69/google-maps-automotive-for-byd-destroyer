@@ -155,6 +155,7 @@ public final class FasterMaps {
                         RestartPrompt.ask(host, "Lighter map drawing", "it changes after Maps restarts.");
                     }));
             rows.add(SettingsPage.Row.info("Prepared for this head unit", compiled(host)));
+            rows.add(SettingsPage.Row.note("The first starts after an install or update are slow. Maps opens faster once it is prepared."));
             return rows;
         });
     }
