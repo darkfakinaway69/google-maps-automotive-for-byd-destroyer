@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.4
+
+### New
+
+- **BYD Settings, the live cards and their messages follow the car's language:** English, Español, Русский, 简体中文, Português (Brasil), ไทย and Bahasa Indonesia.
+
 ## 1.5.3
 
 ### New
