@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.maps;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Application;
@@ -103,11 +105,11 @@ public final class MapsSupport {
     /** What to do without MicroG 8.0; {@code old}: MicroG 7 or older is there. */
     static String missingText(boolean old) {
         return old
-                ? "This Maps works with Morphe MicroG 8.0 or newer (" + MICROG + "). You have MicroG 7 or older, which has "
+                ? t("This Maps works with Morphe MicroG 8.0 or newer ({0}). You have MicroG 7 or older, which has "
                         + "another name and isn't updated by it. Install MicroG 8.0 next to it and open it once: it copies your "
-                        + "accounts and settings. Then open Maps again. Keep the old one while other apps still need it."
-                : "Maps needs Morphe MicroG 8.0 or newer (" + MICROG + ") for sign-in, location and traffic. Install it, "
-                        + "then open Maps again.";
+                        + "accounts and settings. Then open Maps again. Keep the old one while other apps still need it.", MICROG)
+                : t("Maps needs Morphe MicroG 8.0 or newer ({0}) for sign-in, location and traffic. Install it, "
+                        + "then open Maps again.", MICROG);
     }
 
     private static boolean ignoresBatteryOptimizations(Context context, String packageName) {
@@ -125,11 +127,11 @@ public final class MapsSupport {
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
-                    .setTitle(title)
-                    .setMessage(message)
+                    .setTitle(t(title))
+                    .setMessage(t(message))
                     .setNegativeButton(android.R.string.ok, null);
             if (action != null) {
-                dialog.setPositiveButton("Open settings", (d, which) -> {
+                dialog.setPositiveButton(t("Open settings"), (d, which) -> {
                     try {
                         activity.startActivity(action);
                     } catch (ActivityNotFoundException ignored) {

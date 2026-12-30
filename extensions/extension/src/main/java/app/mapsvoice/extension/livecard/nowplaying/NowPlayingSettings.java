@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.livecard.nowplaying;
 
+import static app.mapsvoice.words.Words.t;
+
 import app.mapsvoice.extension.livecard.MapCentre;
 import app.mapsvoice.extension.livecard.carinfo.CarInfo;
 import app.mapsvoice.extension.livecard.Order;
@@ -32,7 +34,7 @@ public final class NowPlayingSettings {
     // Injection points: the row's title, subtitle and click action.
 
     public static String getSettingsTitle(Context context) {
-        return TITLE;
+        return t(TITLE);
     }
 
     public static String getSettingsSummary(Context context) {
@@ -119,8 +121,10 @@ public final class NowPlayingSettings {
                 : Boolean.FALSE.equals(youTube) ? "Not patched: needs ADB access"
                 : "Unpatched YouTube Music needs ADB access. Patched works without it"));
         rows.add(SettingsPage.Row.info("Spotify", Boolean.TRUE.equals(spotify) ? "Patched: works without ADB access, with lyrics"
-                : (Boolean.FALSE.equals(spotify) ? "Not patched: " : "Unpatched Spotify: ") + (sees ? "" : "needs ADB access, ")
-                + "has no lyrics, and some buttons may not work. Best patched"));
+                : Boolean.FALSE.equals(spotify) ? sees ? "Not patched: has no lyrics, and some buttons may not work. Best patched"
+                        : "Not patched: needs ADB access, has no lyrics, and some buttons may not work. Best patched"
+                : sees ? "Unpatched Spotify: has no lyrics, and some buttons may not work. Best patched"
+                        : "Unpatched Spotify: needs ADB access, has no lyrics, and some buttons may not work. Best patched"));
         rows.add(SettingsPage.Row.note("Patched: with the patch Live card: Now playing support."));
         rows.add(SettingsPage.Row.header("ADB access"));
         String[] only = NowPlaying.musicApps();
@@ -128,7 +132,7 @@ public final class NowPlayingSettings {
             rows.add(SettingsPage.Row.info("Blocked by this head unit", "Only patched music apps work"));
         } else if (given) {
             rows.add(SettingsPage.Row.info("Allowed", only.length == 0 ? "The card follows the radio and any music app"
-                    : "Limited by the Music apps patch option to: " + String.join(", ", only)));
+                    : t("Limited by the Music apps patch option to: {0}", String.join(", ", only))));
         } else {
             rows.add(SettingsPage.Row.open("Allow ADB access", "Needed for Radio, and for YouTube Music and Spotify when not patched",
                     () -> MusicAccessPrompt.ask(host, refresh)));
@@ -148,10 +152,10 @@ public final class NowPlayingSettings {
         int chosen = 0;
         String[] labels = new String[Lyrics.SOURCES.length];
         for (int i = 0; i < labels.length; i++) {
-            labels[i] = Lyrics.label(Lyrics.SOURCES[i]).replace(" lyrics", "");
+            labels[i] = Lyrics.label(Lyrics.SOURCES[i]);
             if (Lyrics.SOURCES[i].equals(source)) chosen = i;
         }
-        rows.add(SettingsPage.Row.segmented("YouTube Music", Lyrics.description(source).split(": ", 2)[1], labels, chosen,
+        rows.add(SettingsPage.Row.segmented("YouTube Music", Lyrics.description(source), labels, chosen,
                 which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply()));
     }
 
@@ -195,14 +199,14 @@ public final class NowPlayingSettings {
         }
 
         static String label(String source) {
-            return YOUTUBE.equals(source) ? "YouTube Music" : THIRD_PARTY.equals(source) ? "Third-party lyrics"
+            return YOUTUBE.equals(source) ? "YouTube Music" : THIRD_PARTY.equals(source) ? "Third-party"
                     : "Best available";
         }
 
         static String description(String source) {
-            return YOUTUBE.equals(source) ? "YouTube Music: the lyrics YouTube Music shows"
-                    : THIRD_PARTY.equals(source) ? "Third-party lyrics: from Morphe's Third-party lyrics only"
-                    : "Best available: Third-party lyrics, else YouTube Music's";
+            return YOUTUBE.equals(source) ? "the lyrics YouTube Music shows"
+                    : THIRD_PARTY.equals(source) ? "from Morphe's Third-party lyrics only"
+                    : "Third-party lyrics, else YouTube Music's";
         }
     }
 
@@ -242,9 +246,9 @@ public final class NowPlayingSettings {
 
         static String summary(SharedPreferences preferences) {
             List<String> on = new ArrayList<>();
-            if (musicOn(preferences)) on.add(MUSIC_TITLE);
-            if (CarInfo.on(preferences)) on.add(CarInfo.TITLE);
-            return on.isEmpty() ? "None" : String.join(", ", on);
+            if (musicOn(preferences)) on.add(t(MUSIC_TITLE));
+            if (CarInfo.on(preferences)) on.add(t(CarInfo.TITLE));
+            return on.isEmpty() ? t("None") : String.join(", ", on);
         }
     }
 

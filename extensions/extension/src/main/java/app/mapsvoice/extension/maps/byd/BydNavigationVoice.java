@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.maps.byd;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -153,7 +155,7 @@ public final class BydNavigationVoice {
 
     public static String summary(Context context) {
         String missing = missing();
-        return missing != null ? missing : switchedOn() ? "Navigation volume" : "Media volume";
+        return t(missing != null ? missing : switchedOn() ? "Navigation volume" : "Media volume");
     }
 
     public static void openPage(Activity host) {
@@ -171,8 +173,9 @@ public final class BydNavigationVoice {
             rows.add(SettingsPage.Row.info("Voice volume", missing));
             return;
         }
-        String state = switchedOn() ? "Speaks at the car's navigation volume" : "Speaks at the media volume";
-        rows.add(SettingsPage.Row.segmented("Voice volume", state + ". From the next spoken direction",
+        rows.add(SettingsPage.Row.segmented("Voice volume",
+                switchedOn() ? "Speaks at the car's navigation volume. From the next spoken direction"
+                        : "Speaks at the media volume. From the next spoken direction",
                 new String[]{"Navigation volume", "Media volume"}, switchedOn() ? 0 : 1, chosen -> {
                     SharedPreferences p = prefs();
                     if (p != null) p.edit().putBoolean(KEY_ON, chosen == 0).apply();

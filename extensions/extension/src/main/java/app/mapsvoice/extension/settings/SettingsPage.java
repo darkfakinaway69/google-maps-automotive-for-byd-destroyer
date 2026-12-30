@@ -1,5 +1,9 @@
 package app.mapsvoice.extension.settings;
 
+import static app.mapsvoice.words.Words.t;
+
+import app.mapsvoice.words.Words;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -55,8 +59,8 @@ public final class SettingsPage {
 
         private Row(int kind, String title, String summary, boolean checked, Runnable action, SwitchAction toggle) {
             this.kind = kind;
-            this.title = title;
-            this.summary = summary;
+            this.title = t(title);
+            this.summary = t(summary);
             this.checked = checked;
             this.action = action;
             this.toggle = toggle;
@@ -88,7 +92,7 @@ public final class SettingsPage {
         /** The choices side by side, as buttons (like BYD Destroyer Assistant's settings), instead of a list on a page. */
         public static Row segmented(String title, String summary, String[] labels, int chosen, java.util.function.IntConsumer pick) {
             Row row = new Row(SEGMENTED, title, summary, false, null, null);
-            row.labels = labels;
+            row.labels = Words.all(labels);
             row.chosen = chosen;
             row.pick = pick;
             return row;
@@ -197,12 +201,12 @@ public final class SettingsPage {
             ImageView back = new ImageView(host);
             back.setImageDrawable(arrow(style.titleColor, style.dp(24), 0));
             back.setScaleType(ImageView.ScaleType.CENTER);
-            back.setContentDescription("Back");
+            back.setContentDescription(t("Back"));
             back.setBackground(ripple(host, true));
             back.setOnClickListener(v -> close());
             header.addView(back, new LinearLayout.LayoutParams(style.dp(64), style.dp(64)));
             TextView heading = new TextView(host);
-            heading.setText(title);
+            heading.setText(t(title));
             heading.setSingleLine(true);
             heading.setEllipsize(TextUtils.TruncateAt.END);
             heading.setTextColor(style.titleColor);
@@ -424,7 +428,7 @@ public final class SettingsPage {
                 android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
                         android.content.res.ColorStateList.valueOf((style.titleColor & 0x00FFFFFF) | 0x33000000), shape, null);
                 b.setBackground(ripple);
-                b.setContentDescription(row.title + ": " + row.labels[i] + (on ? ", chosen" : ""));
+                b.setContentDescription(on ? t("{0}: {1}, chosen", row.title, row.labels[i]) : row.title + ": " + row.labels[i]);
                 b.setOnClickListener(v -> {
                     if (index != row.chosen) row.pick.accept(index);
                     refresh();

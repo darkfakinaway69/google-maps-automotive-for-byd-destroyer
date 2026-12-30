@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.livecard.nowplaying;
 
+import static app.mapsvoice.words.Words.t;
+
 import app.mapsvoice.extension.livecard.BottomDock;
 import app.mapsvoice.extension.livecard.MapCentre;
 import app.mapsvoice.extension.livecard.MapsLift;
@@ -1243,9 +1245,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
         // Like, shuffle and repeat, on the same columns as play, previous and next under them.
         Columns actions = columns(context);
-        like = actionButton(context, Icon.LIKE, "Like", this::toggleLike);
-        shuffle = actionButton(context, Icon.SHUFFLE, "Shuffle", this::toggleShuffle);
-        repeat = actionButton(context, Icon.REPEAT, "Repeat", this::nextRepeat);
+        like = actionButton(context, Icon.LIKE, t("Like"), this::toggleLike);
+        shuffle = actionButton(context, Icon.SHUFFLE, t("Shuffle"), this::toggleShuffle);
+        repeat = actionButton(context, Icon.REPEAT, t("Repeat"), this::nextRepeat);
         actions.addColumn(like, dp(ACTION_DP), dp(ACTION_DP));
         actions.addColumn(shuffle, dp(ACTION_DP), dp(ACTION_DP));
         actions.addColumn(repeat, dp(ACTION_DP), dp(ACTION_DP));
@@ -1296,10 +1298,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         play.setOnClickListener(v -> player.playPause());
         controls.addColumn(play, Columns.ANCHOR, dp(72));
         previousIcon = new Icon(Icon.PREVIOUS, TEXT);
-        previous = skipButton(context, previousIcon, "Previous", -1, () -> player.previous());
+        previous = skipButton(context, previousIcon, t("Previous"), -1, () -> player.previous());
         controls.addColumn(previous, dp(SKIP_DP), dp(SKIP_DP));
         nextIcon = new Icon(Icon.NEXT, TEXT);
-        next = skipButton(context, nextIcon, "Next", 1, () -> player.next());
+        next = skipButton(context, nextIcon, t("Next"), 1, () -> player.next());
         controls.addColumn(next, dp(SKIP_DP), dp(SKIP_DP));
 
         // Small: title, artist and play/pause.
@@ -1383,9 +1385,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         thirdPlay.setPadding(thirdPlayPad, thirdPlayPad, thirdPlayPad, thirdPlayPad);
         thirdPlay.setOnClickListener(v -> player.playPause());
         thirdControls.addColumn(thirdPlay, Columns.ANCHOR, dp(64));
-        thirdPrevious = skipButton(context, new Icon(Icon.PREVIOUS, TEXT), "Previous", -1, () -> player.previous());
+        thirdPrevious = skipButton(context, new Icon(Icon.PREVIOUS, TEXT), t("Previous"), -1, () -> player.previous());
         thirdControls.addColumn(thirdPrevious, dp(SKIP_DP), dp(SKIP_DP));
-        thirdNext = skipButton(context, new Icon(Icon.NEXT, TEXT), "Next", 1, () -> player.next());
+        thirdNext = skipButton(context, new Icon(Icon.NEXT, TEXT), t("Next"), 1, () -> player.next());
         thirdControls.addColumn(thirdNext, dp(SKIP_DP), dp(SKIP_DP));
 
         // Closed: a slim bar at the screen's edge (tap it, or pull it toward the map, to open the card; drag it up or
@@ -1393,7 +1395,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // Closed (owner, 2026-12-21: the new look): a tab at the screen's edge that shows what is inside, the song's
         // cover and play or pause for the music card, the battery and fuel for Car info; tap it to open the card.
         FrameLayout closedFrame = new FrameLayout(context);
-        closedFrame.setContentDescription("Open the card");
+        closedFrame.setContentDescription(t("Open the card"));
         closedContent = new LinearLayout(context);
         closedContent.setOrientation(LinearLayout.VERTICAL);
         closedContent.setGravity(Gravity.CENTER);
@@ -1666,13 +1668,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private void applyActionLooks(boolean animate) {
         like.setOn(liked, animate);
-        like.setContentDescription(liked ? "Liked. Tap to unlike" : "Like");
+        like.setContentDescription(t(liked ? "Liked. Tap to unlike" : "Like"));
         shuffle.setOn(shuffleOn, animate);
-        shuffle.setContentDescription(shuffleOn ? "Shuffle on" : "Shuffle off");
+        shuffle.setContentDescription(t(shuffleOn ? "Shuffle on" : "Shuffle off"));
         repeat.setKind(repeatMode == REPEAT_ONE ? Icon.REPEAT_ONE : Icon.REPEAT);
         repeat.setOn(repeatMode != REPEAT_OFF, animate);
-        repeat.setContentDescription(repeatMode == REPEAT_ONE ? "Repeat one" : repeatMode == REPEAT_ALL ? "Repeat all"
-                : "Repeat off");
+        repeat.setContentDescription(t(repeatMode == REPEAT_ONE ? "Repeat one" : repeatMode == REPEAT_ALL ? "Repeat all"
+                : "Repeat off"));
     }
 
     private void toggleLike() {
@@ -2016,9 +2018,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (onCar) {
             closedBattery.setText(battery >= 0 ? battery + "%" : "–");
             closedFuel.setText(fuel >= 0 ? fuel + "%" : "–");
-            closedContent.setContentDescription("Open Car info: battery " + (battery >= 0 ? battery + "%" : "unknown")
-                    + ", fuel " + (fuel >= 0 ? fuel + "%" : "unknown"));
-        } else closedContent.setContentDescription("Open the music card");
+            closedContent.setContentDescription(t("Open Car info: battery {0}, fuel {1}",
+                    battery >= 0 ? battery + "%" : t("unknown"), fuel >= 0 ? fuel + "%" : t("unknown")));
+        } else closedContent.setContentDescription(t("Open the music card"));
         // On the bar's colour: dark by day, light at night.
         int ink = closedColor == 0xFFE3E3E3 ? 0xFF1F1F1F : Color.WHITE;
         closedBattery.setTextColor(ink);
@@ -2180,7 +2182,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void showLyricsButton() {
         if (lyricsButton == null) return;
         lyricsButton.setAlpha(lyricsHidden ? 0.45f : 1f);   // dimmed: lyrics off
-        lyricsButton.setContentDescription(lyricsHidden ? "Show lyrics" : "Hide lyrics");
+        lyricsButton.setContentDescription(t(lyricsHidden ? "Show lyrics" : "Hide lyrics"));
     }
 
     /**
@@ -4870,7 +4872,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     private ImageView closeButton(Context context) {
-        ImageView b = iconButton(context, new Icon(Icon.CLOSE, TEXT), "Close the music card");
+        ImageView b = iconButton(context, new Icon(Icon.CLOSE, TEXT), t("Close the music card"));
         b.setPadding(dp(12), dp(12), dp(12), dp(12));
         b.setOnClickListener(v -> {
             // With Car info shown too, only the music card goes: the car card takes all the room.

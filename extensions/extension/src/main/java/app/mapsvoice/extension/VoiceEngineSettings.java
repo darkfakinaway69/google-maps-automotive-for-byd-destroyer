@@ -1,5 +1,7 @@
 package app.mapsvoice.extension;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -92,30 +94,30 @@ public final class VoiceEngineSettings {
         String inUse = VoiceEngine.appliedOrNull();
         String system = VoiceEngine.systemDefault(host);
         StringBuilder text = new StringBuilder()
-                .append("Chosen: ").append(label(host, VoiceEngine.stored(host)))
-                .append("\nIn use since Maps started: ").append(inUse == null ? "none so far" : label(host, inUse))
-                .append("\nAndroid default engine: ").append(system == null ? "none" : system)
-                .append("\n\nMaps' voice uses: ")
-                .append(VoiceEngine.givenEngine == null ? "not created yet (start navigation)" : VoiceEngine.givenEngine)
-                .append("\nGoogle TTS names redirected: ").append(VoiceEngine.nameRedirects)
-                .append("\nMaps' voice choice: ").append(VoiceEngine.voicesText())
-                .append("\nGoogle's online voice skipped: ").append(VoiceEngine.onlineSkipped ? "yes" : "no")
-                .append("\nEngine: ").append(VoiceEngine.initResult)
-                .append("\nLanguage: ").append(VoiceEngine.language)
-                .append("\nPrompts asked: ").append(VoiceEngine.prompts)
-                .append(VoiceEngine.refused > 0 ? " (" + VoiceEngine.refused + " refused)" : "")
-                .append("\nPrompts made: ").append(VoiceEngine.done).append(", failed: ").append(VoiceEngine.failed)
-                .append(VoiceEngine.failed > 0 && VoiceEngine.lastError != 0 ? " (last error " + VoiceEngine.lastError + ")" : "")
-                .append("\n\nInstalled engines:");
+                .append(t("Chosen: {0}", label(host, VoiceEngine.stored(host))))
+                .append('\n').append(t("In use since Maps started: {0}", inUse == null ? t("none so far") : label(host, inUse)))
+                .append('\n').append(t("Android default engine: {0}", system == null ? t("none") : system))
+                .append("\n\n").append(t("Maps' voice uses: {0}",
+                        VoiceEngine.givenEngine == null ? t("not created yet (start navigation)") : VoiceEngine.givenEngine))
+                .append('\n').append(t("Google TTS names redirected: {0}", VoiceEngine.nameRedirects))
+                .append('\n').append(t("Maps' voice choice: {0}", t(VoiceEngine.voicesText())))
+                .append('\n').append(t("Google's online voice skipped: {0}", t(VoiceEngine.onlineSkipped ? "yes" : "no")))
+                .append('\n').append(t("Engine: {0}", t(VoiceEngine.initResult)))
+                .append('\n').append(t("Language: {0}", VoiceEngine.languageText()))
+                .append('\n').append(VoiceEngine.refused > 0 ? t("Prompts asked: {0} ({1} refused)", VoiceEngine.prompts, VoiceEngine.refused)
+                        : t("Prompts asked: {0}", VoiceEngine.prompts))
+                .append('\n').append(t("Prompts made: {0}, failed: {1}", VoiceEngine.done, VoiceEngine.failed))
+                .append(VoiceEngine.failed > 0 && VoiceEngine.lastError != 0 ? " " + t("(last error {0})", VoiceEngine.lastError) : "")
+                .append("\n\n").append(t("Installed engines:"));
         for (String[] engine : VoiceEngine.installedEngines(host)) {
             text.append("\n· ").append(engine[1]).append(" (").append(engine[0]).append(")");
         }
         AlertDialog.Builder status = new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
-                .setTitle("Voice engine status")
+                .setTitle(t("Voice engine status"))
                 .setMessage(text.toString())
-                .setPositiveButton("Close", null)
-                .setNeutralButton("Refresh", (dialog, which) -> showStatus(host));
-        if (PatchLog.patched()) status.setNegativeButton("Patch log", (dialog, which) -> PatchLog.openMenu(host));
+                .setPositiveButton(t("Close"), null)
+                .setNeutralButton(t("Refresh"), (dialog, which) -> showStatus(host));
+        if (PatchLog.patched()) status.setNegativeButton(t("Patch log"), (dialog, which) -> PatchLog.openMenu(host));
         status.show();
     }
 
@@ -131,7 +133,7 @@ public final class VoiceEngineSettings {
                 TextToSpeech tts = holder[0];
                 if (tts == null) return;
                 if (status != TextToSpeech.SUCCESS) {
-                    showResult(host, "The engine did not start (code " + status + ").");
+                    showResult(host, t("The engine did not start (code {0}).", status));
                     tts.shutdown();
                     return;
                 }
@@ -153,14 +155,14 @@ public final class VoiceEngineSettings {
                     @SuppressWarnings("deprecation")
                     public void onError(String id) {
                         tts.shutdown();
-                        showResult(host, "The engine could not speak the sentence.");
+                        showResult(host, t("The engine could not speak the sentence."));
                     }
                 });
-                tts.synthesizeToFile("In two hundred meters, turn right.", null, sentence, "maps_voice_test");
-                showResult(host, "Asked for: " + asked + "\nSpeaking with: " + (used == null ? "unknown" : label(host, used)));
+                tts.synthesizeToFile(t("In two hundred meters, turn right."), null, sentence, "maps_voice_test");
+                showResult(host, t("Asked for: {0}\nSpeaking with: {1}", asked, used == null ? t("unknown") : label(host, used)));
             }, asked);
         } catch (Throwable error) {
-            showResult(host, "Test failed: " + error);
+            showResult(host, t("Test failed: {0}", error));
         }
     }
 
@@ -184,7 +186,7 @@ public final class VoiceEngineSettings {
         } catch (Throwable error) {
             player.release();
             Log.w(VoiceEngine.TAG, "test sentence not played", error);
-            showResult(host, "Test failed: " + error);
+            showResult(host, t("Test failed: {0}", error));
         }
     }
 
@@ -192,7 +194,7 @@ public final class VoiceEngineSettings {
         host.runOnUiThread(() -> {
             if (host.isFinishing()) return;
             new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
-                    .setTitle("Test voice")
+                    .setTitle(t("Test voice"))
                     .setMessage(message)
                     .setPositiveButton("OK", null)
                     .show();
@@ -214,12 +216,12 @@ public final class VoiceEngineSettings {
     }
 
     private static String label(Context context, String choice) {
-        if (VoiceEngine.MAPS.equals(choice)) return "Maps' default (Google TTS)";
+        if (VoiceEngine.MAPS.equals(choice)) return t("Maps' default (Google TTS)");
         if (VoiceEngine.SYSTEM.equals(choice)) {
             String name = VoiceEngine.engineLabel(context, VoiceEngine.packageFor(context, choice));
-            return "System default" + (name != null ? " (" + name + ")" : "");
+            return name != null ? t("System default ({0})", name) : t("System default");
         }
         String name = VoiceEngine.engineLabel(context, choice);
-        return name != null ? name : choice + " (not installed)";
+        return name != null ? name : t("{0} (not installed)", choice);
     }
 }

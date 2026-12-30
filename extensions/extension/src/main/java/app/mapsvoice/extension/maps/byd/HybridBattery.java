@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.maps.byd;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -50,7 +52,7 @@ public final class HybridBattery {
     private static final String WARNINGS = "Low range warnings";
     private static final String[] STOP_LABELS = {"By fuel", "Like an EV"};
     static final int SHORTCUT_AUTO = 0, SHORTCUT_FUEL = 1, SHORTCUT_CHARGING = 2;
-    private static final String[] SHORTCUT_LABELS = {"Automatic", "Fuel", "Charging"};
+    private static final String[] SHORTCUT_LABELS = {"Automatic", "Fuel##shortcut", "Charging"};
     private static volatile int lastShortcut = -1;
     private static final String[] FUEL_LABELS = {"Hide", "Show"};
     /** Maps' figure when it has none ("no battery information"). */
@@ -358,28 +360,40 @@ public final class HybridBattery {
     public static int alertButton(int maps) {
         try {
             if (!warnsOfFuel()) return maps;
-            Context c = BydCar.context();
-            int id = c == null ? 0 : c.getResources().getIdentifier("CAR_SEARCH_CATEGORY_GAS_TITLE", "string", "com.google.android.apps.maps");
-            if (id == 0 && c != null) id = c.getResources().getIdentifier("CAR_SEARCH_CATEGORY_GAS_TITLE", "string", c.getPackageName());
+            int id = gasStations();
             return id == 0 ? maps : id;
         } catch (Throwable t) {
             return maps;
         }
     }
 
+    /** Maps' text "Gas stations", 0 without it. */
+    private static int gasStations() {
+        Context c = BydCar.context();
+        int id = c == null ? 0 : c.getResources().getIdentifier("CAR_SEARCH_CATEGORY_GAS_TITLE", "string", "com.google.android.apps.maps");
+        if (id == 0 && c != null) id = c.getResources().getIdentifier("CAR_SEARCH_CATEGORY_GAS_TITLE", "string", c.getPackageName());
+        return id;
+    }
+
     /** What that button searches, or null: Maps' charging stations. */
     public static String fuelSearch() {
-        return fuelAlert ? "Gas stations" : null;
+        if (!fuelAlert) return null;
+        try {   // the words of the button
+            int id = gasStations();
+            if (id != 0) return BydCar.context().getResources().getText(id).toString();
+        } catch (Throwable ignored) {
+        }
+        return "Gas stations";
     }
 
     private static String fuelTitle() {
         int[] left = shortOfFuel;
-        return left == null || left[1] <= 0 ? "Not enough fuel to get there" : "Low fuel on arrival: about " + left[1] + "%";
+        return left == null || left[1] <= 0 ? t("Not enough fuel to get there") : t("Low fuel on arrival: about {0}%", left[1]);
     }
 
     /** What the guidance voice reads for an alert. */
     public static String alertSpoken(String maps) {
-        return fuelAlert ? fuelTitle() + ". Consider a stop for fuel." : maps;
+        return fuelAlert ? t("{0}. Consider a stop for fuel.", fuelTitle()) : maps;
     }
 
     /** The alert's title, when it is about the fuel. */
@@ -389,7 +403,7 @@ public final class HybridBattery {
 
     /** The line under it. */
     public static CharSequence alertLine(CharSequence maps) {
-        return !fuelAlert ? alertText(maps) : maps == null ? null : "Consider a stop for fuel";
+        return !fuelAlert ? alertText(maps) : maps == null ? null : t("Consider a stop for fuel");
     }
 
     /** Injection point: Google's switch for adding charging stops is asked. Whether it is off whatever Google says: with Off, and "By fuel". */
@@ -439,7 +453,8 @@ public final class HybridBattery {
 
     public static String summary(Context context) {
         int s = shortcut();
-        return modeSummary() + (s == SHORTCUT_FUEL ? " · fuel shortcut" : s == SHORTCUT_CHARGING ? " · charging shortcut" : "");
+        String mode = t(modeSummary());
+        return s == SHORTCUT_FUEL ? t("{0} · fuel shortcut", mode) : s == SHORTCUT_CHARGING ? t("{0} · charging shortcut", mode) : mode;
     }
 
     private static String modeSummary() {
@@ -450,7 +465,8 @@ public final class HybridBattery {
                 return "Google Maps original";
             default:
                 if (EnergyFeed.isEv()) return "BYD Destroyer Services (Full EV)";
-                if (EnergyFeed.isHybrid()) return "BYD Destroyer Services (Hybrid, warnings " + (mapsAddsStops() ? "like an EV" : "by fuel") + ")";
+                if (EnergyFeed.isHybrid()) return mapsAddsStops() ? "BYD Destroyer Services (Hybrid, warnings like an EV)"
+                        : "BYD Destroyer Services (Hybrid, warnings by fuel)";
                 return "BYD Destroyer Services";
         }
     }
@@ -485,7 +501,7 @@ public final class HybridBattery {
             rows.add(SettingsPage.Row.segmented("Mode", modeText(mode()), MODE_LABELS, mode(), i -> {
                 if (p == null || i == mode()) return;
                 p.edit().putInt(KEY_MODE_V2, i).commit();
-                RestartPrompt.ask(host, TITLE, "Maps uses " + MODE_LABELS[i] + " after it restarts.");
+                RestartPrompt.ask(host, TITLE, t("Maps uses {0} after it restarts.", t(MODE_LABELS[i])));
             }));
             if (mode() == SERVICES) {
                 // Which car it is, and only what does something for it (owner, 2026-12-28: the options were taken for the other car's).

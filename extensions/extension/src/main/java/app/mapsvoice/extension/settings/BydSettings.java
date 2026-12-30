@@ -1,5 +1,9 @@
 package app.mapsvoice.extension.settings;
 
+import static app.mapsvoice.words.Words.t;
+
+import app.mapsvoice.words.Words;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -59,7 +63,7 @@ public final class BydSettings {
     public static Object beforeAbout(Object item) {
         about = item;
         try {
-            return newItem(item, TITLE, BydSettings::open, String.join(", ", groups()));
+            return newItem(item, t(TITLE), BydSettings::open, String.join(", ", groups()));
         } catch (Throwable t) {
             Log.w(TAG, "no row in Maps' Settings", t);
             return null;
@@ -112,7 +116,7 @@ public final class BydSettings {
             if (HybridBattery.patched()) rows.add(SettingsPage.Row.open(HybridBattery.TITLE, HybridBattery.summary(host),
                     () -> HybridBattery.openPage(host)));
             if (BydGps.patched()) rows.add(SettingsPage.Row.open("GPS", BydGps.summary(host), () -> BydGps.openPage(host)));
-            if (DisplaySize.patched()) rows.add(SettingsPage.Row.open("Display", "Density: " + DisplaySize.summary(host),
+            if (DisplaySize.patched()) rows.add(SettingsPage.Row.open("Display", t("Density: {0}", DisplaySize.summary(host)),
                     () -> DisplaySize.openPage(host)));
             if (FasterMaps.patched()) rows.add(SettingsPage.Row.open(FasterMaps.TITLE, FasterMaps.summary(host),
                     () -> FasterMaps.openPage(host)));
@@ -132,6 +136,7 @@ public final class BydSettings {
         if (DisplaySize.patched()) list.add("Display");
         if (FasterMaps.patched()) list.add(FasterMaps.TITLE);
         if (PatchLog.patched()) list.add("Patch log");
+        list.replaceAll(Words::t);
         return list;
     }
 

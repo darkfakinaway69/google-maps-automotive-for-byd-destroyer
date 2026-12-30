@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.maps.byd;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -206,18 +208,18 @@ public final class BydGps {
     }
 
     public static String summary(Context context) {
-        if (!BydCar.isByd()) return "Not a BYD head unit: Maps is unchanged";
-        return (on(KEY_RATE) ? rateText() : "GPS rate: Maps' own") + " · "
-                + (on(KEY_FLICKER) ? "location flicker hidden" : "location flicker shown");
+        if (!BydCar.isByd()) return t("Not a BYD head unit: Maps is unchanged");
+        return (on(KEY_RATE) ? rateText() : t("GPS rate: Maps' own")) + " · "
+                + t(on(KEY_FLICKER) ? "location flicker hidden" : "location flicker shown");
     }
 
     private static String rateText() {
         long car = carMs;
         if (car < 0) {
-            if (BydCar.isDiLink3()) return "GPS every " + DILINK3_FIX_MS + " ms";
+            if (BydCar.isDiLink3()) return t("GPS every {0} ms", DILINK3_FIX_MS);
             car = stored();
         }
-        return car > 0 ? "GPS every " + car + " ms" : "GPS rate found by itself during navigation";
+        return car > 0 ? t("GPS every {0} ms", car) : t("GPS rate found by itself during navigation");
     }
 
     public static void openPage(Activity host) {
@@ -232,13 +234,13 @@ public final class BydGps {
     public static void addRows(Activity host, List<SettingsPage.Row> rows) {
         {
             SharedPreferences p = prefs();
-            String byd = BydCar.isByd() ? "" : " · not a BYD head unit";
+            String byd = BydCar.isByd() ? "" : t(" · not a BYD head unit");
             rows.add(SettingsPage.Row.toggle("Match the car's GPS rate",
-                    (on(KEY_RATE) ? "Maps asks for GPS at the car's own rate (" + rateText() + ")"
-                            : "As Maps does it: 10 requests a second while driving a route") + byd, on(KEY_RATE),
+                    (on(KEY_RATE) ? t("Maps asks for GPS at the car's own rate ({0})", rateText())
+                            : t("As Maps does it: 10 requests a second while driving a route")) + byd, on(KEY_RATE),
                     value -> { if (p != null) p.edit().putBoolean(KEY_RATE, value).apply(); GpsCounter.again(); }));
             rows.add(SettingsPage.Row.toggle("Hide brief location flips",
-                    "Maps shows \"Turn on location\" only after location has been off for 3 s. Hidden this time: " + flips,
+                    t("Maps shows \"Turn on location\" only after location has been off for 3 s. Hidden this time: {0}", flips),
                     on(KEY_FLICKER),
                     value -> { if (p != null) p.edit().putBoolean(KEY_FLICKER, value).apply(); }));
         }

@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.livecard.nowplaying;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Application;
@@ -43,15 +45,15 @@ final class MusicAccessPrompt {
         builder(host, "Let Maps see what's playing?",
                 "Android calls this notification access. It is how Maps can follow the radio and unpatched music apps. Your notifications stay "
                         + "unread.\n\nIf the car asks \"Allow USB debugging?\", tap Allow.")
-                .setPositiveButton("Continue", (dialog, which) -> viaAdb(host, done))
-                .setNegativeButton("Not now", null)
+                .setPositiveButton(t("Continue"), (dialog, which) -> viaAdb(host, done))
+                .setNegativeButton(t("Not now"), null)
                 .show();
     }
 
     private static void viaAdb(Activity host, Runnable done) {
         final boolean[] left = new boolean[1];
         final AlertDialog waiting = builder(host, "Asking the car…", "If it asks \"Allow USB debugging?\", tap Allow.")
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(t("Cancel"), null)
                 .setOnDismissListener(dialog -> left[0] = true)
                 .show();
         final Context app = host.getApplicationContext();
@@ -92,18 +94,18 @@ final class MusicAccessPrompt {
             open(host, screen, done);
             return;
         }
-        String why = noAdb ? "This device's ADB isn't on. Turn on USB debugging in the developer options and try again."
+        String why = t(noAdb ? "This device's ADB isn't on. Turn on USB debugging in the developer options and try again."
                 : problem instanceof CarAdb.NotAllowed ? "\"Allow USB debugging?\" wasn't allowed. Try again and tap Allow."
                 : problem != null ? "ADB didn't answer as expected. Try again."
                 : "Android didn't give the access. Some head units block it; then patch your music app with "
-                        + "\"Live card: Now playing support\" instead.";
+                        + "\"Live card: Now playing support\" instead.");
         final String command = "adb shell " + MusicAccess.command(host);
         AlertDialog.Builder dialog = builder(host, "Not allowed yet",
-                why + "\n\nOr run this once from a computer:\n" + command)
-                .setPositiveButton("Try again", (d, which) -> ask(host, done))
-                .setNegativeButton("Close", null);
-        if (screen != null) dialog.setNeutralButton("Open settings", (d, which) -> open(host, screen, done));
-        else dialog.setNeutralButton("Copy command", (d, which) -> {
+                t("{0}\n\nOr run this once from a computer:\n{1}", why, command))
+                .setPositiveButton(t("Try again"), (d, which) -> ask(host, done))
+                .setNegativeButton(t("Close"), null);
+        if (screen != null) dialog.setNeutralButton(t("Open settings"), (d, which) -> open(host, screen, done));
+        else dialog.setNeutralButton(t("Copy command"), (d, which) -> {
             ClipboardManager clipboard = host.getSystemService(ClipboardManager.class);
             if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("ADB command", command));
         });
@@ -111,7 +113,7 @@ final class MusicAccessPrompt {
     }
 
     private static void given(Activity host, Runnable done) {
-        Toast.makeText(host, "Maps can see what's playing", Toast.LENGTH_SHORT).show();
+        Toast.makeText(host, t("Maps can see what's playing"), Toast.LENGTH_SHORT).show();
         NowPlaying.musicAccessChanged();
         done.run();
     }
@@ -136,7 +138,7 @@ final class MusicAccessPrompt {
             Log.w(NowPlaying.TAG, "no settings screen for notification access", t);
             return;
         }
-        Toast.makeText(host, "Allow Maps here, then go back", Toast.LENGTH_LONG).show();
+        Toast.makeText(host, t("Allow Maps here, then go back"), Toast.LENGTH_LONG).show();
         final Application app = host.getApplication();
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
@@ -161,6 +163,6 @@ final class MusicAccessPrompt {
     }
 
     private static AlertDialog.Builder builder(Activity host, String title, String message) {
-        return new AlertDialog.Builder(host, SettingsPage.alertTheme(host)).setTitle(title).setMessage(message);
+        return new AlertDialog.Builder(host, SettingsPage.alertTheme(host)).setTitle(t(title)).setMessage(t(message));
     }
 }

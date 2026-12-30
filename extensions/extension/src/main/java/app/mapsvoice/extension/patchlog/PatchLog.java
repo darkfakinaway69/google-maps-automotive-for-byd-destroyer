@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.patchlog;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -246,15 +248,15 @@ public final class PatchLog {
         boolean on = isOn(host);
         long size = current(host).length() + previous(host).length();
         String[] items = {
-                on ? "Recording: ON  (tap to turn off)" : "Recording: OFF  (tap to turn on)",
-                "Last crash",
-                "View log",
-                "Save to Download folder",
-                "Share",
-                "Clear log",
+                on ? t("Recording: ON  (tap to turn off)") : t("Recording: OFF  (tap to turn on)"),
+                t("Last crash"),
+                t("View log"),
+                t("Save to Download folder"),
+                t("Share"),
+                t("Clear log"),
         };
         open = new AlertDialog.Builder(host, THEME)
-                .setTitle(appName(host) + " patch log (" + (size + 1023) / 1024 + " KB)")
+                .setTitle(t("{0} patch log ({1} KB)", appName(host), (size + 1023) / 1024))
                 .setItems(items, (dialog, which) -> {
                     switch (which) {
                         case 0:
@@ -277,7 +279,7 @@ public final class PatchLog {
                             confirmClear(host, done);
                     }
                 })
-                .setNegativeButton("Close", (dialog, which) -> done.run())
+                .setNegativeButton(t("Close"), (dialog, which) -> done.run())
                 .setOnCancelListener(dialog -> done.run())
                 .show();
     }
@@ -293,7 +295,7 @@ public final class PatchLog {
     private static void showLog(Activity host, Runnable done) {
         String text = read(host, 64 * 1024);
         TextView view = new TextView(host);
-        view.setText(text.isEmpty() ? "The log is empty." + (isOn(host) ? "" : " Turn recording on, then restart the app.") : text);
+        view.setText(text.isEmpty() ? t(isOn(host) ? "The log is empty." : "The log is empty. Turn recording on, then restart the app.") : text);
         view.setTypeface(Typeface.MONOSPACE);
         view.setTextSize(11);
         view.setTextIsSelectable(true);
@@ -303,10 +305,10 @@ public final class PatchLog {
         scroll.addView(view);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
         open = new AlertDialog.Builder(host, THEME)
-                .setTitle("Patch log (newest at the end)")
+                .setTitle(t("Patch log (newest at the end)"))
                 .setView(scroll)
-                .setPositiveButton("Back", (dialog, which) -> showMenu(host, done))
-                .setNeutralButton("Refresh", (dialog, which) -> showLog(host, done))
+                .setPositiveButton(t("Back"), (dialog, which) -> showMenu(host, done))
+                .setNeutralButton(t("Refresh"), (dialog, which) -> showLog(host, done))
                 .setOnCancelListener(dialog -> done.run())
                 .show();
     }
@@ -343,13 +345,13 @@ public final class PatchLog {
                 try (OutputStream stream = new FileOutputStream(file)) {
                     stream.write(bytes);
                 }
-                where = file.getPath() + "\n\n(The Download folder refused it: " + error.getMessage() + ")";
+                where = t("{0}\n\n(The Download folder refused it: {1})", file.getPath(), error.getMessage());
             } catch (Throwable second) {
                 where = null;
                 message(host, done, "Save failed", second.toString());
             }
         }
-        if (where != null) message(host, done, "Saved", "The log is saved as:\n" + where);
+        if (where != null) message(host, done, "Saved", t("The log is saved as:\n{0}", where));
     }
 
     /** The whole log as a text file (as a message's text it was cut off and hard to read). */
@@ -372,7 +374,7 @@ public final class PatchLog {
                     .putExtra(Intent.EXTRA_STREAM, uri)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             send.setClipData(ClipData.newRawUri(file.getName(), uri));
-            host.startActivity(Intent.createChooser(send, "Share the log"));
+            host.startActivity(Intent.createChooser(send, t("Share the log")));
             showMenu(host, done);
         } catch (Throwable error) {
             Log.w(TAG, "not shared", error);
@@ -382,9 +384,9 @@ public final class PatchLog {
 
     private static void confirmClear(Activity host, Runnable done) {
         open = new AlertDialog.Builder(host, THEME)
-                .setTitle("Clear log")
-                .setMessage("Delete the recorded log?")
-                .setPositiveButton("Clear", (dialog, which) -> {
+                .setTitle(t("Clear log"))
+                .setMessage(t("Delete the recorded log?"))
+                .setPositiveButton(t("Clear"), (dialog, which) -> {
                     synchronized (PatchLog.class) {
                         closeFile();
                         current(host).delete();
@@ -392,16 +394,16 @@ public final class PatchLog {
                     }
                     showMenu(host, done);
                 })
-                .setNegativeButton("Cancel", (dialog, which) -> showMenu(host, done))
+                .setNegativeButton(t("Cancel"), (dialog, which) -> showMenu(host, done))
                 .setOnCancelListener(dialog -> done.run())
                 .show();
     }
 
     private static void message(Activity host, Runnable done, String title, String text) {
         open = new AlertDialog.Builder(host, THEME)
-                .setTitle(title)
-                .setMessage(text)
-                .setPositiveButton("Back", (dialog, which) -> showMenu(host, done))
+                .setTitle(t(title))
+                .setMessage(t(text))
+                .setPositiveButton(t("Back"), (dialog, which) -> showMenu(host, done))
                 .setOnCancelListener(dialog -> done.run())
                 .show();
     }

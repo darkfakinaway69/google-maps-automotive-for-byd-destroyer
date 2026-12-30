@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.livecard.nowplaying;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.media.MediaMetadata;
 
 import java.util.regex.Matcher;
@@ -36,11 +38,11 @@ final class RadioStation {
         Matcher m = FREQUENCY.matcher(t);
         boolean byd = pkg != null && pkg.startsWith(BYD);
         // Elsewhere only with its unit: "FM 84" is also a band.
-        if (m.matches() && (byd || m.group(2) != null)) return new RadioStation(t, m.group(1).toUpperCase(java.util.Locale.ROOT) + " radio");
+        if (m.matches() && (byd || m.group(2) != null)) return new RadioStation(t, t(m.group(1).toUpperCase(java.util.Locale.ROOT) + " radio"));
         if (!byd) return null;
         m = NAMED.matcher(t);
-        if (!m.matches()) return says ? new RadioStation(t, "Radio") : null;
+        if (!m.matches()) return says ? new RadioStation(t, t("Radio")) : null;
         String name = m.group(1) == null ? "" : m.group(1).trim();
-        return name.isEmpty() ? new RadioStation("Radio", "FM radio") : new RadioStation(name, "FM radio");
+        return name.isEmpty() ? new RadioStation(t("Radio"), t("FM radio")) : new RadioStation(name, t("FM radio"));
     }
 }

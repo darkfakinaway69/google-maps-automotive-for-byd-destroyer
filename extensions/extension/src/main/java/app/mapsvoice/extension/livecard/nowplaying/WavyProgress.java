@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.livecard.nowplaying;
 
+import static app.mapsvoice.words.Words.t;
+
 import app.mapsvoice.extension.livecard.Spring;
 
 import android.annotation.SuppressLint;
@@ -57,7 +59,7 @@ final class WavyProgress extends View {
         active.setStrokeJoin(Paint.Join.ROUND);
         setColors(0xFF9CE3F5, 0x59FFFFFF);
         setFocusable(true);
-        setContentDescription("Song position");
+        setContentDescription(t("Song position"));
     }
 
     void setColors(int activeColor, int trackColor) {

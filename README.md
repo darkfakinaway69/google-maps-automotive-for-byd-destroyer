@@ -42,6 +42,8 @@ Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'
 
 *Sample values shown.*
 
+The patches follow the car's language: English, Español, Русский, 简体中文, Português (Brasil), ไทย and Bahasa Indonesia.
+
 ## Patches
 
 | Patch | What it does |

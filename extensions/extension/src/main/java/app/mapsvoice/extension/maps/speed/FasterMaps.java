@@ -131,7 +131,7 @@ public final class FasterMaps {
     }
 
     public static String summary(Context c) {
-        return "Lighter map drawing: " + (isLighter(c) ? "on" : "off");
+        return isLighter(c) ? "Lighter map drawing: on" : "Lighter map drawing: off";
     }
 
     private static String compiled(Context c) {
@@ -152,7 +152,7 @@ public final class FasterMaps {
             rows.add(SettingsPage.Row.toggle("Lighter map drawing", "Less work for the processor. Turn it off if the map flashes black",
                     isLighter(host), on -> {
                         prefs(host).edit().putBoolean(KEY_SURFACE, on).commit();
-                        RestartPrompt.ask(host, "Lighter map drawing", "it changes after Maps restarts.");
+                        RestartPrompt.ask(host, "Lighter map drawing", "It changes after Maps restarts.");
                     }));
             rows.add(SettingsPage.Row.info("Prepared for this head unit", compiled(host)));
             rows.add(SettingsPage.Row.note("The first starts after an install or update are slow. Maps opens faster once it is prepared."));

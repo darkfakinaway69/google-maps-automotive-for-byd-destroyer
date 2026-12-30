@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.maps.display;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -131,8 +133,8 @@ public final class DisplaySize {
         int current = inUse(host);
         String[] names = new String[CHOICES.length];
         for (int i = 0; i < names.length; i++) names[i] = CHOICES[i] == 0 ? "Android" : CHOICES[i] + " dpi";
-        rows.add(SettingsPage.Row.segmented("Density", label(current, host)
-                + ". Lower: smaller text and buttons, more map. Maps restarts", names, indexOf(current),
+        rows.add(SettingsPage.Row.segmented("Density", t("{0}. Lower: smaller text and buttons, more map. Maps restarts",
+                label(current, host)), names, indexOf(current),
                 which -> choose(host, CHOICES[which])));
     }
 
@@ -143,15 +145,15 @@ public final class DisplaySize {
     }
 
     private static String name(int dpi) {
-        return dpi == 0 ? "Android's own, " + systemDpi() + " dpi" : dpi + " dpi";
+        return dpi == 0 ? t("Android's own, {0} dpi", systemDpi()) : dpi + " dpi";
     }
 
     /** The choice, and what it is like. */
     private static String label(int dpi, Context context) {
         int shown = dpi == 0 ? systemDpi() : dpi;
-        if (dpi == byDefault(context)) return name(dpi) + " (recommended)";
-        if (shown > DEFAULT_DPI) return name(dpi) + " (larger: less room for cards in split screen)";
+        if (dpi == byDefault(context)) return t("{0} (recommended)", name(dpi));
+        if (shown > DEFAULT_DPI) return t("{0} (larger: less room for cards in split screen)", name(dpi));
         if (shown == DEFAULT_DPI) return name(dpi);
-        return name(dpi) + (shown == CHOICES[CHOICES.length - 1] ? " (smallest)" : " (smaller)");
+        return t(shown == CHOICES[CHOICES.length - 1] ? "{0} (smallest)" : "{0} (smaller)", name(dpi));
     }
 }
