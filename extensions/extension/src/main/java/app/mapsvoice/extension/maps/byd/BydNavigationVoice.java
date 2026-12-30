@@ -15,33 +15,27 @@ import android.util.Log;
 import app.mapsvoice.extension.patchlog.PatchLog;
 import app.mapsvoice.extension.settings.SettingsPage;
 
-import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
 /**
  * Maps' spoken directions on the BYD head unit's navigation volume (patch "BYD navigation voice volume").
  * <p>
  * Maps plays its voice and alert sounds with MediaPlayer, as navigation guidance on the music stream. BYD's DiLink
  * routes that by the music stream, and whoever turned the music down no longer heard the directions.
- * DiLink has a stream for navigation (14): it comes from the driver's side and has its own slider (the navigation volume
+ * DiLink has a stream for navigation (14): it has its own slider (the navigation volume
  * in the car's sound settings, and the volume keys while Maps speaks).
  * <p>
- * A player that was given attributes tells the system those and not its stream (Android's MediaPlayer sends one or the
- * other), and Android itself has no attributes that stand for stream 14. Attributes made from stream 14 didn't reach the
- * navigation volume in the owner's Destroyer 05 (2026-12-30). So {@link #setAudioAttributes} keeps Maps' attributes back,
- * and {@link #prepare}, which Maps calls to get a player ready, gives it stream 14 alone, or Maps' attributes after all.
+ * Maps gets a {@link BydVoicePlayer} in place of Android's player, which uses that stream when it should.
  * <p>
  * Whether stream 14 is there is asked once per process (a volume range on BYD); elsewhere, or if the player refuses it,
  * the player keeps what Maps told it. Logs to the patch log (tag BydVoice).
  */
 @SuppressWarnings("unused")
 public final class BydNavigationVoice {
-    private static final String TAG = "BydVoice";
-    private static final int STREAM_NAVIGATION = 14;
+    static final String TAG = "BydVoice";
+    static final int STREAM_NAVIGATION = 14;
     public static final String TITLE = "BYD navigation voice volume";
     private static final String PREFS = "byd_voice", KEY_ON = "on";
 
@@ -49,56 +43,44 @@ public final class BydNavigationVoice {
     private static volatile Boolean navigationStream;
     private static volatile boolean refused;
     private static int reports;
-    /** Players that wait for {@link #prepare}, with the attributes Maps gave them. */
-    private static final Map<MediaPlayer, AudioAttributes> keptBack = Collections.synchronizedMap(new WeakHashMap<>());
 
     private BydNavigationVoice() {
     }
 
-    /** Injection point: in place of MediaPlayer.setAudioAttributes, wherever Maps calls it (before it gets the player ready). */
-    public static void setAudioAttributes(MediaPlayer player, AudioAttributes attributes) {
-        if (player == null || attributes == null || !useNavigationStream()) player.setAudioAttributes(attributes);
-        else keptBack.put(player, attributes);
-    }
-
-    /** Injection points: in place of MediaPlayer.prepare and prepareAsync, wherever Maps calls them. */
-    public static void prepare(MediaPlayer player) throws IOException {
-        chooseSpeakers(player);
-        player.prepare();
-    }
-
-    public static void prepareAsync(MediaPlayer player) {
-        chooseSpeakers(player);
-        player.prepareAsync();
-    }
-
+    /**
+     * For a sound that Android's player plays: stream 14 alone, or else what Maps wants ({@code maps}, its attributes). A player
+     * that was given attributes tells the system those and not its stream, and Android has none that stand for stream 14.
+     */
     @SuppressWarnings("deprecation")
-    private static void chooseSpeakers(MediaPlayer player) {
-        AudioAttributes maps = keptBack.remove(player);
-        if (player != null && useNavigationStream()) {
+    static void chooseSpeakers(BydVoicePlayer player, AudioAttributes maps, String whyNoTrack) {
+        if (useNavigationStream()) {
             try {
                 player.setAudioStreamType(STREAM_NAVIGATION);
-                report(player, "driver's side");
+                report("navigation volume, Android's player (" + whyNoTrack + ")", player);
                 return;
             } catch (RuntimeException e) {
                 refused = true;
                 Log.w(TAG, "the player refused stream " + STREAM_NAVIGATION + ": Maps' own volume from now on", e);
             }
         }
-        if (maps != null) player.setAudioAttributes(maps);
-        report(player, "Maps' own");
+        if (maps != null) player.useAttributes(maps);
+        report("media volume", player);
+    }
+
+    private static void report(String asked, MediaPlayer player) {
+        report(asked, () -> player.isPlaying() ? player.getRoutedDevice() : null);
     }
 
     /** For the patch log, while it records: where the first sounds of this start really came from, a moment after they began. */
-    private static void report(MediaPlayer player, String asked) {
+    static void report(String asked, Supplier<AudioDeviceInfo> speaker) {
         try {
             Context c = BydCar.context();
-            if (player == null || c == null || !BydCar.isByd() || reports >= 10 || !PatchLog.isOn(c)) return;
+            if (c == null || !BydCar.isByd() || reports >= 10 || !PatchLog.isOn(c)) return;
             int number = ++reports;
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 StringBuilder said = new StringBuilder("sound " + number + ", asked for " + asked + ": ");
                 try {
-                    AudioDeviceInfo device = player.isPlaying() ? player.getRoutedDevice() : null;
+                    AudioDeviceInfo device = speaker.get();
                     said.append(device == null ? "not playing yet or over" : "speaker type " + device.getType() + " no. " + device.getId());
                 } catch (RuntimeException e) {
                     said.append("over");
@@ -118,7 +100,7 @@ public final class BydNavigationVoice {
         }
     }
 
-    private static boolean useNavigationStream() {
+    static boolean useNavigationStream() {
         return !refused && switchedOn() && hasNavigationStream();
     }
 
@@ -162,7 +144,7 @@ public final class BydNavigationVoice {
         return p == null || p.getBoolean(KEY_ON, true);
     }
 
-    /** Why Maps can't speak from the driver's side here, or null. */
+    /** Why Maps can't speak at the navigation volume here, or null. */
     private static String missing() {
         if (!BydCar.isByd()) return "Not a BYD head unit: Maps' own volume";
         if (!hasNavigationStream()) return "This head unit has no navigation volume: Maps' own volume";
@@ -171,7 +153,7 @@ public final class BydNavigationVoice {
 
     public static String summary(Context context) {
         String missing = missing();
-        return missing != null ? missing : switchedOn() ? "Speaks from the driver's side" : "Speaks from all speakers";
+        return missing != null ? missing : switchedOn() ? "Navigation volume" : "Media volume";
     }
 
     public static void openPage(Activity host) {
@@ -186,12 +168,12 @@ public final class BydNavigationVoice {
     public static void addRows(Activity host, List<SettingsPage.Row> rows) {
         String missing = missing();
         if (missing != null) {
-            rows.add(SettingsPage.Row.info("Speak from", missing));
+            rows.add(SettingsPage.Row.info("Voice volume", missing));
             return;
         }
-        String state = switchedOn() ? "Follows the car's navigation volume" : "Follows the media volume";
-        rows.add(SettingsPage.Row.segmented("Speak from", state + ". From the next spoken direction",
-                new String[]{"Driver's side", "All speakers"}, switchedOn() ? 0 : 1, chosen -> {
+        String state = switchedOn() ? "Speaks at the car's navigation volume" : "Speaks at the media volume";
+        rows.add(SettingsPage.Row.segmented("Voice volume", state + ". From the next spoken direction",
+                new String[]{"Navigation volume", "Media volume"}, switchedOn() ? 0 : 1, chosen -> {
                     SharedPreferences p = prefs();
                     if (p != null) p.edit().putBoolean(KEY_ON, chosen == 0).apply();
                 }));

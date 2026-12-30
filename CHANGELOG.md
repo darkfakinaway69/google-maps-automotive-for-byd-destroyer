@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.3-dev.9
+
+Test version.
+
+### Fixed
+
+- Maps' voice and **Test voice** now play on the car's navigation volume the same way as BYD Destroyer Assistant.
+
+### Changed
+
+- **Speak from** is now **Voice volume**, with **Navigation volume** (default) and **Media volume**.
+
 ## 1.5.3-dev.8
 
 Test version.

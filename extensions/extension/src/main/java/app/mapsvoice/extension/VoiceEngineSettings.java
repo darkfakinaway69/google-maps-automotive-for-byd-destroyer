@@ -11,10 +11,12 @@ import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 
 import app.mapsvoice.extension.maps.byd.BydNavigationVoice;
+import app.mapsvoice.extension.maps.byd.BydVoicePlayer;
 import app.mapsvoice.extension.settings.RestartPrompt;
 import app.mapsvoice.extension.settings.SettingsPage;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -174,19 +176,14 @@ public final class VoiceEngineSettings {
     }
 
     private static void play(Activity host, File sentence) {
-        MediaPlayer player = new MediaPlayer();
-        try {
-            player.setDataSource(sentence.getPath());
+        MediaPlayer player = BydNavigationVoice.patched() ? new BydVoicePlayer() : new MediaPlayer();
+        try (FileInputStream file = new FileInputStream(sentence)) {
+            player.setDataSource(file.getFD());
             AudioAttributes directions = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
             player.setOnCompletionListener(MediaPlayer::release);
-            if (BydNavigationVoice.patched()) {
-                BydNavigationVoice.setAudioAttributes(player, directions);
-                BydNavigationVoice.prepare(player);
-            } else {
-                player.setAudioAttributes(directions);
-                player.prepare();
-            }
+            player.setAudioAttributes(directions);
+            player.prepare();
             player.start();
         } catch (Throwable error) {
             player.release();

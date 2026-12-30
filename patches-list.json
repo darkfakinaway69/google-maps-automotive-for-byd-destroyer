@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.3-dev.8",
+  "version": "1.5.3-dev.9",
   "patches": [
     {
       "name": "Android 10 support",
@@ -124,7 +124,7 @@
     },
     {
       "name": "BYD navigation voice volume",
-      "description": "Directions come from the driver's side at the BYD head unit's navigation volume, so turning the music down no longer makes Maps quiet. All speakers instead: Settings → BYD Settings → Voice. Other head units keep Maps' own volume.",
+      "description": "Directions use the BYD head unit's navigation volume, so turning the music down no longer makes Maps quiet. Media volume instead: Settings → BYD Settings → Voice. Other head units keep Maps' own volume.",
       "default": true,
       "category": null,
       "compatiblePackages": [

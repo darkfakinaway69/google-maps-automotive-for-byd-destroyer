@@ -100,7 +100,7 @@ public final class BydSettings {
                             List<SettingsPage.Row> voice = new ArrayList<>();
                             if (VoiceEngineSettings.patched()) VoiceEngineSettings.addRows(host, voice);
                             if (BydNavigationVoice.patched()) {
-                                voice.add(SettingsPage.Row.header("Speakers"));
+                                voice.add(SettingsPage.Row.header("Volume"));
                                 BydNavigationVoice.addRows(host, voice);
                             }
                             return voice;
