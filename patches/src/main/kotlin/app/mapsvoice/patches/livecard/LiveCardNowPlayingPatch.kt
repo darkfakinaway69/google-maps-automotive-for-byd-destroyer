@@ -95,7 +95,7 @@ private fun musicApps(value: String) = value.split(',', ';', ' ', '\n', '\t').ma
 @Suppress("unused")
 val liveCardNowPlayingPatch = patch(
     name = "Live card: Now playing",
-    description = "Shows the song playing in any music app on the map, with its buttons. Lyrics for YouTube Music; for " +
+    description = "Shows the song playing in any music app, or the car's radio, on the map, with its buttons. Lyrics for YouTube Music; for " +
         "Spotify, also patch Spotify with \"Live card: Now playing support\". Turn it on in BYD Settings, Live cards.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)

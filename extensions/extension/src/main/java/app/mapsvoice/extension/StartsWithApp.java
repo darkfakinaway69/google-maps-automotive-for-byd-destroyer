@@ -7,7 +7,7 @@ import android.net.Uri;
 
 /**
  * Part of the extension that Android starts with the app, before any of the app's own code: Android creates an app's content
- * providers first. It has no data to give.
+ * providers first. It has no data to give, unless one says so itself.
  */
 public abstract class StartsWithApp extends ContentProvider {
     @Override
@@ -20,12 +20,12 @@ public abstract class StartsWithApp extends ContentProvider {
     protected abstract void started();
 
     @Override
-    public final Cursor query(Uri from, String[] columns, String where, String[] values, String order) {
+    public Cursor query(Uri from, String[] columns, String where, String[] values, String order) {
         return null;
     }
 
     @Override
-    public final String getType(Uri of) {
+    public String getType(Uri of) {
         return null;
     }
 

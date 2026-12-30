@@ -58,14 +58,14 @@ Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'
 | Faster Maps | Less work for the processor, and Maps opens faster. |
 | MicroG-RE support | Runs without Google Play services. |
 | Android 10 support | Runs on Android 10 and 11. |
-| Patch log | For the developer. Leave it off unless asked. |
+| Patch log | A log to share when something goes wrong. It records nothing until you turn it on. |
 
 ## Install
 
 1. Install [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer**.
 2. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer`
 3. Patch Google Maps Automotive in **expert mode** and install it.
-4. Turn on what you want in Maps: **Settings → BYD Settings**. **Now playing** works as it is with patched music apps. For unpatched ones, tap **ADB access** on its page (optional).
+4. Turn on what you want in Maps: **Settings → BYD Settings**. **Now playing** works as it is with patched music apps. For the radio and unpatched ones, tap **Allow ADB access** on its page.
 
 **Empty map?** Untick Morphe MicroG under **Disable Autostart**, open it once and restart the head unit. If that doesn't help, install the large `microg-<version>.apk`.
 

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.3-dev.9",
+  "version": "1.5.3",
   "patches": [
     {
       "name": "Android 10 support",
@@ -244,7 +244,7 @@
     },
     {
       "name": "Live card: Now playing",
-      "description": "Shows the song playing in any music app on the map, with its buttons. Lyrics for YouTube Music; for Spotify, also patch Spotify with \"Live card: Now playing support\". Turn it on in BYD Settings, Live cards.",
+      "description": "Shows the song playing in any music app, or the car's radio, on the map, with its buttons. Lyrics for YouTube Music; for Spotify, also patch Spotify with \"Live card: Now playing support\". Turn it on in BYD Settings, Live cards.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -394,8 +394,8 @@
     },
     {
       "name": "Patch log",
-      "description": "For the developer only: don't select it unless the developer asks you to. Adds a \"Maps log\" icon. From it you can turn on a log of what Maps and its patches do (and crashes), view it, and save it to the Download folder to check problems.",
-      "default": false,
+      "description": "Adds Patch log to BYD Settings: a log of what Maps and its patches do (and crashes), to view, save or share when something goes wrong. It records nothing until you turn it on.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {

@@ -2,7 +2,7 @@ package app.mapsvoice.extension.patchlog;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -40,8 +40,8 @@ import java.util.regex.Pattern;
  * The "Patch log" patch: when turned on, records the app's log (everything it writes to Android's log, including
  * what the other patches write, and crashes) to a file in the app's own storage, so problems can be checked later.
  *
- * Recording starts when the app starts ({@link PatchLogStarter}). The log screen ({@link PatchLogActivity}, the
- * "... log" icon) turns it on or off, shows the log, saves it to the Download folder, shares or clears it.
+ * Recording starts when the app starts ({@link PatchLogStarter}). Its menu (BYD Settings, or {@link PatchLogActivity})
+ * turns it on or off, shows the log, saves it to the Download folder, shares or clears it.
  */
 public final class PatchLog {
     static final String TAG = "PatchLog";
@@ -52,12 +52,30 @@ public final class PatchLog {
     private static final int THEME = android.R.style.Theme_DeviceDefault_Dialog_Alert;
     private static final Pattern TIME = Pattern.compile("^(\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\.\\d\\d\\d)");
 
+    /** Android's complaint about a number that names nothing. Harmless, and it was three quarters of the log in the owner's car. */
+    private static final String NOISE = ": Invalid ID 0x00";
+
+    /** The dialog shown last. */
+    private static AlertDialog open;
     private static Thread reader;
     private static Process logcat;
     private static OutputStream out;
     private static boolean crashCatcher;
 
     private PatchLog() {
+    }
+
+    /** Turned on by the Patch log patch: it is in BYD Settings. */
+    public static boolean patched() {
+        return false;
+    }
+
+    public static String summary(Context context) {
+        return isOn(context) ? "Recording" : "Off";
+    }
+
+    public static void openMenu(Activity host) {
+        showMenu(host, () -> { });
     }
 
     // Recording.
@@ -145,7 +163,7 @@ public final class PatchLog {
             String line;
             while ((line = lines.readLine()) != null) {
                 if (reader != Thread.currentThread()) break;
-                write(app, line);
+                if (!line.contains(NOISE)) write(app, line);
             }
         } catch (Throwable error) {
             Log.w(TAG, "log reader stopped", error);
@@ -217,6 +235,12 @@ public final class PatchLog {
 
     // The log screen.
 
+    /** Its screen goes away: the dialog on it too. */
+    static void closeDialog() {
+        if (open != null && open.isShowing()) open.dismiss();
+        open = null;
+    }
+
     /** The menu of the log screen. [done] runs when the person leaves the screen. */
     static void showMenu(Activity host, Runnable done) {
         boolean on = isOn(host);
@@ -229,7 +253,7 @@ public final class PatchLog {
                 "Share",
                 "Clear log",
         };
-        new AlertDialog.Builder(host, THEME)
+        open = new AlertDialog.Builder(host, THEME)
                 .setTitle(appName(host) + " patch log (" + (size + 1023) / 1024 + " KB)")
                 .setItems(items, (dialog, which) -> {
                     switch (which) {
@@ -278,7 +302,7 @@ public final class PatchLog {
         ScrollView scroll = new ScrollView(host);
         scroll.addView(view);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
-        new AlertDialog.Builder(host, THEME)
+        open = new AlertDialog.Builder(host, THEME)
                 .setTitle("Patch log (newest at the end)")
                 .setView(scroll)
                 .setPositiveButton("Back", (dialog, which) -> showMenu(host, done))
@@ -288,9 +312,8 @@ public final class PatchLog {
     }
 
     private static void saveToDownloads(Activity host, Runnable done) {
-        String name = appName(host).toLowerCase(Locale.ROOT).replace(' ', '-') + "-patch-log-"
-                + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()) + ".txt";
-        byte[] bytes = (about(host) + "\n\n" + read(host, Integer.MAX_VALUE)).getBytes(StandardCharsets.UTF_8);
+        String name = fileName(host);
+        byte[] bytes = wholeLog(host);
         String where;
         try {
             if (Build.VERSION.SDK_INT >= 29) {
@@ -329,21 +352,36 @@ public final class PatchLog {
         if (where != null) message(host, done, "Saved", "The log is saved as:\n" + where);
     }
 
+    /** The whole log as a text file (as a message's text it was cut off and hard to read). */
     private static void share(Activity host, Runnable done) {
-        Intent send = new Intent(Intent.ACTION_SEND)
-                .setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, appName(host) + " patch log")
-                .putExtra(Intent.EXTRA_TEXT, about(host) + "\n\n" + read(host, 60 * 1024));
         try {
+            File folder = shareDir(host), file = new File(folder, fileName(host));
+            folder.mkdirs();
+            // The app that got an earlier one may still be reading it, so only old ones go.
+            File[] earlier = folder.listFiles();
+            if (earlier != null) for (File one : earlier) {
+                if (System.currentTimeMillis() - one.lastModified() > 24 * 60 * 60 * 1000L) one.delete();
+            }
+            try (OutputStream stream = new FileOutputStream(file)) {
+                stream.write(wholeLog(host));
+            }
+            Uri uri = PatchLogStarter.uri(host, file);
+            Intent send = new Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, appName(host) + " patch log")
+                    .putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            send.setClipData(ClipData.newRawUri(file.getName(), uri));
             host.startActivity(Intent.createChooser(send, "Share the log"));
             showMenu(host, done);
-        } catch (ActivityNotFoundException error) {
-            message(host, done, "Share", "No app can receive it. Use \"Save to Download folder\" instead.");
+        } catch (Throwable error) {
+            Log.w(TAG, "not shared", error);
+            message(host, done, "Share", "The log couldn't be shared. Use \"Save to Download folder\" instead.");
         }
     }
 
     private static void confirmClear(Activity host, Runnable done) {
-        new AlertDialog.Builder(host, THEME)
+        open = new AlertDialog.Builder(host, THEME)
                 .setTitle("Clear log")
                 .setMessage("Delete the recorded log?")
                 .setPositiveButton("Clear", (dialog, which) -> {
@@ -360,7 +398,7 @@ public final class PatchLog {
     }
 
     private static void message(Activity host, Runnable done, String title, String text) {
-        new AlertDialog.Builder(host, THEME)
+        open = new AlertDialog.Builder(host, THEME)
                 .setTitle(title)
                 .setMessage(text)
                 .setPositiveButton("Back", (dialog, which) -> showMenu(host, done))
@@ -397,6 +435,20 @@ public final class PatchLog {
         } catch (Throwable error) {
             return "";
         }
+    }
+
+    private static byte[] wholeLog(Context context) {
+        return (about(context) + "\n\n" + read(context, Integer.MAX_VALUE)).getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static String fileName(Context context) {
+        return appName(context).toLowerCase(Locale.ROOT).replace(' ', '-') + "-patch-log-"
+                + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()) + ".txt";
+    }
+
+    /** The files given to other apps by Share ({@link PatchLogStarter} hands them out). */
+    static File shareDir(Context context) {
+        return new File(context.getCacheDir(), "patch-log-share");
     }
 
     private static String about(Context context) {

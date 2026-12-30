@@ -68,7 +68,7 @@ public final class NowPlayingSettings {
             boolean car = CarInfo.KEY.equals(card);
             boolean on = car ? preferences.getBoolean(CarInfo.KEY, false) : LiveApps.musicOn(preferences);
             rows.add(SettingsPage.Row.open(car ? CarInfo.TITLE : LiveApps.MUSIC_TITLE, !on ? "Not shown"
-                    : car || MusicAccess.given(host) ? "Shown" : "Shown, for patched music apps", () -> openCard(host, card)));
+                    : car || MusicAccess.given(host) ? "Shown" : "Shown. Radio and unpatched music apps need ADB access", () -> openCard(host, card)));
         }
         rows.add(SettingsPage.Row.note("Tap a card for its settings."));
     }
@@ -95,7 +95,7 @@ public final class NowPlayingSettings {
         final Runnable refresh = () -> { if (page[0] != null) page[0].refresh(); };
         page[0] = SettingsPage.open(host, null, LiveApps.MUSIC_TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
-            rows.add(SettingsPage.Row.toggle("Show this card", "The song playing, with its buttons and lyrics",
+            rows.add(SettingsPage.Row.toggle("Show this card", "The song or radio station playing, with its buttons and lyrics",
                     LiveApps.musicOn(preferences), value -> {
                         LiveApps.setMusic(preferences, value);
                         // Whether the music apps are patched is known once they answered. Never asks for access by itself (owner).
@@ -107,11 +107,12 @@ public final class NowPlayingSettings {
         });
     }
 
-    /** Which music apps the card can follow: patched ones as they are, others with the optional access. */
+    /** What the card can follow: patched music apps as they are; the radio and unpatched ones with ADB access (owner, 2026-12-30). */
     private static void addAccessRows(Activity host, List<SettingsPage.Row> rows, Runnable refresh) {
         boolean given = MusicAccess.given(host), blocked = given && NowPlaying.musicAccessBlocked();
         boolean sees = given && !blocked;
-        rows.add(SettingsPage.Row.header("Music apps"));
+        rows.add(SettingsPage.Row.header("Radio and music apps"));
+        rows.add(SettingsPage.Row.info("Radio", sees ? "Works" : blocked ? "Doesn't work on this head unit" : "Needs ADB access"));
         Boolean youTube = NowPlaying.musicAppPatched(MusicApps.YOUTUBE_MUSIC), spotify = NowPlaying.musicAppPatched(MusicApps.SPOTIFY);
         rows.add(SettingsPage.Row.info("YouTube Music", Boolean.TRUE.equals(youTube) ? "Patched: works without ADB access"
                 : sees ? "Works, with lyrics"
@@ -120,17 +121,18 @@ public final class NowPlayingSettings {
         rows.add(SettingsPage.Row.info("Spotify", Boolean.TRUE.equals(spotify) ? "Patched: works without ADB access, with lyrics"
                 : (Boolean.FALSE.equals(spotify) ? "Not patched: " : "Unpatched Spotify: ") + (sees ? "" : "needs ADB access, ")
                 + "has no lyrics, and some buttons may not work. Best patched"));
+        rows.add(SettingsPage.Row.note("Patched: with the patch Live card: Now playing support."));
+        rows.add(SettingsPage.Row.header("ADB access"));
         String[] only = NowPlaying.musicApps();
         if (blocked) {
-            rows.add(SettingsPage.Row.info("ADB access: blocked by this head unit", "Only patched music apps work"));
+            rows.add(SettingsPage.Row.info("Blocked by this head unit", "Only patched music apps work"));
         } else if (given) {
-            rows.add(SettingsPage.Row.info("ADB access: allowed", only.length == 0 ? "The card follows any music app"
+            rows.add(SettingsPage.Row.info("Allowed", only.length == 0 ? "The card follows the radio and any music app"
                     : "Limited by the Music apps patch option to: " + String.join(", ", only)));
         } else {
-            rows.add(SettingsPage.Row.open("ADB access (optional)", "For unpatched music apps. Tap to allow",
+            rows.add(SettingsPage.Row.open("Allow ADB access", "Needed for Radio, and for YouTube Music and Spotify when not patched",
                     () -> MusicAccessPrompt.ask(host, refresh)));
         }
-        rows.add(SettingsPage.Row.note("Patched: with the patch Live card: Now playing support."));
     }
 
     /** Where YouTube Music's lyrics come from: a choice only when it is patched, as it then sends Third-party lyrics too. */

@@ -41,7 +41,7 @@ final class MusicAccessPrompt {
             return;
         }
         builder(host, "Let Maps see what's playing?",
-                "Android calls this notification access. It is how Maps can follow the music player. Your notifications stay "
+                "Android calls this notification access. It is how Maps can follow the radio and unpatched music apps. Your notifications stay "
                         + "unread.\n\nIf the car asks \"Allow USB debugging?\", tap Allow.")
                 .setPositiveButton("Continue", (dialog, which) -> viaAdb(host, done))
                 .setNegativeButton("Not now", null)

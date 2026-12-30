@@ -14,6 +14,7 @@ import app.mapsvoice.extension.VoiceEngineSettings;
 import app.mapsvoice.extension.livecard.nowplaying.NowPlayingSettings;
 import app.mapsvoice.extension.maps.byd.BydGps;
 import app.mapsvoice.extension.maps.byd.BydNavigationVoice;
+import app.mapsvoice.extension.patchlog.PatchLog;
 import app.mapsvoice.extension.maps.byd.HybridBattery;
 import app.mapsvoice.extension.maps.display.DisplaySize;
 import app.mapsvoice.extension.maps.speed.FasterMaps;
@@ -115,6 +116,7 @@ public final class BydSettings {
                     () -> DisplaySize.openPage(host)));
             if (FasterMaps.patched()) rows.add(SettingsPage.Row.open(FasterMaps.TITLE, FasterMaps.summary(host),
                     () -> FasterMaps.openPage(host)));
+            if (PatchLog.patched()) rows.add(SettingsPage.Row.open("Patch log", PatchLog.summary(host), () -> PatchLog.openMenu(host)));
             if (rows.isEmpty()) rows.add(SettingsPage.Row.info("No settings", "None of the patches here has settings"));
             return rows;
         });
@@ -129,6 +131,7 @@ public final class BydSettings {
         if (BydGps.patched()) list.add("GPS");
         if (DisplaySize.patched()) list.add("Display");
         if (FasterMaps.patched()) list.add(FasterMaps.TITLE);
+        if (PatchLog.patched()) list.add("Patch log");
         return list;
     }
 

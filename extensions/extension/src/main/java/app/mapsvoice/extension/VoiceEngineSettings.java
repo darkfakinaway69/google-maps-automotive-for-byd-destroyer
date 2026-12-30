@@ -3,7 +3,6 @@ package app.mapsvoice.extension;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.speech.tts.TextToSpeech;
@@ -12,6 +11,7 @@ import android.util.Log;
 
 import app.mapsvoice.extension.maps.byd.BydNavigationVoice;
 import app.mapsvoice.extension.maps.byd.BydVoicePlayer;
+import app.mapsvoice.extension.patchlog.PatchLog;
 import app.mapsvoice.extension.settings.RestartPrompt;
 import app.mapsvoice.extension.settings.SettingsPage;
 
@@ -115,18 +115,7 @@ public final class VoiceEngineSettings {
                 .setMessage(text.toString())
                 .setPositiveButton("Close", null)
                 .setNeutralButton("Refresh", (dialog, which) -> showStatus(host));
-        // The "Patch log" patch's log screen, when that patch is in Maps too (named, not linked, so that patch can be
-        // removed on its own).
-        Intent log = new Intent().setClassName(host, "app.mapsvoice.extension.patchlog.PatchLogActivity");
-        if (host.getPackageManager().resolveActivity(log, 0) != null) {
-            status.setNegativeButton("Patch log", (dialog, which) -> {
-                try {
-                    host.startActivity(log);
-                } catch (Throwable error) {
-                    Log.w(VoiceEngine.TAG, "Patch log screen failed", error);
-                }
-            });
-        }
+        if (PatchLog.patched()) status.setNegativeButton("Patch log", (dialog, which) -> PatchLog.openMenu(host));
         status.show();
     }
 
@@ -175,13 +164,20 @@ public final class VoiceEngineSettings {
         }
     }
 
+    /** Held while it plays: Android cuts off a player that nobody holds. */
+    private static MediaPlayer testing;
+
     private static void play(Activity host, File sentence) {
         MediaPlayer player = BydNavigationVoice.patched() ? new BydVoicePlayer() : new MediaPlayer();
         try (FileInputStream file = new FileInputStream(sentence)) {
             player.setDataSource(file.getFD());
             AudioAttributes directions = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
-            player.setOnCompletionListener(MediaPlayer::release);
+            player.setOnCompletionListener(over -> {
+                over.release();
+                if (testing == over) testing = null;
+            });
+            testing = player;
             player.setAudioAttributes(directions);
             player.prepare();
             player.start();

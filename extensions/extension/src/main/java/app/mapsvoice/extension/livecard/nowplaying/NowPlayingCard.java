@@ -324,7 +324,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The song has no lyrics. A new song keeps the last one's until it is known. */
     private boolean bare;
     private String bareSong;
-    /** The car's radio plays: it has no length and no lyrics, so its card is always the small one (owner, 2026-12-30). */
+    /** The car's radio plays: it has no length and no lyrics, so its card is always a third (owner, 2026-12-30). */
     private boolean radio;
     private final Runnable foundBare = () -> setBare(true);
 
@@ -346,14 +346,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private void setBare(boolean now) {
         if (bare == now) return;
-        if (dragging || dividing || morphing) {   // once the finger is off, or the card has its new shape
+        if (dragging || dividing || morphing && !(radio && now)) {   // once the finger is off, or the card has its new shape
             main.postDelayed(() -> { if (now == (bareSong != null)) setBare(now); }, 400);
             return;
         }
         Log.i("MapsNowPlaying", now ? "card: a third at most, no lyrics" : "card: as chosen");
         if (closed || car || !hasSong) {
             bare = now;
-        } else if (splitOn()) {
+            applySize();   // its contents too: the radio came up as the large card, with a seek bar (owner, 2026-12-30)
+        } else if (splitOn() && !morphing) {
             moveSplit(() -> {
                 bare = now;
                 applySize();
@@ -601,7 +602,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
         int gap = dp(SPLIT_GAP_DP), room = Math.max(0, h - gap), carMin = carThirdHeight(), u = third(h);
         // A third and two thirds; while the line is dragged, where the finger is.
-        int music = dividing && dividerMoved ? Math.round(musicShare * room) : carLarger() ? u : room - u;
+        int music = dividing && dividerMoved && !radio ? Math.round(musicShare * room) : carLarger() ? u : room - u;
         music = Math.max(Math.min(music, room - carMin), Math.min(thirdContentHeight(), room));
         boolean thirdCard = music * 2 < room;
         int carPart = room - music;
@@ -1494,7 +1495,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         int st = s == null ? PlaybackState.STATE_NONE : s.getState();
         boolean show = !TextUtils.isEmpty(songTitle) && st != PlaybackState.STATE_NONE
                 && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_ERROR;
-        RadioStation station = show ? RadioStation.of(player.connectedPackage(), songTitle) : null;
+        RadioStation station = show ? RadioStation.of(player.connectedPackage(), songTitle, m) : null;
         radio = station != null;
         if (radio && !bare && (closed || car || !hasSong)) {   // comes in small, instead of shrinking right away
             bare = true;
@@ -1534,6 +1535,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         visible(thirdArtist, hasArtist ? VISIBLE : GONE);
 
         duration = radio ? 0 : Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
+        visible(progress, radio ? INVISIBLE : VISIBLE);   // nothing to seek in
         progress.setEnabled(duration > 0 && Player.can(s, PlaybackState.ACTION_SEEK_TO));
         text(total, duration > 0 ? time(duration) : "");
 
@@ -1553,6 +1555,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         showLyrics();
         main.removeCallbacks(tick);
         if (playing && !radio) main.postDelayed(tick, TICK_MS);
+        if (!morphing && !closed && !car && isThird() != shownThird) applySize();   // never one size with the other's contents
     }
 
     /** Sets [t] only if it differs (setting the same text again lays the card out again). */
