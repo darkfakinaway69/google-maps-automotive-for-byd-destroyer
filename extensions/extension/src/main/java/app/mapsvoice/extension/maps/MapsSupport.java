@@ -14,8 +14,8 @@ import android.provider.Settings;
 import android.util.Log;
 
 /**
- * Runtime side of the "MicroG-RE support" patch for Google Maps Automotive: the location service MicroG answers
- * to, whether Android has the car library, and the start-up check that MicroG is there.
+ * Runtime side of the "MicroG-RE support" patch for Google Maps Automotive: the name of MicroG's location service,
+ * and the start-up check that MicroG is there.
  */
 @SuppressWarnings("unused")
 public final class MapsSupport {
@@ -25,12 +25,7 @@ public final class MapsSupport {
     public static final String MICROG = "app.morphe.android.gms";
     /** MicroG 7 and older (MicroG-RE): it stays installed next to 8.0, and Maps can't use it. */
     private static final String OLD_MICROG = "app.revanced.android.gms";
-    private static final String GOOGLE_LOCATION_ACTION =
-            "com.google.android.location.internal.GoogleLocationManagerService.START";
-    private static final String MICROG_LOCATION_ACTION =
-            "app.morphe.android.location.internal.GoogleLocationManagerService.START";
 
-    private static Boolean carLibrary;
     private static boolean checked;
 
     private MapsSupport() {
@@ -39,49 +34,27 @@ public final class MapsSupport {
     // ---- Location ----
 
     /**
-     * Injection point: the location service action Maps binds to in Play services, now MicroG. MicroG versions
-     * answer to Google's name or to their own; the one MicroG has wins. Not cached: MicroG can be updated
-     * while Maps runs.
+     * Injection point: where Maps names the location service it wants from Play services. Each MicroG listens to one
+     * name for it, Google's or its own version of it, and an update can change which: so MicroG is asked every time.
+     *
+     * @return the name to use, [google] itself unless MicroG knows only its own.
      */
-    public static String locationAction() {
+    public static String locationService(String google) {
+        Context context = application();
+        if (context == null || microGHas(context, google)) return google;
+        String own = google.replaceFirst("com\\.google", "app.morphe");
+        return microGHas(context, own) ? own : google;
+    }
+
+    private static boolean microGHas(Context context, String service) {
         try {
-            Context context = application();
-            if (context != null) {
-                PackageManager packages = context.getPackageManager();
-                if (answers(packages, GOOGLE_LOCATION_ACTION)) return GOOGLE_LOCATION_ACTION;
-                if (answers(packages, MICROG_LOCATION_ACTION)) return MICROG_LOCATION_ACTION;
+            for (ResolveInfo found : context.getPackageManager().queryIntentServices(new Intent(service).setPackage(MICROG), 0)) {
+                if (found.serviceInfo.exported) return true;
             }
-        } catch (RuntimeException error) {
-            Log.w(TAG, "location action", error);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "asking MicroG for " + service, e);
         }
-        return GOOGLE_LOCATION_ACTION;
-    }
-
-    private static boolean answers(PackageManager packages, String action) {
-        ResolveInfo service = packages.resolveService(new Intent(action).setPackage(MICROG), 0);
-        return service != null && service.serviceInfo != null && service.serviceInfo.enabled
-                && service.serviceInfo.exported && MICROG.equals(service.serviceInfo.packageName);
-    }
-
-    // ---- Car library ----
-
-    /**
-     * Whether Android has its car library (android.car), which Android Automotive OS has and a BYD head unit on plain
-     * Android does not. Maps' Car.createCar calls go through a bridge that answers "no car service" without it.
-     */
-    public static boolean hasCarLibrary() {
-        if (carLibrary == null) {
-            boolean found;
-            try {
-                Class.forName("android.car.Car", false, MapsSupport.class.getClassLoader());
-                found = true;
-            } catch (Throwable missing) {
-                found = false;
-            }
-            carLibrary = found;
-            if (!found) Log.i(TAG, "No car library (android.car): Maps runs without the car service");
-        }
-        return carLibrary;
+        return false;
     }
 
     // ---- MicroG check ----
@@ -105,7 +78,7 @@ public final class MapsSupport {
             }
             if (!installed) {
                 boolean old = isInstalled(packages, OLD_MICROG);
-                show(activity, old ? "Maps needs MicroG 8.0" : "Morphe MicroG is not installed", missingText(old), null);
+                show(activity, old ? "Maps needs MicroG 8.0" : "Maps needs Morphe MicroG", missingText(old), null);
             } else if (!enabled) {
                 show(activity, "Morphe MicroG is turned off",
                         "Maps needs Morphe MicroG for sign-in, location and traffic. Turn it on in Settings > Apps.",

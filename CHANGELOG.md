@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.3-dev.7
+
+Test version.
+
+### New
+
+- **Low tyre alert:** a notice on the map when a tyre is under 28 psi (190 kPa). Turn it on in **BYD Settings → Live cards**. Needs BYD Destroyer Services.
+
+### Changed
+
+- Clearer texts in **Display size**, **GPS** and the restart question.
+
 ## 1.5.3-dev.3
 
 Test version.

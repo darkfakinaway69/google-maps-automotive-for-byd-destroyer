@@ -8,8 +8,8 @@ import android.util.Log;
 
 /**
  * For a setting Maps reads only when it starts (owner, 2026-12-20: "it should ask the user to restart"): saved at once,
- * then a question whether to restart Maps now. Restart now: Maps closes and opens again by itself; Later: it applies the
- * next time Maps starts.
+ * then a question whether to restart Maps now. Restart now: Maps closes and opens again by itself; Later: it waits for
+ * the next start.
  */
 public final class RestartPrompt {
     private static final String TAG = "MapsSettings";
@@ -22,9 +22,22 @@ public final class RestartPrompt {
         if (host == null || host.isFinishing()) return;
         new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
                 .setTitle("Restart Maps?")
-                .setMessage(what + ": " + why + " Active navigation stops.")
+                .setMessage(what + ": " + why + " A route you are driving ends.")
                 .setPositiveButton("Restart now", (dialog, which) -> restart(host))
                 .setNegativeButton("Later", null)
+                .show();
+    }
+
+    /** The same, but asked before: [choice] is kept by [save] only with a yes. */
+    public static void before(Activity host, String title, String choice, Runnable save) {
+        new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
+                .setTitle(title)
+                .setMessage(choice + "\n\nMaps has to restart for this. A route you are driving ends.")
+                .setPositiveButton("Restart now", (dialog, which) -> {
+                    save.run();
+                    restart(host);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 

@@ -24,9 +24,9 @@ import app.mapsvoice.extension.settings.SettingsPage;
  * takes; what that leaves of the battery and the fuel is worked out by BYD Destroyer Services, from what it learned of this car
  * ({@link EnergyFeed#arrival}; owner, 2026-12-27: nothing about the hybrid is worked out or set in Maps). Maps shows every
  * battery-on-arrival percentage (guidance card, stops, search) through one constructor; the patch passes its text through
- * {@link #arrivalText};</li>
- * <li>charging stops: Maps adds them by itself on a route longer than the battery. With "By fuel" (the default; was "Don't add") Google's
- * flag for that is off ({@link #daisyChain}), so Maps plans without them; a charger can still be added by search.</li>
+ * {@link #onArrival};</li>
+ * <li>charging stops: an electric car gets some put into any route its battery can't do. "By fuel" (what it starts with) keeps
+ * them out ({@link #withoutChargingStops}); Maps still finds chargers when asked.</li>
  * </ul>
  * The text reads "🔋 25% · ⛽ 62%"; the fuel can be hidden in BYD Settings → EV/Hybrid → Fuel on arrival.
  * <p>
@@ -61,9 +61,9 @@ public final class HybridBattery {
     private static final Pattern PERCENT = Pattern.compile("([-−]?)(\\d{1,3}(?:[.,'\u2019\\u00A0\\u202F]\\d{3})+|\\d+)(\\s*%)");
 
     private static volatile String lastLog;
-    /** Whether Maps adds charging stops, as this process read it first (null before). */
+    /** The charging-stops setting Maps started with; null until it was needed. */
     private static volatile Boolean stopsAtStart;
-    private static volatile int googleStops = -1;
+    private static volatile Boolean stopsKeptOut;
     private static volatile boolean alertLogged;
     /** Maps' own reader of a route's battery on arrival (kept for the patched alert check, which asks it). */
     private static volatile Object figures;
@@ -128,7 +128,7 @@ public final class HybridBattery {
         return mode() == SERVICES && EnergyFeed.isHybrid();
     }
 
-    /** The stored choice: whether Maps adds charging stops by itself (default: no). */
+    /** What is set for charging stops: true lets Maps plan them like for an EV; false unless chosen. */
     static boolean mapsAddsStops() {
         SharedPreferences p = prefs();
         return p != null && p.getBoolean(KEY_STOPS, false);
@@ -198,12 +198,12 @@ public final class HybridBattery {
     }
 
     /** The end of Maps' battery-on-arrival constructor: its percentage text, in Hybrid with Services' figures. */
-    public static CharSequence arrivalText(Object icon, CharSequence text) {
-        return arrivalText(text, true);
+    public static CharSequence onArrival(CharSequence maps) {
+        return figures(maps, true);
     }
 
     /** [route]: a figure of Maps' own for a route, which Services compares with what the car really uses (not the alert's, from Google's server). */
-    private static CharSequence arrivalText(CharSequence text, boolean route) {
+    private static CharSequence figures(CharSequence text, boolean route) {
         try {
             if (text == null || !useHybrid()) return text;
             String s = text.toString();
@@ -221,39 +221,16 @@ public final class HybridBattery {
                 lastLog = note;
                 Log.i(TAG, note);
             }
-            // The battery first, then the fuel (owner, 2026-12-27), each with its icon before its number. Maps' own battery icon
-            // comes right after the text, where it would now stand beside the fuel: it is left out then ({@link #arrivalIcon}).
             if (fuel < 0) return s.substring(0, m.start()) + estimate + m.group(3) + s.substring(m.end());
-            android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(s.substring(0, m.start()));
-            icon(b, BatteryGlyph.FALLBACK, new BatteryGlyph(estimate));
-            b.append(" ").append(String.valueOf(estimate)).append(m.group(3)).append(s.substring(m.end())).append(" \u00B7 ");
-            icon(b, FuelIcon.FALLBACK, new FuelIcon());
-            b.append(" ").append(String.valueOf(fuel)).append(m.group(3));
-            return b;
+            return new BatteryAndFuel(s.substring(0, m.start()), estimate, m.group(3), s.substring(m.end()), fuel);
         } catch (Throwable t) {
             return text;
         }
     }
 
-    private static void icon(android.text.SpannableStringBuilder b, String character, Object drawn) {
-        int at = b.length();
-        b.append(character);
-        b.setSpan(drawn, at, b.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-    }
-
-    /** After {@link #arrivalText}: Maps' battery icon, or none where the text has one beside its battery percentage. */
-    public static Object arrivalIcon(Object icon, CharSequence text) {
-        try {
-            if (text instanceof android.text.Spanned
-                    && ((android.text.Spanned) text).getSpans(0, text.length(), BatteryGlyph.class).length > 0) return null;
-        } catch (Throwable ignored) {
-        }
-        return icon;
-    }
-
     /**
      * The place card's sentences, "Arrive with 20%" and "Return with 9%" (owner's photo, 2026-12-20: on a hybrid the
-     * engine keeps the battery, so 9% never happens): in Hybrid the same figures as [arrivalText],
+     * engine keeps the battery, so 9% never happens): in Hybrid the same figures as [onArrival],
      * with the fuel after it ("Arrive with 25% · ⛽ 52%"). Plain text: these are Strings; {@link ArrivalRows} draws the
      * icons, with the battery's beside its percentage instead of before the words. With "Return with" turned off, that sentence is
      * marked, and {@link ArrivalRows} takes its row away.
@@ -291,7 +268,7 @@ public final class HybridBattery {
         try {
             if (text == null || !useHybrid() || text.toString().indexOf('%') < 0) return text;
             // A sentence, without an icon: the battery, the words after it, then the fuel.
-            CharSequence changed = arrivalText(text, false);
+            CharSequence changed = figures(text, false);
             if (!(changed instanceof android.text.SpannableStringBuilder)) return changed;
             android.text.SpannableStringBuilder b = (android.text.SpannableStringBuilder) changed;
             BatteryGlyph[] glyph = b.getSpans(0, b.length(), BatteryGlyph.class);
@@ -415,20 +392,17 @@ public final class HybridBattery {
         return !fuelAlert ? alertText(maps) : maps == null ? null : "Consider a stop for fuel";
     }
 
-    /** Google's "add charging stops" flag at each of its returns: off when Off or Hybrid with "By fuel", else Google's. */
-    public static boolean daisyChain(boolean google) {
+    /** Injection point: Google's switch for adding charging stops is asked. Whether it is off whatever Google says: with Off, and "By fuel". */
+    public static boolean withoutChargingStops() {
         try {
-            if (mode() == OFF) return false;
-            boolean result = google && !dontAddStops();
-            int value = (google ? 1 : 0) | (result ? 2 : 0);
-            if (googleStops != value) {
-                googleStops = value;
-                Log.i(TAG, "Google's automatic charging stops " + (google ? "on" : "off")
-                        + (result == google ? "" : ", turned off (by fuel)"));
+            boolean without = mode() == OFF || dontAddStops();
+            if (stopsKeptOut == null || stopsKeptOut != without) {
+                stopsKeptOut = without;
+                Log.i(TAG, "automatic charging stops: " + (without ? "none" : "as Google says"));
             }
-            return result;
+            return without;
         } catch (Throwable t) {
-            return google;
+            return false;
         }
     }
 

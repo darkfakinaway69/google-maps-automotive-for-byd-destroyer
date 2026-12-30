@@ -10,21 +10,21 @@ import android.util.Log;
 
 import app.mapsvoice.extension.settings.SettingsPage;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Maps' spoken directions on the BYD head unit's navigation volume (patch "BYD navigation voice volume"). Based on
- * fangkampanat's "BYD navigation volume" (github.com/fangkampanat/google-maps-automotive-patches, GPL-3.0).
+ * Maps' spoken directions on the BYD head unit's navigation volume (patch "BYD navigation voice volume").
  * <p>
  * Maps plays its voice and alert sounds with MediaPlayer, as navigation guidance on the music stream. BYD's DiLink
- * routes that by the music stream, so the voice followed the media volume: turn the music down and Maps went quiet.
- * DiLink has its own navigation stream (14) with a volume of its own (the navigation volume in the car's sound
- * settings, and the volume keys while Maps speaks). Every MediaPlayer stream or attributes call in Maps goes through
- * here, and the player gets stream 14 when the head unit has it.
+ * routes that by the music stream, and whoever turned the music down no longer heard the directions.
+ * DiLink has a stream for navigation (14), which has its own slider (the navigation volume in the car's sound
+ * settings, and the volume keys while Maps speaks). A player takes the last stream it was told before it gets ready, so
+ * {@link #prepare}, which Maps calls to get one ready, tells it stream 14 first.
  * <p>
  * Whether stream 14 is there is asked once per process (a volume range on BYD); elsewhere, or if the player refuses it,
- * Maps' own call runs unchanged, with its own errors. Logs to the patch log (tag BydVoice).
+ * the player keeps what Maps told it. Logs to the patch log (tag BydVoice).
  */
 @SuppressWarnings("unused")
 public final class BydNavigationVoice {
@@ -40,32 +40,28 @@ public final class BydNavigationVoice {
     private BydNavigationVoice() {
     }
 
-    /** Injection point: instead of MediaPlayer.setAudioStreamType in Maps. */
-    public static void setAudioStreamType(MediaPlayer player, int stream) {
-        if (useNavigationStream()) {
-            try {
-                player.setAudioStreamType(STREAM_NAVIGATION);
-                return;
-            } catch (RuntimeException e) {
-                refuse("stream " + STREAM_NAVIGATION + " refused; Maps' stream " + stream, e);
-            }
-        }
-        player.setAudioStreamType(stream);   // outside the try: Maps sees its own call's errors
+    /** Injection points: in place of MediaPlayer.prepare and prepareAsync, wherever Maps calls them. */
+    public static void prepare(MediaPlayer player) throws IOException {
+        speakOnNavigationVolume(player);
+        player.prepare();
     }
 
-    /** Injection point: instead of MediaPlayer.setAudioAttributes in Maps. */
-    public static void setAudioAttributes(MediaPlayer player, AudioAttributes attributes) {
-        if (useNavigationStream()) {
-            try {
-                player.setAudioAttributes(new AudioAttributes.Builder()
-                        .setLegacyStreamType(STREAM_NAVIGATION)
-                        .build());
-                return;
-            } catch (RuntimeException e) {
-                refuse("stream " + STREAM_NAVIGATION + " attributes refused; Maps' attributes", e);
-            }
+    public static void prepareAsync(MediaPlayer player) {
+        speakOnNavigationVolume(player);
+        player.prepareAsync();
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void speakOnNavigationVolume(MediaPlayer player) {
+        if (player == null || !useNavigationStream()) return;
+        try {
+            // Both: DiLink goes by the stream, Android by the attributes.
+            player.setAudioStreamType(STREAM_NAVIGATION);
+            player.setAudioAttributes(new AudioAttributes.Builder().setLegacyStreamType(STREAM_NAVIGATION).build());
+        } catch (RuntimeException e) {
+            refused = true;
+            Log.w(TAG, "the player refused stream " + STREAM_NAVIGATION + ": Maps' own volume from now on", e);
         }
-        player.setAudioAttributes(attributes);
     }
 
     private static boolean useNavigationStream() {
@@ -133,10 +129,5 @@ public final class BydNavigationVoice {
                     SharedPreferences p = prefs();
                     if (p != null) p.edit().putBoolean(KEY_ON, value).apply();
                 }));
-    }
-
-    private static void refuse(String what, Throwable error) {
-        if (!refused) Log.w(TAG, what, error);
-        refused = true;
     }
 }

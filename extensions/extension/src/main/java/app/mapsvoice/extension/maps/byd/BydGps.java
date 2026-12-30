@@ -1,9 +1,7 @@
 package app.mapsvoice.extension.maps.byd;
 
 import android.app.Activity;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.location.Location;
 import android.location.LocationListener;
@@ -20,21 +18,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * BYD GPS fixes for Google Maps Automotive (patch "BYD GPS fixes"). Based on fangkampanat's "BYD GPS interval" and
- * "BYD location flicker fix" (github.com/fangkampanat/google-maps-automotive-patches, GPL-3.0).
+ * BYD GPS fixes for Google Maps Automotive (patch "BYD GPS stability").
  * <p>
- * <b>GPS rate.</b> During guidance Maps asks for a GPS fix every 100 ms, but a BYD head unit's GPS gives one only every
- * 500 ms (DiLink 3) whatever is asked. Every GPS request of Maps goes through {@link #interval}, which asks at the rate
+ * <b>GPS rate.</b> While it guides, Maps wants ten positions a second. A BYD head unit gives two (DiLink 3), however often it
+ * is asked. Maps makes its GPS requests through {@link #request}, which asks at the rate
  * the car really delivers. On DiLink 3 that is 500 ms from the start. On other BYD head units (DiLink 4 and 5) the rate
  * is found by itself during guidance ({@link GpsRate}; a passive listener reads the fixes Maps gets, it starts no GPS of
  * its own), and used from then on; it is measured again every 30 days, a slow one every week. Maps' slower requests
  * (about 1 s) keep their own rate, and no request is made slower than 1 s.
  * <p>
  * <b>Location flicker.</b> BYD's GPS watchdog (com.byd.gpsinfo) turns location off and on again within about 70 ms when
- * it sees no satellites (parked under a roof: every 7 to 77 s), and Maps flashed its "Turn on location" lockout each
- * time. Maps' lockout receiver asks {@link #holdLocationOff} first: while location has been off for less than 3 s, the
- * broadcast waits; if location comes back meanwhile Maps never hears of the flip, and if it stays off Maps gets it after
- * the 3 s and shows its lockout as before.
+ * it sees no satellites (parked under a roof: every 7 to 77 s), and Maps flashed its "Turn on location" screen each
+ * time. To decide on that screen Maps asks whether location is on; that question comes to {@link #locationOn}. Where
+ * location was on and just went off, the answer stays yes for 3 s. Then Maps is made to ask once more: by then location is
+ * back, or the answer is no and Maps shows its screen. Location that was off to begin with is off at once.
  * <p>
  * BYD head units only (BYD in the maker, brand or model); elsewhere Maps is unchanged. Both log to the patch log
  * (tag BydGps).
@@ -54,7 +51,7 @@ public final class BydGps {
     /** When it is measured again: a slow rate sooner, as it could have been Maps' own. */
     private static final long DAY_MS = 24L * 60 * 60 * 1000, REMEASURE_MS = 30 * DAY_MS, REMEASURE_SLOW_MS = 7 * DAY_MS;
     /** How long location may be off before Maps hears of it. */
-    private static final long GRACE_MS = 3000;
+    private static final long PATIENCE_MS = 3000;
 
     private static final Handler main = new Handler(Looper.getMainLooper());
 
@@ -67,9 +64,13 @@ public final class BydGps {
     private static final GpsRate rate = new GpsRate();
     private static volatile int raised;
 
-    // Location flicker (main thread: Maps registers its receiver without a handler).
-    private static long offSince = -1;
-    private static Runnable pending;
+    /** Location as Maps' check saw it last (Maps checks on the main thread only). */
+    private enum Seen { OFF, ON, JUST_WENT_OFF }
+
+    private static Seen location = Seen.OFF;
+    private static long wentOffAt;
+    /** Makes Maps check again, once the 3 s are up. */
+    private static Runnable secondLook;
     private static int flips;
 
     private BydGps() {
@@ -77,14 +78,12 @@ public final class BydGps {
 
     // ---- GPS rate ----
 
-    /** Injection point: start of Maps' location request wrapper. The interval to ask [provider] for, in ms. */
-    public static long interval(String provider, long maps) {
-        long asked = choose(provider, maps);
-        try {
-            if (LocationManager.GPS_PROVIDER.equals(provider) && BydCar.isByd()) GpsCounter.asks(asked);
-        } catch (Throwable ignored) {
-        }
-        return asked;
+    /** Injection point: in place of LocationManager.requestLocationUpdates, wherever Maps calls it. */
+    public static void request(LocationManager manager, String provider, long everyMs, float metres, LocationListener listener,
+                               Looper looper) {
+        long asked = choose(provider, everyMs);
+        if (LocationManager.GPS_PROVIDER.equals(provider) && BydCar.isByd()) GpsCounter.asks(asked);
+        manager.requestLocationUpdates(provider, asked, metres, listener, looper);
     }
 
     private static long choose(String provider, long maps) {
@@ -236,7 +235,7 @@ public final class BydGps {
             String byd = BydCar.isByd() ? "" : " · not a BYD head unit";
             rows.add(SettingsPage.Row.toggle("Match the car's GPS rate",
                     (on(KEY_RATE) ? "Maps asks for GPS at the car's own rate (" + rateText() + ")"
-                            : "Maps asks for GPS every 100 ms during guidance") + byd, on(KEY_RATE),
+                            : "As Maps does it: 10 requests a second while driving a route") + byd, on(KEY_RATE),
                     value -> { if (p != null) p.edit().putBoolean(KEY_RATE, value).apply(); GpsCounter.again(); }));
             rows.add(SettingsPage.Row.toggle("Hide brief location flips",
                     "Maps shows \"Turn on location\" only after location has been off for 3 s. Hidden this time: " + flips,
@@ -247,51 +246,29 @@ public final class BydGps {
 
     // ---- Location flicker ----
 
-    /**
-     * Injection point: start of Maps' location lockout receiver. True: Maps skips this broadcast now (location has
-     * been off for less than 3 s; it gets it again when the 3 s are up, if location is still off).
-     */
-    public static boolean holdLocationOff(BroadcastReceiver receiver, Context context, Intent intent) {
-        try {
-            if (!BydCar.isByd() || !on(KEY_FLICKER)) return false;
-            LocationManager lm = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
-            if (lm == null) return false;
-            long now = SystemClock.elapsedRealtime();
-            if (lm.isLocationEnabled()) {
-                if (offSince >= 0) {
-                    boolean hidden = now - offSince < GRACE_MS;   // longer: Maps has shown its lockout
-                    if (hidden) flips++;
-                    Log.i(TAG, "location off for " + (now - offSince) + " ms and back" + (hidden ? ": no lockout (flip " + flips + ")" : ""));
-                    offSince = -1;
-                }
-                cancelPending();
-                return false;
-            }
-            if (offSince < 0) offSince = now;
-            long off = now - offSince;
-            if (off >= GRACE_MS) {
-                cancelPending();
-                Log.i(TAG, "location off for " + off + " ms: Maps shows its lockout");
-                return false;
-            }
-            cancelPending();
-            Runnable again = () -> {
-                pending = null;
-                receiver.onReceive(context, intent);
-            };
-            pending = again;
-            main.postDelayed(again, GRACE_MS - off + 20);   // a little past the grace, so it counts as elapsed
-            return true;
-        } catch (Throwable t) {
-            Log.w(TAG, "location change not held", t);
-            return false;
+    /** Injection point: Maps' check for its "Turn on location" screen ([check]) asks whether location is on. */
+    public static boolean locationOn(LocationManager manager, Object check) {
+        boolean on = manager.isLocationEnabled();
+        if (!BydCar.isByd() || !on(KEY_FLICKER)) return on;
+        long now = SystemClock.elapsedRealtime();
+        if (on) {
+            if (location == Seen.JUST_WENT_OFF) Log.i(TAG, "on again within " + (now - wentOffAt) + " ms, kept from Maps (" + ++flips + ")");
+            location = Seen.ON;
+        } else if (location == Seen.ON) {
+            location = Seen.JUST_WENT_OFF;
+            wentOffAt = now;
+            if (secondLook != null) main.removeCallbacks(secondLook);
+            secondLook = () -> lookAgain(check);
+            main.postDelayed(secondLook, PATIENCE_MS + 50);   // a little later, so the 3 s are over by then
+        } else if (location == Seen.JUST_WENT_OFF && now - wentOffAt >= PATIENCE_MS) {
+            location = Seen.OFF;
+            Log.i(TAG, "really off (" + PATIENCE_MS / 1000 + " s): Maps is told");
         }
+        return location != Seen.OFF;
     }
 
-    private static void cancelPending() {
-        if (pending != null) {
-            main.removeCallbacks(pending);
-            pending = null;
-        }
+    /** Runs Maps' check again. The patch writes it. */
+    private static void lookAgain(Object check) {
+        Log.w(TAG, "not patched");
     }
 }

@@ -77,38 +77,24 @@ public final class VoiceEngineSettings {
         }
         SettingsPage.choose(host, null, "Voice engine", labels, checked, which -> {
             String picked = choices.get(which);
-            if (!picked.equals(current)) confirmRestart(host, picked);
+            if (!picked.equals(current)) {
+                RestartPrompt.before(host, TITLE, label(host, picked), () -> VoiceEngine.save(host, picked));
+            }
         });
     }
-
-    // Maps reads the choice once per process, so it restarts to use a new one.
-    private static void confirmRestart(Activity host, String choice) {
-        new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
-                .setTitle("Voice engine")
-                .setMessage("Maps restarts to use " + label(host, choice) + ". Active navigation stops.")
-                .setPositiveButton("Restart", (dialog, which) -> {
-                    VoiceEngine.save(host, choice);
-                    RestartPrompt.restart(host);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
 
     private static void showStatus(Activity host) {
         String inUse = VoiceEngine.appliedOrNull();
         String system = VoiceEngine.systemDefault(host);
         StringBuilder text = new StringBuilder()
                 .append("Chosen: ").append(label(host, VoiceEngine.stored(host)))
-                .append("\nIn use since Maps started: ").append(inUse == null ? "not read yet" : label(host, inUse))
+                .append("\nIn use since Maps started: ").append(inUse == null ? "none so far" : label(host, inUse))
                 .append("\nAndroid default engine: ").append(system == null ? "none" : system)
                 .append("\n\nMaps' voice uses: ")
                 .append(VoiceEngine.givenEngine == null ? "not created yet (start navigation)" : VoiceEngine.givenEngine)
                 .append("\nGoogle TTS names redirected: ").append(VoiceEngine.nameRedirects)
-                .append("\nMaps' voice choice: ").append(VoiceEngine.mapsChoice == -1 ? "not made yet (start navigation)"
-                        : VoiceEngine.mapsChoice == 0 ? "device voice only"
-                        : VoiceEngine.mapsChoice == 1 ? "Google's online voice only" : "both voices")
-                .append("\nGoogle's online voice skipped: ").append(VoiceEngine.deviceOnly ? "yes" : "no")
+                .append("\nMaps' voice choice: ").append(VoiceEngine.voicesText())
+                .append("\nGoogle's online voice skipped: ").append(VoiceEngine.onlineSkipped ? "yes" : "no")
                 .append("\nEngine: ").append(VoiceEngine.initResult)
                 .append("\nLanguage: ").append(VoiceEngine.language)
                 .append("\nPrompts asked: ").append(VoiceEngine.prompts)

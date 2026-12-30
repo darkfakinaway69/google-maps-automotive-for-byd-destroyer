@@ -20,8 +20,8 @@ import java.util.List;
  * never asks it for a prompt); a version check; and an analytics list. Each of those names now comes from
  * {@link #mapsEnginePackage}: the chosen engine's package, so Maps binds it and accepts it.
  * <p>
- * The choice (the patch option, or Settings → Voice engine) is read once per process: a new one applies after Maps
- * restarts. "Maps' default" keeps Google's name.
+ * Which engine: the patch's option, or what was chosen in Settings → Voice engine. Maps keeps the one it started with, so
+ * another choice needs a restart. "Maps' default" keeps Google's name.
  * <p>
  * Logcat tag: {@code MapsVoiceEngine}.
  */
@@ -35,15 +35,17 @@ public final class VoiceEngine {
     private static final String KEY_ENGINE = "engine";
 
     private static volatile Context appContext;
-    /** The choice this process uses, read at the first ask. */
+    /** The engine Maps started with; null until something asked. */
     private static volatile String applied;
 
     // For Status.
     static volatile String givenEngine, initResult = "-", language = "-";
     static volatile int nameRedirects, prompts, refused, done, failed, lastError;
-    /** Maps' last voice choice (0 device only, 1 online only, else by its flags), -1 before; whether it was forced. */
-    static volatile int mapsChoice = -1;
-    static volatile boolean deviceOnly;
+    /** Google's setting for Maps' voices as Maps last read it, -1 before; and whether the device's was asked for instead. */
+    static volatile int voices = -1;
+    static volatile boolean onlineSkipped;
+    /** What it says (nothing said counts as the first). */
+    static final int DEVICE_VOICE = 1, ONLINE_VOICE = 2;
 
     private VoiceEngine() {
     }
@@ -67,19 +69,21 @@ public final class VoiceEngine {
     }
 
     /**
-     * Injection point: Maps' voice choice in its TTS provider factory, its setting minus one (0 device voice only,
-     * 1 online voice only, else its flags). Returns 0 while another engine is chosen, so only that engine speaks.
+     * Injection point: Maps reads which voices to make. While another engine than Google's is chosen, only the device's:
+     * else Google's online voice would speak most directions, and the chosen engine none of them.
      */
-    public static int mapsChoice(int choice) {
-        try {
-            mapsChoice = choice;
-            boolean force = choice != 0 && redirecting();
-            if (force != deviceOnly) Log.i(TAG, force ? "device voice only (Google's online voice skipped)" : "Maps' own voice choice");
-            deviceOnly = force;
-            return force ? 0 : choice;
-        } catch (Throwable error) {
-            return choice;
-        }
+    public static int voiceSetting(int google) {
+        voices = google;
+        onlineSkipped = google > DEVICE_VOICE && redirecting();
+        Log.i(TAG, "voices found: " + voicesText() + (onlineSkipped ? "; now only the device's" : ""));
+        return onlineSkipped ? DEVICE_VOICE : google;
+    }
+
+    /** Google's setting in words. */
+    static String voicesText() {
+        if (voices < 0) return "not made yet (start navigation)";
+        if (voices == ONLINE_VOICE) return "Google's online voice only";
+        return voices > ONLINE_VOICE ? "both voices" : "device voice only";
     }
 
     // VoiceEngineTts, Maps' client.

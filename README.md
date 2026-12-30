@@ -77,6 +77,6 @@ Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'
 
 ## Credits
 
-GPLv3: see [LICENSE](LICENSE) and [NOTICE](NOTICE). Navigation voice engine, BYD GPS stability, BYD navigation voice volume, Display size and parts of Android 10 support are ported from or based on [fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches) (GPLv3). Thank you, fangkampanat.
+GPLv3: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 Not affiliated with Morphe, Google or BYD. More apps and patches: [darkfakinaway69](https://github.com/darkfakinaway69).

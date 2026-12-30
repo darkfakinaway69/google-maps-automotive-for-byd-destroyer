@@ -3,14 +3,10 @@ package app.mapsvoice.extension.livecard.nowplaying;
 import android.app.Activity;
 import android.app.Application;
 import android.content.ComponentName;
-import android.content.ContentProvider;
-import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -22,6 +18,8 @@ import android.widget.FrameLayout;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import app.mapsvoice.extension.StartsWithApp;
+
 /**
  * Added to Maps' manifest by the "Live card: Now playing" patch. Android creates it when Maps starts; it then puts the
  * {@link NowPlayingCard} on Maps' main screen and keeps a connection to the music apps' players while Maps is on
@@ -29,7 +27,7 @@ import java.util.concurrent.Executors;
  * <p>
  * Logcat tag: {@code MapsNowPlaying}.
  */
-public final class NowPlaying extends ContentProvider {
+public final class NowPlaying extends StartsWithApp {
     static final String TAG = "MapsNowPlaying";
     /** Maps went to the background: let the player go after this long (not on a quick screen change). */
     private static final long RELEASE_MS = 10_000;
@@ -100,7 +98,7 @@ public final class NowPlaying extends ContentProvider {
     }
 
     @Override
-    public boolean onCreate() {
+    protected void started() {
         try {
             Context context = getContext();
             Context app = context == null ? null : context.getApplicationContext();
@@ -114,7 +112,6 @@ public final class NowPlaying extends ContentProvider {
         } catch (Throwable error) {
             Log.w(TAG, "start failed", error);
         }
-        return true;
     }
 
     private static final class Watcher implements Application.ActivityLifecycleCallbacks {
@@ -246,32 +243,5 @@ public final class NowPlaying extends ContentProvider {
             Log.w(TAG, "could not find Maps' main screen", error);
             return null;
         }
-    }
-
-    // A starter only: no data.
-
-    @Override
-    public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
-        return null;
-    }
-
-    @Override
-    public String getType(Uri uri) {
-        return null;
-    }
-
-    @Override
-    public Uri insert(Uri uri, ContentValues values) {
-        return null;
-    }
-
-    @Override
-    public int delete(Uri uri, String selection, String[] selectionArgs) {
-        return 0;
-    }
-
-    @Override
-    public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
-        return 0;
     }
 }
