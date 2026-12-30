@@ -125,7 +125,6 @@ public final class NowPlaying extends StartsWithApp {
         @Override
         public void onActivityStopped(Activity activity) {
             started = Math.max(0, started - 1);
-            app.mapsvoice.extension.livecard.carinfo.TyreAlert.stop(activity);
             if (started == 0) main.postDelayed(release, RELEASE_MS);
         }
 
@@ -203,7 +202,6 @@ public final class NowPlaying extends StartsWithApp {
         View content = activity.findViewById(android.R.id.content);
         if (!(content instanceof FrameLayout)) return;
         final FrameLayout parent = (FrameLayout) content;
-        app.mapsvoice.extension.livecard.carinfo.TyreAlert.start(parent, NowPlayingSettings.prefs(activity));
         View existing = parent.findViewWithTag(NowPlayingCard.TAG_VIEW);
         if (existing != null) {
             existing.bringToFront();   // Maps may have added its own views since
