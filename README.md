@@ -50,7 +50,7 @@ The patches follow the car's language: English, Español, Русский, 简体
 |---|---|
 | Live card: Now playing | Your song, controls and lyrics on the map, from any music app. Spotify lyrics need the [Spotify patch](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). |
 | Live card: Car info | Battery, fuel, tyres, gear and range on the map. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services). |
-| BYD battery planner | Battery and fuel on arrival, for full EVs and hybrids. Needs Services. |
+| BYD battery planner | Battery and fuel on arrival, for full EVs and hybrids. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services). |
 | Navigation voice engine | Speaks directions with the voice app you choose, such as [Google TTS Morphe](https://github.com/darkfakinaway69/google-tts-for-byd-destroyer) (preferred) or [BYD Destroyer Voice](https://github.com/darkfakinaway69/BYD-Destroyer-Voice). |
 | BYD navigation voice volume | Uses the car's navigation volume. |
 | BYD GPS stability | Steadier GPS, and no flashing "Turn on location" screen. |
