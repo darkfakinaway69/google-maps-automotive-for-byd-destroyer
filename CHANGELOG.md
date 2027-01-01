@@ -1,19 +1,5 @@
 # Changelog
 
-## 1.5.5
-
-### Changed
-
-- **Live card: Now playing** opens only when music or the radio plays. Until then you see **Car info**. Paused music keeps its card; the radio's card closes a few seconds after the radio stops.
-- **Car info:** the car's driving light is drawn as it really is, on or off. Needs BYD Destroyer Services 1.0.3 or newer.
-- **Patch log** is easier to read: larger, light text on black, and only what the patches wrote since Maps last started. Its button shows earlier starts and all lines. Lines older than 2 days are deleted by themselves; the last crash stays.
-
-### Fixed
-
-- **Spoken directions** use the voice app you chose in **BYD Settings → Voice**, also when it needs a moment to speak. Maps waits up to 6 seconds for it before it plays Google's recorded phrases.
-- **Radio:** the card stays still and keeps the station's name.
-- **Lyrics** also come when Spotify or YouTube Music was still starting as Maps opened.
-
 ## 1.5.5-dev.1
 
 Test version.
