@@ -1,8 +1,6 @@
 # Changelog
 
-## 1.5.5-dev.2
-
-Test version.
+## 1.5.5
 
 ### Changed
 
