@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.5-dev.1
+
+Test version.
+
+### Fixed
+
+- **Spoken directions** use the voice app you chose in **BYD Settings → Voice**, also when it needs a moment to speak. Maps waits up to 6 seconds for it before it plays Google's recorded phrases.
+
+### Changed
+
+- **Patch log** is easier to read: larger, light text on black, and only what the patches wrote. **All lines** shows the rest.
+
 ## 1.5.4
 
 ### New

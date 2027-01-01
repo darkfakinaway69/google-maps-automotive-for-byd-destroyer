@@ -10,7 +10,6 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -267,7 +266,7 @@ public final class PatchLog {
                             showCrash(host, done);
                             break;
                         case 2:
-                            showLog(host, done);
+                            showLog(host, done, false);
                             break;
                         case 3:
                             saveToDownloads(host, done);
@@ -292,23 +291,31 @@ public final class PatchLog {
                 : "Recording is off. Turn it on, make the problem happen again, then open this.");
     }
 
-    private static void showLog(Activity host, Runnable done) {
-        String text = read(host, 64 * 1024);
+    /** What the patches wrote, or [all] lines of the app (only the latest: there are many). */
+    private static void showLog(Activity host, Runnable done, boolean all) {
+        String log = read(host, all ? 64 * 1024 : (int) MAX_BYTES);
+        CharSequence text = ReadableLog.of(log, all);
         TextView view = new TextView(host);
-        view.setText(text.isEmpty() ? t(isOn(host) ? "The log is empty." : "The log is empty. Turn recording on, then restart the app.") : text);
-        view.setTypeface(Typeface.MONOSPACE);
-        view.setTextSize(11);
+        view.setText(text.length() == 0 ? t(!log.isEmpty() ? "Nothing from the patches yet." : isOn(host) ? "The log is empty." : "The log is empty. Turn recording on, then restart the app.") : text);
+        view.setTextSize(all ? 14 : 17);
+        view.setLineSpacing(0, 1.15f);
+        // Its own colours: the car's theme gave dark grey on dark grey.
+        view.setTextColor(ReadableLog.TEXT);
+        view.setBackgroundColor(ReadableLog.BACKGROUND);
         view.setTextIsSelectable(true);
         int pad = (int) (12 * host.getResources().getDisplayMetrics().density);
         view.setPadding(pad, pad, pad, pad);
         ScrollView scroll = new ScrollView(host);
+        scroll.setBackgroundColor(ReadableLog.BACKGROUND);
+        scroll.setFillViewport(true);
         scroll.addView(view);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
         open = new AlertDialog.Builder(host, THEME)
                 .setTitle(t("Patch log (newest at the end)"))
                 .setView(scroll)
                 .setPositiveButton(t("Back"), (dialog, which) -> showMenu(host, done))
-                .setNeutralButton(t("Refresh"), (dialog, which) -> showLog(host, done))
+                .setNegativeButton(t(all ? "Patches only" : "All lines"), (dialog, which) -> showLog(host, done, !all))
+                .setNeutralButton(t("Refresh"), (dialog, which) -> showLog(host, done, all))
                 .setOnCancelListener(dialog -> done.run())
                 .show();
     }
