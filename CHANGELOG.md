@@ -14,6 +14,8 @@ Test version.
 
 - **Spoken directions** use the voice app you chose in **BYD Settings → Voice**, also when it needs a moment to speak. Maps waits up to 6 seconds for it before it plays Google's recorded phrases.
 - **Radio:** the card stays still and keeps the station's name.
+- **Live card: Now playing** keeps the title, the artist and the cover when you pause the music.
+- **Live card: Now playing** is light or dark like the map when it is closed too.
 - **Lyrics** also come when Spotify or YouTube Music was still starting as Maps opened.
 
 ## 1.5.5-dev.1
