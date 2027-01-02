@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.maps.byd;
 
+import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.Application;
 import android.content.Context;
 import android.content.pm.ProviderInfo;
@@ -14,8 +16,12 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.WeakHashMap;
+import java.util.Set;
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 
 /**
  * The car's battery for Maps' own electric-car planner (owner, 2026-12-19: only the stock planner's look and elements).
@@ -32,12 +38,13 @@ import java.util.Arrays;
  * <li>{@link #model}: the model itself.</li>
  * </ul>
  * Everything about the car comes from BYD Destroyer Services (owner, 2026-12-27: "Maps should only read the values given by Services"):
- * every 10 s {@code get_arrivals} (API 17) gives the battery, the energy model it learned from this car's driving, in Google's own
+ * {@code get_arrivals}, sent by it on every change ({@link ServicesFeed}; an older one is asked every 10 s, API 17), gives the battery, the energy model it learned from this car's driving, in Google's own
  * parts, and what a trip leaves of the battery and the fuel in the mode the car is in now ({@link #arrival}). It is told what Maps says the routes
  * take ({@link #seen}), holds that against what the car then really uses, and corrects its answer. There is no figure of the car's in
  * here, not even as a fallback: without a complete answer (Services too old, missing or not allowed) Maps has no battery to show, and BYD
- * Settings says why ({@link #source}). A reading older than 30 s withdraws the model, so Maps never plans with an old battery. Maps is told only
- * when the model changes. Logcat tag {@code MapsEnergyFeed}.
+ * Settings says why ({@link #source}). When nothing comes from it any more the model is withdrawn, so Maps never plans with an old battery. Maps is told only
+ * when the model changes. With Maps in the background and no navigation nothing is sent or read ({@link #pace}), until it is opened again.
+ * Logcat tag {@code MapsEnergyFeed}.
  */
 @SuppressWarnings("unused")
 public final class EnergyFeed {
@@ -51,6 +58,11 @@ public final class EnergyFeed {
     /** Maps' name for the Type 2 (AC) plug. */
     private static final String TYPE_2 = "MENNEKES";
     private static final long FIRST_READ_MS = 1_000, READ_EVERY_MS = 10_000, FRESH_MS = 30_000;
+    /**
+     * In the background. Maps keeps its navigation service, also without a route: then a reading a minute is enough, except while Maps works out
+     * arrivals (a route: {@link #ASKED_MS}). Without that service nobody needs one; how often to see whether that changed.
+     */
+    private static final long SLOW_MS = 60_000, ASKED_MS = 120_000, REST_MS = 30_000;
 
     /** Null until decided: at {@link #attach}, or at the first hook if Maps' Application was not reached. */
     private static volatile Boolean on;
@@ -70,6 +82,19 @@ public final class EnergyFeed {
     private static final ArrayList<Integer> takes = new ArrayList<>();
     private static final int MOST_TAKES = 32;
     private static Handler reader;
+    private static ServicesFeed feed;
+    /** When to tell Services what the routes take while it sends by itself: a new figure, and an old one that Maps still works out. All guarded by [takes]. */
+    private static final long TELL_MS = 10_000, TELL_AGAIN_MS = 60_000, SOON_MS = 1_000;
+    private static final Set<Integer> told = new HashSet<>();
+    private static long toldAt = Long.MIN_VALUE / 2, tellAt = Long.MAX_VALUE;
+    private static final Runnable tell = EnergyFeed::tell;
+    private static final Runnable read = EnergyFeed::read;
+    /** Read less than every 10 s now: the last model stays as it is, and the first reading after the rest replaces it. */
+    private static volatile boolean resting;
+    private static volatile boolean followed;
+    private static volatile long askedAt = Long.MIN_VALUE / 2;
+    /** Maps' screens that are up. */
+    private static final Set<Activity> screens = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private EnergyFeed() {
     }
@@ -109,15 +134,27 @@ public final class EnergyFeed {
         boolean disabled = m == HybridBattery.OFF && mainProcess;
         authority = c.getPackageName() + AUTHORITY_SUFFIX;
         modelUri = Uri.parse("content://" + authority + "/model");
-        if (yes) context = c;   // before [on]: whoever sees that may ask for it
-        off = disabled;
-        on = yes;
-        if (yes) {
+        if (yes) {      // before [on]: whoever sees that may ask for it
+            context = c;
             HandlerThread thread = new HandlerThread(TAG);
             thread.start();
             reader = new Handler(thread.getLooper());
-            reader.postDelayed(EnergyFeed::read, FIRST_READ_MS);
+            feed = new ServicesFeed("get_arrivals", thread.getLooper(), new ServicesFeed.Taker() {
+                @Override
+                public void take(Bundle car) {
+                    resting = false;
+                    EnergyFeed.take(car, null);
+                }
+
+                @Override
+                public void lost() {
+                    wake();
+                }
+            });
+            reader.postDelayed(read, FIRST_READ_MS);
         }
+        off = disabled;
+        on = yes;
         Log.i(TAG, yes ? "on: Maps plans with BYD Destroyer Services (auto EV/Hybrid)"
                 : disabled ? "off: battery and range calculations disabled"
                 : "google: using Google Maps' original calculator");
@@ -177,6 +214,8 @@ public final class EnergyFeed {
      * the 20% a hybrid keeps would look like arriving with it).
      */
     static int[] arrival(int maps) {
+        askedAt = SystemClock.elapsedRealtime();
+        if (resting) wake();
         Answer a = answer;
         if (a == null) return null;
         int takes = a.percent - maps;
@@ -200,6 +239,12 @@ public final class EnergyFeed {
             takes.remove(n);
             takes.add(n);
             if (takes.size() > MOST_TAKES) takes.remove(0);
+            if (!feed.on()) return;         // it goes with the next question
+            long now = SystemClock.elapsedRealtime(), at = Math.max(now + SOON_MS, toldAt + (told.contains(n) ? TELL_AGAIN_MS : TELL_MS));
+            if (at >= tellAt) return;
+            tellAt = at;
+            reader.removeCallbacks(tell);
+            reader.postDelayed(tell, at - now);
         }
     }
 
@@ -209,6 +254,10 @@ public final class EnergyFeed {
         synchronized (takes) {
             int[] n = new int[takes.size()];
             for (int i = 0; i < n.length; i++) n[i] = takes.get(i);
+            told.clear();
+            told.addAll(takes);
+            toldAt = SystemClock.elapsedRealtime();
+            tellAt = Long.MAX_VALUE;
             takes.clear();
             b.putIntArray("route_takes", n);
         }
@@ -223,7 +272,7 @@ public final class EnergyFeed {
     }
 
     private static boolean fresh() {
-        return SystemClock.elapsedRealtime() - readAt <= FRESH_MS;
+        return SystemClock.elapsedRealtime() - readAt <= (feed.on() && problem == null ? ServicesFeed.SILENT_MS : FRESH_MS);
     }
 
     // ---- Injection points: what Maps asks, answered here (null: as Maps has it) ----
@@ -258,21 +307,114 @@ public final class EnergyFeed {
     public static InputStream model(Uri address) {
         if (!isOn() || !modelUri.equals(address)) return null;
         byte[] now = model;
-        return new ByteArrayInputStream(now != null && fresh() ? now : new byte[0]);
+        return new ByteArrayInputStream(now != null && (fresh() || resting) ? now : new byte[0]);
     }
 
     // ---- Reading BYD Destroyer Services ----
 
-    private static void read() {
-        try {
-            Bundle car = null;
-            String why = null;
-            try {
-                car = context.getContentResolver().call(SERVICES, "get_arrivals", null, told());
-                if (car == null) why = "BYD Destroyer Services gives no answer";
-            } catch (Throwable missing) {
-                why = "BYD Destroyer Services can't be read. Is it installed?";
+    /** In how many ms to read again, 0: not at all for now. */
+    private static long pace() {
+        if (!followed || !screens.isEmpty() || SystemClock.elapsedRealtime() - askedAt < ASKED_MS) return READ_EVERY_MS;
+        ActivityManager.RunningAppProcessInfo me = new ActivityManager.RunningAppProcessInfo();
+        ActivityManager.getMyMemoryState(me);       // Android's own answer, for this process
+        return me.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND ? READ_EVERY_MS
+                : me.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE ? SLOW_MS : 0;
+    }
+
+    private static void wake() {
+        reader.removeCallbacks(read);
+        reader.post(read);
+    }
+
+    /** From now on a screen of Maps that comes up ends the rest at once. Not at {@link #attach}: Maps' Application isn't there yet. */
+    private static void follow() {
+        Context app = BydCar.context();
+        if (followed || !(app instanceof Application)) return;
+        followed = true;
+        ((Application) app).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityStarted(Activity a) {
+                screens.add(a);
+                if (resting) wake();
             }
+
+            @Override
+            public void onActivityCreated(Activity a, Bundle b) {
+            }
+
+            @Override
+            public void onActivityResumed(Activity a) {
+                screens.add(a);
+            }
+
+            @Override
+            public void onActivityPaused(Activity a) {
+            }
+
+            @Override
+            public void onActivityStopped(Activity a) {
+                screens.remove(a);
+                if (!screens.isEmpty() || !feed.on()) return;
+                reader.removeCallbacks(read);
+                reader.postDelayed(read, REST_MS);      // whether Maps still needs it
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity a, Bundle b) {
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity a) {
+            }
+        });
+    }
+
+    private static void read() {
+        reader.removeCallbacks(read);
+        long every = READ_EVERY_MS;
+        try {
+            follow();
+            every = pace();
+        } catch (Throwable t) {
+            note("not resting: " + t);
+        }
+        boolean rest = every != READ_EVERY_MS;
+        if (every != 0 && feed.start(context)) {
+            if (!followed || screens.isEmpty()) reader.postDelayed(read, SLOW_MS);      // whether Maps still needs it
+            return;
+        }
+        if (rest != resting) Log.i(TAG, every == 0 ? "in the background: not reading the car" : rest ? "in the background: reading less" : "reading every 10 s");
+        if (rest) resting = true;
+        if (every == 0) {
+            feed.stop();
+            reader.postDelayed(read, REST_MS);
+            return;
+        }
+        ask();
+        resting = rest;
+        reader.postDelayed(read, every);
+    }
+
+    /** Services sends by itself, but what the routes take is only known here: its answer is corrected by it. */
+    private static void tell() {
+        if (feed.on()) ask();
+    }
+
+    private static void ask() {
+        Bundle car = null;
+        String why = null;
+        try {
+            car = context.getContentResolver().call(SERVICES, "get_arrivals", null, told());
+            if (car == null) why = "BYD Destroyer Services gives no answer";
+        } catch (Throwable missing) {
+            why = "BYD Destroyer Services can't be read. Is it installed?";
+        }
+        take(car, why);
+    }
+
+    /** Services' answer [car], or [why] there is none. */
+    private static void take(Bundle car, String why) {
+        try {
             if (car != null && !car.getBoolean("ok")) {
                 why = "unknown_method".equals(car.getString("error")) ? UPDATE : "BYD Destroyer Services: " + car.getString("message");
                 car = null;
@@ -304,7 +446,6 @@ public final class EnergyFeed {
         } catch (Throwable t) {
             note("reading failed: " + t);
         }
-        reader.postDelayed(EnergyFeed::read, READ_EVERY_MS);
     }
 
     /** How Services' message starts for a full EV (its CarInfo.arrivals). */

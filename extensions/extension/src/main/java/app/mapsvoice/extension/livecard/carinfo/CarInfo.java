@@ -65,13 +65,27 @@ public final class CarInfo {
         return result;
     }
 
+    /** The same from what Services sent by itself ({@link app.mapsvoice.extension.maps.byd.ServicesFeed}): nothing is asked. */
+    static Bundle sent(Bundle car) {
+        Bundle result = new Bundle();
+        String error = car.getBoolean("ok") ? "ok" : String.valueOf(car.getString("error"));
+        if ("ok".equals(error)) {
+            theme = car.getString("theme");
+            result.putBundle("info", car.getBundle("info"));
+            car.remove("info");
+            result.putBundle("car", car);
+        } else if (!"not_allowed".equals(error) && !"off".equals(error) && !"unavailable".equals(error)) error = "error";
+        result.putString("status", error);
+        return result;
+    }
+
     /** The colours chosen in BYD Destroyer Services, from the last reading; null until then (or from an older app). */
     static volatile String theme;
 
     private static Bundle known;
     private static long knownAt;
 
-    /** {@link #info}, asked again only every half minute while the card reads every 2 s: the car picked there seldom changes. */
+    /** {@link #info}, asked again only every half minute while the card reads every few seconds: the car picked there seldom changes. */
     private static synchronized Bundle infoSometimes(Context context) {
         long now = android.os.SystemClock.elapsedRealtime();
         if (known == null || now - knownAt > 30_000) {

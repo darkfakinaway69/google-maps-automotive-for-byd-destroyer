@@ -10,6 +10,8 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 
+import app.mapsvoice.extension.maps.byd.ServicesFeed;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -17,7 +19,9 @@ import java.util.concurrent.Executors;
  * The "Car info" page of the Live card: its contents (drawn with Compose, see {@link CardModule}) and its readings. The
  * card around it (its place, sizes, closing, swipes) is the one Now playing has.
  * <p>
- * The car is read only while the page is on the screen, every {@link #READ_MS}.
+ * While the page is on the screen, BYD Destroyer Services sends what changes ({@link ServicesFeed}) and nothing is asked. An older Services is asked:
+ * at once when it says that the gear, lights, doors or windows changed, and every {@link #READ_MS} for the rest. The page is drawn again only when
+ * something on it changed.
  */
 public final class CarInfoCard {
     /** What the card around it does. */
@@ -34,7 +38,8 @@ public final class CarInfoCard {
         void onCarInfoSplit();
     }
 
-    private static final long READ_MS = 2_000;
+    /** {@link #SILENT_MS} until the first change was told of: an older Services, or a car that doesn't tell, has only the readings. */
+    private static final long READ_MS = 5_000, SILENT_MS = 2_000;
     static final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "MapsCarInfo");
         t.setDaemon(true);
@@ -51,19 +56,35 @@ public final class CarInfoCard {
     private boolean loading, active, reading, again, canSplit;
     /**
      * BYD Destroyer Services 1.4.10 or newer says when the gear, lights, doors or windows change (it listens to the car
-     * while this card reads it): read again at once instead of on the next 2-second reading (owner, 2026-12-19).
+     * while this card reads it, for 15 s after each reading): read again at once instead of on the next reading (owner, 2026-12-19).
      */
     private static final android.net.Uri CHANGES = android.net.Uri.parse("content://com.gil.byd.destroyer.services.car/car_info");
     private final android.database.ContentObserver changes = new android.database.ContentObserver(main) {
         @Override
         public void onChange(boolean self) {
-            if (!active) return;
+            told = true;
+            if (!active || feed.on()) return;
             if (reading) { again = true; return; }
             main.removeCallbacks(read);
             read();
         }
     };
+    private static boolean told;
+    private final ServicesFeed feed = new ServicesFeed("get_car_info", Looper.getMainLooper(), new ServicesFeed.Taker() {
+        @Override
+        public void take(Bundle car) {
+            if (active) took(CarInfo.sent(car));
+        }
+
+        @Override
+        public void lost() {
+            if (reading) again = true;
+            else read();
+        }
+    });
     private Bundle values = new Bundle();
+    /** What the page shows, or null when it has to be given everything again. */
+    private Bundle shown;
     private String logged;
 
     public CarInfoCard(Context context, SharedPreferences preferences, Host host) {
@@ -111,6 +132,7 @@ public final class CarInfoCard {
         try {
             view = m.createCarCard(context, this::onAction);
             module = m;
+            shown = null;
             show();
             host.onCarInfoReady(view);
         } catch (Throwable error) {
@@ -135,10 +157,12 @@ public final class CarInfoCard {
         try {
             if (on) context.getContentResolver().registerContentObserver(CHANGES, false, changes);
             else context.getContentResolver().unregisterContentObserver(changes);
-        } catch (Throwable missing) {   // BYD Destroyer Services isn't installed: the 2-second readings alone
+        } catch (Throwable missing) {   // BYD Destroyer Services isn't installed: the readings alone
             Log.i(CarInfo.TAG, "no change signal: " + missing);
         }
-        if (on) read();
+        if (!on) worker.execute(feed::stop);
+        else if (reading) again = true;     // it may have been stopped meanwhile
+        else read();
     }
 
     /** Whether its split button shows (a song plays and the music card isn't shown with it yet). */
@@ -171,6 +195,7 @@ public final class CarInfoCard {
         if (view == null || module == null) return;
         try {
             module.setFont(view, regular, medium);
+            shown = null;
         } catch (Throwable error) {
             Log.w(CarInfo.TAG, "could not set the font", error);
         }
@@ -184,6 +209,7 @@ public final class CarInfoCard {
     /** Maps' screen changed: its density, text size, day or night. */
     public void onConfigurationChanged() {
         if (module != null) module.configure(context);
+        shown = null;
         show();
     }
 
@@ -230,21 +256,26 @@ public final class CarInfoCard {
         if (!active || reading) return;
         reading = true;
         worker.execute(() -> {
-            final Bundle result = CarInfo.read(context);
+            final boolean sent = feed.start(context);
+            final Bundle result = sent ? null : CarInfo.read(context);
             main.post(() -> {
                 reading = false;
-                values = result;
-                String status = result.getString("status");
-                if (!status.equals(logged)) {
-                    logged = status;
-                    Log.i(CarInfo.TAG, "car: " + status);
-                }
-                show();
+                if (!sent) took(result);
                 main.removeCallbacks(read);
                 if (active && again) { again = false; read(); }
-                else if (active) main.postDelayed(read, READ_MS);
+                else if (active && !sent) main.postDelayed(read, told ? READ_MS : SILENT_MS);
             });
         });
+    }
+
+    private void took(Bundle result) {
+        values = result;
+        String status = result.getString("status");
+        if (!status.equals(logged)) {
+            logged = status;
+            Log.i(CarInfo.TAG, "car: " + status);
+        }
+        show();
     }
 
     /** The icon drawn for each look: [0] by day, [1] at night. */
@@ -288,7 +319,9 @@ public final class CarInfoCard {
             if (icon != null) all.putParcelable("app_icon", icon);
             Bundle info = values.getBundle("info");
             if (Destroyer05.is(info)) all.putBundle("destroyer05", Destroyer05.values(preferences, info));
+            if (Shown.same(shown, all)) return;
             module.update(view, all);
+            shown = all;
         } catch (Throwable error) {
             Log.w(CarInfo.TAG, "could not update the card", error);
         }

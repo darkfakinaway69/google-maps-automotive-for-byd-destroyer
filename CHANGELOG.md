@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.6-dev.2
+
+Test version.
+
+### Changed
+
+- **Live card: Car info** follows battery, fuel, drive mode and driving style within about two seconds, with less work for the head unit. Needs BYD Destroyer Services 1.0.4.dev-5 or newer; older versions work as before.
+- **Battery and fuel on arrival** follow changes in the car at once, with the same version of Services.
+- Maps rests more while it is in the background.
+
 ## 1.5.6-dev.1
 
 Test version.
