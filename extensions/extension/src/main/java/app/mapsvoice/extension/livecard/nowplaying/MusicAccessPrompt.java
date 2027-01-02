@@ -3,8 +3,8 @@ package app.mapsvoice.extension.livecard.nowplaying;
 import static app.mapsvoice.words.Words.t;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Application;
+import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -20,7 +20,7 @@ import android.widget.Toast;
 
 import java.io.File;
 
-import app.mapsvoice.extension.settings.SettingsPage;
+import app.mapsvoice.extension.settings.M3Dialog;
 
 /**
  * Asks for {@link MusicAccess}: through the head unit's own ADB (BYD's Android has no screen for it), else on Android's
@@ -52,7 +52,7 @@ final class MusicAccessPrompt {
 
     private static void viaAdb(Activity host, Runnable done) {
         final boolean[] left = new boolean[1];
-        final AlertDialog waiting = builder(host, "Asking the car…", "If it asks \"Allow USB debugging?\", tap Allow.")
+        final Dialog waiting = builder(host, "Asking the car…", "If it asks \"Allow USB debugging?\", tap Allow.")
                 .setNegativeButton(t("Cancel"), null)
                 .setOnDismissListener(dialog -> left[0] = true)
                 .show();
@@ -100,7 +100,7 @@ final class MusicAccessPrompt {
                 : "Android didn't give the access. Some head units block it; then patch your music app with "
                         + "\"Live card: Now playing support\" instead.");
         final String command = "adb shell " + MusicAccess.command(host);
-        AlertDialog.Builder dialog = builder(host, "Not allowed yet",
+        M3Dialog dialog = builder(host, "Not allowed yet",
                 t("{0}\n\nOr run this once from a computer:\n{1}", why, command))
                 .setPositiveButton(t("Try again"), (d, which) -> ask(host, done))
                 .setNegativeButton(t("Close"), null);
@@ -162,7 +162,7 @@ final class MusicAccessPrompt {
         });
     }
 
-    private static AlertDialog.Builder builder(Activity host, String title, String message) {
-        return new AlertDialog.Builder(host, SettingsPage.alertTheme(host)).setTitle(t(title)).setMessage(t(message));
+    private static M3Dialog builder(Activity host, String title, String message) {
+        return new M3Dialog(host).setTitle(t(title)).setMessage(t(message));
     }
 }

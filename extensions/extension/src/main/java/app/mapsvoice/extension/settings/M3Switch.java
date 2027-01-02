@@ -10,8 +10,8 @@ import android.view.View;
 import android.view.animation.PathInterpolator;
 
 /**
- * Material 3 Expressive's switch, drawn: a 52 × 32 dp track; off, an outlined track with a small 16 dp handle; on, a
- * filled track with a 24 dp handle holding a check mark; the handle grows to 28 dp while the row is pressed. Moves with
+ * Material 3 Expressive's switch, drawn: a 52 × 32 dp track; off, an outlined track with a cross on the handle; on, a
+ * filled track with a check mark on it; the handle grows to 28 dp while the row is pressed. Moves with
  * Material's expressive fast spatial curve. Colours follow the system's light or dark mode.
  */
 final class M3Switch extends View {
@@ -107,8 +107,8 @@ final class M3Switch extends View {
             paint.setStyle(Paint.Style.FILL);
         }
 
-        // Handle: 16 dp off, 24 dp on, 28 dp held; its centre slides 16 dp from each end.
-        float size = dp(16 + 8 * onV) + dp(28 - 16 - 8 * onV) * pressV;
+        // Handle: 24 dp with its mark, 28 dp held; its centre slides 16 dp from each end.
+        float size = dp(24 + 4 * pressV);
         float cx = dp(16) + (w - dp(32)) * onV, cy = h / 2f;
         paint.setColor(mix(outline, onPrimary, t));
         canvas.drawCircle(cx, cy, size / 2f, paint);
@@ -127,6 +127,18 @@ final class M3Switch extends View {
             paint.setColor(primary);
             paint.setAlpha(Math.round(255 * t));
             canvas.drawPath(check, paint);
+            paint.setAlpha(255);
+            paint.setStyle(Paint.Style.FILL);
+        }
+        if (t < 0.99f) {   // the cross, fading out
+            float r = dp(4.2f);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(2));
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setColor(track);
+            paint.setAlpha(Math.round(255 * (1 - t)));
+            canvas.drawLine(cx - r, cy - r, cx + r, cy + r, paint);
+            canvas.drawLine(cx - r, cy + r, cx + r, cy - r, paint);
             paint.setAlpha(255);
             paint.setStyle(Paint.Style.FILL);
         }

@@ -3,7 +3,6 @@ package app.mapsvoice.extension;
 import static app.mapsvoice.words.Words.t;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
@@ -15,6 +14,7 @@ import app.mapsvoice.extension.maps.byd.BydNavigationVoice;
 import app.mapsvoice.extension.maps.byd.BydVoicePlayer;
 import app.mapsvoice.extension.patchlog.PatchLog;
 import app.mapsvoice.extension.settings.RestartPrompt;
+import app.mapsvoice.extension.settings.M3Dialog;
 import app.mapsvoice.extension.settings.SettingsPage;
 
 import java.io.File;
@@ -112,7 +112,7 @@ public final class VoiceEngineSettings {
         for (String[] engine : VoiceEngine.installedEngines(host)) {
             text.append("\n· ").append(engine[1]).append(" (").append(engine[0]).append(")");
         }
-        AlertDialog.Builder status = new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
+        M3Dialog status = new M3Dialog(host)
                 .setTitle(t("Voice engine status"))
                 .setMessage(text.toString())
                 .setPositiveButton(t("Close"), null)
@@ -193,7 +193,7 @@ public final class VoiceEngineSettings {
     private static void showResult(Activity host, String message) {
         host.runOnUiThread(() -> {
             if (host.isFinishing()) return;
-            new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
+            new M3Dialog(host)
                     .setTitle(t("Test voice"))
                     .setMessage(message)
                     .setPositiveButton("OK", null)

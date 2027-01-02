@@ -2,8 +2,11 @@ package app.mapsvoice.extension.patchlog;
 
 import static app.mapsvoice.words.Words.t;
 
+import app.mapsvoice.extension.settings.M3Dialog;
+import app.mapsvoice.extension.settings.SettingsPage;
+
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -50,14 +53,14 @@ public final class PatchLog {
     private static final String KEY_ON = "on";
     /** Size of one log file; one older file is kept, so the log is at most twice this. */
     private static final long MAX_BYTES = 2_000_000;
-    private static final int THEME = android.R.style.Theme_DeviceDefault_Dialog_Alert;
     private static final Pattern TIME = Pattern.compile("^(\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\.\\d\\d\\d)");
 
     /** Android's complaint about a number that names nothing. Harmless, and it was three quarters of the log in the owner's car. */
     private static final String NOISE = ": Invalid ID 0x00";
 
     /** The dialog shown last. */
-    private static AlertDialog open;
+    private static Dialog open;
+    private static SettingsPage.Page menu;
     private static Thread reader;
     private static Process logcat;
     private static OutputStream out;
@@ -289,53 +292,29 @@ public final class PatchLog {
     static void closeDialog() {
         if (open != null && open.isShowing()) open.dismiss();
         open = null;
+        if (menu != null) menu.close();
+        menu = null;
     }
 
-    /** The menu of the log screen. [done] runs when the person leaves the screen. */
+    /** The menu of the log screen, a page like the other settings. [done] runs when the person leaves it. */
     static void showMenu(Activity host, Runnable done) {
-        boolean on = isOn(host);
-        long size = current(host).length() + previous(host).length();
-        String[] items = {
-                on ? t("Recording: ON  (tap to turn off)") : t("Recording: OFF  (tap to turn on)"),
-                t("Last crash"),
-                t("View log"),
-                t("Save to Download folder"),
-                t("Share"),
-                t("Clear log"),
-        };
-        open = new AlertDialog.Builder(host, THEME)
-                .setTitle(t("{0} patch log ({1} KB)", appName(host), (size + 1023) / 1024))
-                .setItems(items, (dialog, which) -> {
-                    switch (which) {
-                        case 0:
-                            setOn(host, !on);
-                            showMenu(host, done);
-                            break;
-                        case 1:
-                            showCrash(host, done);
-                            break;
-                        case 2:
-                            showLog(host, done, THIS_START);
-                            break;
-                        case 3:
-                            saveToDownloads(host, done);
-                            break;
-                        case 4:
-                            share(host, done);
-                            break;
-                        default:
-                            confirmClear(host, done);
-                    }
-                })
-                .setNegativeButton(t("Close"), (dialog, which) -> done.run())
-                .setOnCancelListener(dialog -> done.run())
-                .show();
+        menu = SettingsPage.open(host, null, "Patch log", () -> {
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            rows.add(SettingsPage.Row.toggle("Recording", null, isOn(host), on -> setOn(host, on)));
+            rows.add(SettingsPage.Row.open("Last crash", null, () -> showCrash(host)));
+            rows.add(SettingsPage.Row.open("View log", null, () -> showLog(host, THIS_START)));
+            rows.add(SettingsPage.Row.open("Save to Download folder", null, () -> saveToDownloads(host)));
+            rows.add(SettingsPage.Row.open("Share", null, () -> share(host)));
+            long size = current(host).length() + previous(host).length();
+            rows.add(SettingsPage.Row.open("Clear log", (size + 1023) / 1024 + " KB", () -> confirmClear(host)));
+            return rows;
+        }).onClosed(done);
     }
 
     /** Only the last crash, short enough for one photo: in the whole log it is far above the lines of the start after it. */
-    private static void showCrash(Activity host, Runnable done) {
+    private static void showCrash(Activity host) {
         String crash = lastCrash(host, read(host, Integer.MAX_VALUE));
-        message(host, done, "Last crash", crash != null ? crash : isOn(host)
+        message(host, "Last crash", crash != null ? crash : isOn(host)
                 ? "No crash in the log. If the app closed by itself, Android may have closed it."
                 : "Recording is off. Turn it on, make the problem happen again, then open this.");
     }
@@ -344,7 +323,7 @@ public final class PatchLog {
     private static final int THIS_START = 0, EARLIER_TOO = 1, ALL_LINES = 2;
 
     /** What the patches wrote since the last start (short), or earlier too, or all lines of the app (only the latest: there are many). */
-    private static void showLog(Activity host, Runnable done, int what) {
+    private static void showLog(Activity host, int what) {
         boolean all = what == ALL_LINES;
         String log = read(host, all ? 64 * 1024 : (int) MAX_BYTES);
         if (what == THIS_START) log = LogAge.lastStart(log);
@@ -360,22 +339,25 @@ public final class PatchLog {
         int pad = (int) (12 * host.getResources().getDisplayMetrics().density);
         view.setPadding(pad, pad, pad, pad);
         ScrollView scroll = new ScrollView(host);
-        scroll.setBackgroundColor(ReadableLog.BACKGROUND);
+        android.graphics.drawable.GradientDrawable black = new android.graphics.drawable.GradientDrawable();
+        black.setColor(ReadableLog.BACKGROUND);
+        black.setCornerRadius(pad * 4 / 3f);
+        scroll.setBackground(black);
+        scroll.setClipToOutline(true);
         scroll.setFillViewport(true);
         scroll.addView(view);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
-        open = new AlertDialog.Builder(host, THEME)
+        open = new M3Dialog(host)
                 .setTitle(t("Patch log (newest at the end)"))
                 .setView(scroll)
-                .setPositiveButton(t("Back"), (dialog, which) -> showMenu(host, done))
+                .setPositiveButton(t("Back"), null)
                 .setNegativeButton(t(what == THIS_START ? "Earlier too" : all ? "This start" : "All lines"),
-                        (dialog, which) -> showLog(host, done, (what + 1) % 3))
-                .setNeutralButton(t("Refresh"), (dialog, which) -> showLog(host, done, what))
-                .setOnCancelListener(dialog -> done.run())
+                        (dialog, which) -> showLog(host, (what + 1) % 3))
+                .setNeutralButton(t("Refresh"), (dialog, which) -> showLog(host, what))
                 .show();
     }
 
-    private static void saveToDownloads(Activity host, Runnable done) {
+    private static void saveToDownloads(Activity host) {
         String name = fileName(host);
         byte[] bytes = wholeLog(host);
         String where;
@@ -410,14 +392,14 @@ public final class PatchLog {
                 where = t("{0}\n\n(The Download folder refused it: {1})", file.getPath(), error.getMessage());
             } catch (Throwable second) {
                 where = null;
-                message(host, done, "Save failed", second.toString());
+                message(host, "Save failed", second.toString());
             }
         }
-        if (where != null) message(host, done, "Saved", t("The log is saved as:\n{0}", where));
+        if (where != null) message(host, "Saved", t("The log is saved as:\n{0}", where));
     }
 
     /** The whole log as a text file (as a message's text it was cut off and hard to read). */
-    private static void share(Activity host, Runnable done) {
+    private static void share(Activity host) {
         try {
             File folder = shareDir(host), file = new File(folder, fileName(host));
             folder.mkdirs();
@@ -437,15 +419,14 @@ public final class PatchLog {
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             send.setClipData(ClipData.newRawUri(file.getName(), uri));
             host.startActivity(Intent.createChooser(send, t("Share the log")));
-            showMenu(host, done);
         } catch (Throwable error) {
             Log.w(TAG, "not shared", error);
-            message(host, done, "Share", "The log couldn't be shared. Use \"Save to Download folder\" instead.");
+            message(host, "Share", "The log couldn't be shared. Use \"Save to Download folder\" instead.");
         }
     }
 
-    private static void confirmClear(Activity host, Runnable done) {
-        open = new AlertDialog.Builder(host, THEME)
+    private static void confirmClear(Activity host) {
+        open = new M3Dialog(host)
                 .setTitle(t("Clear log"))
                 .setMessage(t("Delete the recorded log?"))
                 .setPositiveButton(t("Clear"), (dialog, which) -> {
@@ -455,19 +436,17 @@ public final class PatchLog {
                         previous(host).delete();
                         crashFile(host).delete();
                     }
-                    showMenu(host, done);
+                    menu.refresh();
                 })
-                .setNegativeButton(t("Cancel"), (dialog, which) -> showMenu(host, done))
-                .setOnCancelListener(dialog -> done.run())
+                .setNegativeButton(t("Cancel"), null)
                 .show();
     }
 
-    private static void message(Activity host, Runnable done, String title, String text) {
-        open = new AlertDialog.Builder(host, THEME)
+    private static void message(Activity host, String title, String text) {
+        open = new M3Dialog(host)
                 .setTitle(t(title))
                 .setMessage(t(text))
-                .setPositiveButton(t("Back"), (dialog, which) -> showMenu(host, done))
-                .setOnCancelListener(dialog -> done.run())
+                .setPositiveButton(t("Back"), null)
                 .show();
     }
 

@@ -2,8 +2,9 @@ package app.mapsvoice.extension.maps;
 
 import static app.mapsvoice.words.Words.t;
 
+import app.mapsvoice.extension.settings.M3Dialog;
+
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Application;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -126,7 +127,7 @@ public final class MapsSupport {
         Log.w(TAG, title + ": " + message);
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
-            AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
+            M3Dialog dialog = new M3Dialog(activity)
                     .setTitle(t(title))
                     .setMessage(t(message))
                     .setNegativeButton(android.R.string.ok, null);

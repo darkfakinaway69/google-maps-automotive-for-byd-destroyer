@@ -3,7 +3,6 @@ package app.mapsvoice.extension.maps.display;
 import static app.mapsvoice.words.Words.t;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;

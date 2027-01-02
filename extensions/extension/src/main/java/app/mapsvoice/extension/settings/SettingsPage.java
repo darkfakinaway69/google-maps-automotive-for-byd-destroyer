@@ -7,7 +7,6 @@ import app.mapsvoice.words.Words;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
-import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -27,7 +26,6 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -35,7 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A settings panel in the middle of the screen (Android's dialog colours): a header with a back arrow and the title,
+ * A settings panel in the middle of the screen, in Material 3 1.5.0's look and colours ({@link M3}): a header with a back arrow and the title,
  * then rows with a title and a summary, a switch, or a choice mark.
  * <p>
  * Pages stack: a row can open another page; back (the arrow or the car's back key) closes the top one, and the page
@@ -129,10 +127,10 @@ public final class SettingsPage {
         List<Row> build();
     }
 
-    /** Opens a page over [host]; [sample] is a view of Maps' Settings screen to copy its look from (or null). */
+    /** Opens a page over [host]; [sample] is no longer used. */
     public static Page open(Activity host, View sample, String title, Rows rows) {
         // A page above another keeps its look (Maps' screen is under them by then).
-        Style style = STACK.isEmpty() ? Style.of(host, sample) : STACK.get(STACK.size() - 1).style;
+        Style style = STACK.isEmpty() ? new Style(host) : STACK.get(STACK.size() - 1).style;
         Page page = new Page(host, style, title, rows);
         page.show();
         return page;
@@ -166,6 +164,7 @@ public final class SettingsPage {
         private final Rows rows;
         private final Dialog dialog;
         private final LinearLayout list;
+        private Runnable closed;
 
         private Page(Activity host, Style style, String title, Rows rows) {
             this.host = host;
@@ -188,10 +187,7 @@ public final class SettingsPage {
                 }
             };
             root.setOrientation(LinearLayout.VERTICAL);
-            android.graphics.drawable.GradientDrawable panel = new android.graphics.drawable.GradientDrawable();
-            panel.setColor(style.background);
-            panel.setCornerRadius(style.dp(28));
-            root.setBackground(panel);
+            root.setBackground(style.m3.shape(style.m3.page, 28));
             root.setClipToOutline(true);
 
             LinearLayout header = new LinearLayout(host);
@@ -202,7 +198,7 @@ public final class SettingsPage {
             back.setImageDrawable(arrow(style.titleColor, style.dp(24), 0));
             back.setScaleType(ImageView.ScaleType.CENTER);
             back.setContentDescription(t("Back"));
-            back.setBackground(ripple(host, true));
+            back.setBackground(style.round());
             back.setOnClickListener(v -> close());
             header.addView(back, new LinearLayout.LayoutParams(style.dp(64), style.dp(64)));
             TextView heading = new TextView(host);
@@ -244,10 +240,17 @@ public final class SettingsPage {
             refresh();
             dialog.setOnDismissListener(d -> {
                 STACK.remove(this);
+                if (closed != null) closed.run();
                 if (!STACK.isEmpty()) STACK.get(STACK.size() - 1).refresh();   // its values may have changed
             });
             STACK.add(this);
             dialog.show();
+        }
+
+        /** [action] runs once the page is closed, by whatever way. */
+        public Page onClosed(Runnable action) {
+            closed = action;
+            return this;
         }
 
         public void close() {
@@ -264,29 +267,29 @@ public final class SettingsPage {
                 built = new ArrayList<>();
                 built.add(Row.info("Couldn't show these settings", String.valueOf(t)));
             }
-            LinearLayout block = null;
-            for (Row row : built) {
-                if (row.kind == Row.HEADER) {
-                    list.addView(rowView(row));
-                    block = null;
+            // A group is a segmented list: each row its own tile, 2 dp apart, the outer corners larger.
+            for (int i = 0; i < built.size(); i++) {
+                Row row = built.get(i);
+                View v = rowView(row);
+                if (!tile(row)) {
+                    list.addView(v);
                     continue;
                 }
-                if (block == null) {
-                    block = new LinearLayout(host);
-                    block.setOrientation(LinearLayout.VERTICAL);
-                    android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
-                    shape.setColor(style.block);
-                    shape.setCornerRadius(style.dp(24));
-                    block.setBackground(shape);
-                    block.setClipToOutline(true);
-                    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT);
-                    p.leftMargin = p.rightMargin = style.dp(16);
-                    p.topMargin = style.dp(8);
-                    list.addView(block, p);
-                }
-                block.addView(rowView(row));
+                boolean first = i == 0 || !tile(built.get(i - 1)), last = i == built.size() - 1 || !tile(built.get(i + 1));
+                boolean chosen = row.kind == Row.CHOICE && row.checked;
+                float top = first || chosen ? 20 : 4, bottom = last || chosen ? 20 : 4;
+                android.graphics.drawable.GradientDrawable shape = style.m3.shape(chosen ? style.m3.chosen : style.m3.row, top, top, bottom, bottom);
+                v.setBackground(v.isClickable() ? style.m3.pressed(shape, style.titleColor) : shape);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                p.leftMargin = p.rightMargin = style.dp(16);
+                p.topMargin = style.dp(first ? 8 : 2);
+                list.addView(v, p);
             }
+        }
+
+        private static boolean tile(Row row) {
+            return row.kind != Row.HEADER && row.kind != Row.NOTE;
         }
 
         private View rowView(Row row) {
@@ -306,7 +309,7 @@ public final class SettingsPage {
                 note.setTextColor(style.summaryColor);
                 note.setTextSize(TypedValue.COMPLEX_UNIT_PX, style.summarySize);
                 note.setTypeface(style.summaryFont);
-                note.setPadding(style.margin, style.dp(4), style.margin, style.dp(16));
+                note.setPadding(style.margin + style.dp(8), style.dp(8), style.margin + style.dp(8), style.dp(8));
                 return note;
             }
             if (row.kind == Row.SEGMENTED) return segmentedView(row);
@@ -358,14 +361,12 @@ public final class SettingsPage {
                     line.postDelayed(this::refresh, 320);   // after the switch has moved
                 });
             } else if (row.kind == Row.CHOICE) {
-                RadioButton mark = new RadioButton(c);
-                mark.setChecked(row.checked);
-                mark.setClickable(false);
-                mark.setFocusable(false);
-                mark.setButtonTintList(android.content.res.ColorStateList.valueOf(
-                        row.checked ? style.accent : style.summaryColor));
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                View mark = new View(c);
+                mark.setBackground(radio(row.checked));
+                line.setSelected(row.checked);
+                if (row.checked) title.setTextColor(style.m3.onChosen);
+                if (row.checked && texts.getChildCount() > 1) ((TextView) texts.getChildAt(1)).setTextColor(style.m3.onChosen);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(style.dp(24), style.dp(24));
                 p.rightMargin = style.dp(16);
                 line.addView(mark, 0, p);
                 line.setOnClickListener(v -> row.action.run());
@@ -374,13 +375,25 @@ public final class SettingsPage {
                 line.addView(moveButton("Move " + row.title + " down", -90, row.down));
                 if (row.action != null) {
                     line.setOnClickListener(v -> row.action.run());
-                    line.setBackground(ripple(c, false));
                 }
             } else if (row.kind == Row.OPEN) {
                 line.setOnClickListener(v -> row.action.run());
             }
-            if (row.kind != Row.INFO && row.kind != Row.MOVE) line.setBackground(ripple(c, false));
             return line;
+        }
+
+        /** Material's radio button: a ring, filled with a dot when chosen. */
+        private Drawable radio(boolean on) {
+            android.graphics.drawable.GradientDrawable ring = new android.graphics.drawable.GradientDrawable();
+            ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            ring.setStroke(style.dp(2), on ? style.accent : style.summaryColor);
+            android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
+            dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            dot.setColor(on ? style.accent : Color.TRANSPARENT);
+            android.graphics.drawable.LayerDrawable both = new android.graphics.drawable.LayerDrawable(new Drawable[]{ring, dot});
+            both.setLayerInset(0, style.dp(2), style.dp(2), style.dp(2), style.dp(2));
+            both.setLayerInset(1, style.dp(7), style.dp(7), style.dp(7), style.dp(7));
+            return both;
         }
 
         /** A title, then the choices as connected buttons: the chosen one filled. */
@@ -409,7 +422,7 @@ public final class SettingsPage {
             bp.topMargin = style.dp(12);
             box.addView(buttons, bp);
             int n = row.labels.length;
-            float round = style.dp(28), small = style.dp(6);
+            float round = 28, small = 8;
             for (int i = 0; i < n; i++) {
                 final int index = i;
                 boolean on = i == row.chosen;
@@ -420,21 +433,17 @@ public final class SettingsPage {
                 b.setEllipsize(TextUtils.TruncateAt.END);
                 b.setTextSize(TypedValue.COMPLEX_UNIT_PX, style.summarySize * 1.05f);
                 b.setTypeface(style.headerFont);
-                b.setTextColor(on ? style.background : style.titleColor);
-                android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
-                float l = i == 0 ? round : small, r = i == n - 1 ? round : small;
-                shape.setCornerRadii(new float[]{l, l, r, r, r, r, l, l});
-                shape.setColor(on ? style.accent : (style.accent & 0x00FFFFFF) | 0x2A000000);
-                android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
-                        android.content.res.ColorStateList.valueOf((style.titleColor & 0x00FFFFFF) | 0x33000000), shape, null);
-                b.setBackground(ripple);
+                b.setTextColor(on ? style.m3.onPrimary : style.summaryColor);
+                float l = on || i == 0 ? round : small, r = on || i == n - 1 ? round : small;   // the chosen one is a pill
+                b.setSelected(on);
+                b.setBackground(style.m3.pressed(style.m3.shape(on ? style.accent : style.m3.raised, l, r, r, l), on ? style.m3.onPrimary : style.titleColor));
                 b.setContentDescription(on ? t("{0}: {1}, chosen", row.title, row.labels[i]) : row.title + ": " + row.labels[i]);
                 b.setOnClickListener(v -> {
                     if (index != row.chosen) row.pick.accept(index);
                     refresh();
                 });
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-                if (i > 0) p.leftMargin = style.dp(3);
+                if (i > 0) p.leftMargin = style.dp(2);
                 buttons.addView(b, p);
             }
             return box;
@@ -445,7 +454,7 @@ public final class SettingsPage {
             button.setImageDrawable(arrow(style.titleColor, style.dp(24), angle));
             button.setScaleType(ImageView.ScaleType.CENTER);
             button.setContentDescription(description);
-            button.setBackground(ripple(host, true));
+            button.setBackground(style.round());
             button.setEnabled(move != null);
             button.setAlpha(move != null ? 1f : 0.38f);
             if (move != null) button.setOnClickListener(v -> {
@@ -457,24 +466,11 @@ public final class SettingsPage {
         }
     }
 
-    private static Drawable ripple(Context c, boolean borderless) {
-        TypedValue value = new TypedValue();
-        int attr = borderless ? android.R.attr.selectableItemBackgroundBorderless : android.R.attr.selectableItemBackground;
-        if (c.getTheme().resolveAttribute(attr, value, true) && value.resourceId != 0) {
-            try {
-                return c.getDrawable(value.resourceId);
-            } catch (Throwable ignored) {
-            }
-        }
-        return null;
-    }
-
-    /** Maps' Settings look, copied from its screen. */
+    /** The settings' colours and measures, larger than on a phone. */
     static final class Style {
         final float density;
-        int background = 0xFF202124, titleColor = 0xFFE8EAED, summaryColor = 0xB3E8EAED, accent = 0xFF8AB4F8;
-        /** A group's rounded block: the panel, a little toward the text colour. */
-        int block = 0xFF2B2C30;
+        final M3 m3;
+        final int titleColor, summaryColor, accent;
         float titleSize, summarySize, headerSize;
         Typeface font = Typeface.create("sans-serif", Typeface.NORMAL), summaryFont = font,
                 headerFont = Typeface.create("sans-serif-medium", Typeface.NORMAL);
@@ -482,6 +478,10 @@ public final class SettingsPage {
 
         private Style(Context c) {
             density = c.getResources().getDisplayMetrics().density;
+            m3 = new M3(c);
+            titleColor = m3.text;
+            summaryColor = m3.textVariant;
+            accent = m3.primary;
             titleSize = sp(c, 20);
             summarySize = sp(c, 16);
             headerSize = sp(c, 24);
@@ -491,11 +491,9 @@ public final class SettingsPage {
             headerInset = dp(8);
         }
 
-        private static int mix(int a, int b, float t) {
-            int r = Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t);
-            int g = Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t);
-            int bl = Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t);
-            return Color.rgb(r, g, bl);
+        /** A round button's press. */
+        Drawable round() {
+            return m3.pressed(m3.shape(Color.TRANSPARENT, 32), titleColor);
         }
 
         int dp(float v) {
@@ -504,30 +502,6 @@ public final class SettingsPage {
 
         private static float sp(Context c, float v) {
             return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, c.getResources().getDisplayMetrics());
-        }
-
-        /** Android's dialog colours; [sample] is no longer used (kept for the callers). */
-        static Style of(Activity host, View sample) {
-            Style s = new Style(host);
-            if (!systemDark(host)) {   // light defaults, if the theme can't be read
-                s.background = 0xFFFFFFFF;
-                s.titleColor = 0xFF1F1F1F;
-                s.summaryColor = 0xFF5F6368;
-                s.accent = 0xFF0B57D0;
-            }
-            try {
-                TypedArray theme = new android.view.ContextThemeWrapper(host, dialogTheme(host)).getTheme().obtainStyledAttributes(new int[]{
-                        android.R.attr.colorBackground, android.R.attr.colorAccent,
-                        android.R.attr.textColorPrimary, android.R.attr.textColorSecondary});
-                s.background = theme.getColor(0, s.background) | 0xFF000000;
-                s.accent = theme.getColor(1, s.accent);
-                s.titleColor = theme.getColor(2, s.titleColor);
-                s.summaryColor = theme.getColor(3, s.summaryColor);
-                theme.recycle();
-            } catch (Throwable ignored) {
-            }
-            s.block = mix(s.background, s.titleColor, 0.06f);
-            return s;
         }
     }
 
@@ -549,12 +523,6 @@ public final class SettingsPage {
     public static int dialogTheme(Context c) {
         return systemDark(c) ? android.R.style.Theme_DeviceDefault_Dialog_NoActionBar
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_NoActionBar;
-    }
-
-    /** Android's alert dialog theme in the system's mode. */
-    public static int alertTheme(Context c) {
-        return systemDark(c) ? android.R.style.Theme_DeviceDefault_Dialog_Alert
-                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
     }
 
     /** Material's back arrow, drawn on its grid of 24, [size] px large and turned [angle] degrees clockwise (90: up, -90: down). */

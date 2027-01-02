@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.6-dev.1
+
+Test version.
+
+### Changed
+
+- **BYD Settings** and its messages, such as **Restart Maps?**, follow Material 3 1.5.0, light and dark. **Patch log** is a page like the others, with a switch for recording.
+
+### Fixed
+
+- **Radio:** the card no longer blinks. It keeps the station's name while the reception changes, and the play button stays still during short dropouts.
+
 ## 1.5.5
 
 ### Changed

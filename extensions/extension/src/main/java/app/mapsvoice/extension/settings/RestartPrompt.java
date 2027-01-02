@@ -3,7 +3,6 @@ package app.mapsvoice.extension.settings;
 import static app.mapsvoice.words.Words.t;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Process;
 import android.util.Log;
@@ -22,7 +21,7 @@ public final class RestartPrompt {
     /** Asks after [what] changed (e.g. "EV/Hybrid"), saying [why] it needs a restart. */
     public static void ask(Activity host, String what, String why) {
         if (host == null || host.isFinishing()) return;
-        new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
+        new M3Dialog(host)
                 .setTitle(t("Restart Maps?"))
                 .setMessage(t("{0}: {1} A route you are driving ends.", t(what), t(why)))
                 .setPositiveButton(t("Restart now"), (dialog, which) -> restart(host))
@@ -32,7 +31,7 @@ public final class RestartPrompt {
 
     /** The same, but asked before: [choice] is kept by [save] only with a yes. */
     public static void before(Activity host, String title, String choice, Runnable save) {
-        new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
+        new M3Dialog(host)
                 .setTitle(t(title))
                 .setMessage(t("{0}\n\nMaps has to restart for this. A route you are driving ends.", choice))
                 .setPositiveButton(t("Restart now"), (dialog, which) -> {

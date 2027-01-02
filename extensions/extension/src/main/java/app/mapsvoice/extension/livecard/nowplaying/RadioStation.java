@@ -3,6 +3,7 @@ package app.mapsvoice.extension.livecard.nowplaying;
 import static app.mapsvoice.words.Words.t;
 
 import android.media.MediaMetadata;
+import android.media.session.PlaybackState;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -23,10 +24,23 @@ final class RadioStation {
 
     /** What the card's two lines say. */
     final String name, band;
+    /** [name] is the station's own, not its frequency or only "Radio". */
+    final boolean named;
 
-    private RadioStation(String name, String band) {
+    private RadioStation(String name, String band, boolean named) {
         this.name = name;
         this.band = band;
+        this.named = named;
+    }
+
+    /** The frequency Media Center has beside its state (89100, or an AM one), or 0. */
+    static long frequency(PlaybackState state) {
+        try {
+            android.os.Bundle more = state == null ? null : state.getExtras();
+            return more == null ? 0 : more.getInt("radiofreq", 0);
+        } catch (Throwable unreadable) {
+            return 0;
+        }
     }
 
     /** Media Center says that it is music, not the radio. */
@@ -43,11 +57,11 @@ final class RadioStation {
         Matcher m = FREQUENCY.matcher(t);
         boolean byd = pkg != null && pkg.startsWith(BYD);
         // Elsewhere only with its unit: "FM 84" is also a band.
-        if (m.matches() && (byd || m.group(2) != null)) return new RadioStation(t, t(m.group(1).toUpperCase(java.util.Locale.ROOT) + " radio"));
+        if (m.matches() && (byd || m.group(2) != null)) return new RadioStation(t, t(m.group(1).toUpperCase(java.util.Locale.ROOT) + " radio"), false);
         if (!byd) return null;
         m = NAMED.matcher(t);
-        if (!m.matches()) return says ? new RadioStation(t, t("Radio")) : null;
+        if (!m.matches()) return says ? new RadioStation(t, t("Radio"), true) : null;
         String name = m.group(1) == null ? "" : m.group(1).trim();
-        return name.isEmpty() ? new RadioStation(t("Radio"), t("FM radio")) : new RadioStation(name, t("FM radio"));
+        return name.isEmpty() ? new RadioStation(t("Radio"), t("FM radio"), false) : new RadioStation(name, t("FM radio"), true);
     }
 }

@@ -78,6 +78,14 @@ final class Player {
      */
     private static final long RADIO_MS = 4_000;
     private final Runnable radioOver = () -> changed(null);
+    /**
+     * A silence of the radio shorter than this isn't shown: Media Center stops for a moment at a bad reception or a message, and
+     * the play button turned each time. Not after a press on the card, which shows at once.
+     */
+    private static final long SILENCE_MS = 2_000;
+    /** How long a press on the card counts for that. */
+    private static final long PRESSED_MS = 5_000;
+    private long pressedAt = -PRESSED_MS;
 
     private final Context context;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -120,6 +128,13 @@ final class Player {
         /** It is the car's radio, and when it was last heard playing. */
         boolean radio;
         long radioAt;
+        /** Its station on the card, and another name waiting to be shown. */
+        final StationHold station = new StationHold();
+        final Runnable stationAgain = () -> {
+            if (controller == null) return;
+            song(this, controller.getMetadata());
+            changed(this);
+        };
 
         final MediaController.Callback callback = new MediaController.Callback() {
             @Override
@@ -338,8 +353,9 @@ final class Player {
         }
         link.controller = controller;
         controller.registerCallback(link.callback, main);
+        link.state = controller.getPlaybackState();   // the radio's frequency is in it
         song(link, controller.getMetadata());
-        state(link, controller.getPlaybackState());
+        state(link, link.state);
         link.extras = controller.getExtras();
         if (isPlaying(link.state)) link.playingSince = SystemClock.uptimeMillis();
         changed(link);
@@ -476,6 +492,8 @@ final class Player {
         link.extras = null;
         link.radio = false;
         link.radioAt = 0;
+        link.station.clear();
+        main.removeCallbacks(link.stationAgain);
         changed(link);
     }
 
@@ -488,16 +506,33 @@ final class Player {
         link.controller = null;
     }
 
-    /** The link's song is now [m]. The radio empties its station's name at times, also while it plays: the last one stays. */
-    private static void song(Link link, MediaMetadata m) {
-        if (title(m) == null && link.radio && !RadioStation.isMusic(m)) return;
-        link.metadata = m;
-        link.radio = RadioStation.of(link.pkg, title(m), m) != null;
+    /** The link's song is now [m]. The radio's station stays while it only says it in another way ({@link StationHold}). */
+    private void song(Link link, MediaMetadata m) {
+        main.removeCallbacks(link.stationAgain);
+        String title = title(m);
+        if (title == null && link.radio && !RadioStation.isMusic(m)) return;
+        RadioStation station = RadioStation.of(link.pkg, title, m);
+        boolean was = link.radio;
+        link.radio = station != null;
         if (link.radio && isPlaying(link.state)) link.radioAt = SystemClock.uptimeMillis();
+        if (station == null) {
+            link.station.clear();
+        } else {
+            if (!was) link.station.clear();
+            long now = SystemClock.uptimeMillis();
+            boolean take = link.station.take(title, station.named, RadioStation.frequency(link.state), now);
+            long left = link.station.left(now);
+            if (left >= 0) main.postDelayed(link.stationAgain, left + 20);
+            if (!take) return;
+        }
+        link.metadata = m;
     }
 
     private void state(Link link, PlaybackState s) {
         if (link.radio && (isPlaying(link.state) || isPlaying(s))) link.radioAt = SystemClock.uptimeMillis();
+        if (link.radio && isPlaying(link.state) != isPlaying(s)) {   // for the patch log
+            Log.i(NowPlaying.TAG, "radio: " + (isPlaying(s) ? "plays" : "silent, state " + (s == null ? "none" : s.getState())));
+        }
         link.state = s;
         if (isPlaying(s)) heard.add(link.pkg);
     }
@@ -542,7 +577,9 @@ final class Player {
         active = best;
         main.removeCallbacks(radioOver);
         for (Link l : links.values()) {
-            if (l.radio && !isPlaying(l.state) && radioLeft(l) > 0) main.postDelayed(radioOver, radioLeft(l) + 20);
+            if (!l.radio || isPlaying(l.state)) continue;
+            if (quiet(l)) main.postDelayed(radioOver, l.radioAt + SILENCE_MS - SystemClock.uptimeMillis() + 20);
+            else if (radioLeft(l) > 0) main.postDelayed(radioOver, radioLeft(l) + 20);
         }
         if (active != before && active != null && before != null) {
             Log.i(NowPlaying.TAG, "following " + active.pkg);
@@ -550,7 +587,7 @@ final class Player {
         List<String> apps = songApps();
         boolean appsChanged = !apps.equals(songAppsBefore);
         songAppsBefore = apps;
-        if (link == active || active != before || appsChanged) notifyListeners();
+        if (link == active || active != before || appsChanged || link == null && active != null && active.radio) notifyListeners();
     }
 
     /** A song is playing or paused in this app (stopped or none: no). */
@@ -595,11 +632,17 @@ final class Player {
         return true;
     }
 
+    /** The radio is silent only for a moment so far: the card shows it playing. */
+    private boolean quiet(Link l) {
+        long now = SystemClock.uptimeMillis();
+        return l.radioAt != 0 && now - l.radioAt < SILENCE_MS && now - pressedAt > PRESSED_MS;
+    }
+
     /** The radio between two stations is paused, whatever it says: the card stays as it is. */
-    private static PlaybackState shownState(Link l) {
+    private PlaybackState shownState(Link l) {
         if (!l.radio || isPlaying(l.state)) return l.state;
         PlaybackState.Builder b = l.state == null ? new PlaybackState.Builder() : new PlaybackState.Builder(l.state);
-        return b.setState(PlaybackState.STATE_PAUSED, 0, 0f).build();
+        return b.setState(quiet(l) ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, 0, 0f).build();
     }
 
     private void notifyListeners() {
@@ -721,6 +764,7 @@ final class Player {
 
     void playPause() {
         if (active == null) return;
+        pressedAt = SystemClock.uptimeMillis();
         if (isPlaying(active.state)) press(KeyEvent.KEYCODE_MEDIA_PAUSE, MediaController.TransportControls::pause);
         else press(KeyEvent.KEYCODE_MEDIA_PLAY, MediaController.TransportControls::play);
     }

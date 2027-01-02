@@ -1734,8 +1734,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void showArt(MediaMetadata m) {
         final Bitmap bitmap = Art.bitmapOf(m);
         final String uri = Art.uriOf(m);
-        String key = bitmap != null ? "bitmap:" + contentKey(bitmap) : uri;
-        if (key != null && key.equals(artKey)) return;
+        // No picture is known too: the radio has none, and its tile was made anew with every message (2027-01-02).
+        String key = bitmap != null ? "bitmap:" + contentKey(bitmap) : uri != null ? uri : radio ? "radio" : "none";
+        if (key.equals(artKey)) return;
         artKey = key;
         if (bitmap == null && uri == null) {
             setArt(null, ArtColors.of(null), null);
@@ -1750,7 +1751,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             ArtColors c = ArtColors.of(art);
             FrostedDrawable frost = FrostedDrawable.of(art);
             main.post(() -> {
-                if (key == null ? artKey == null : key.equals(artKey)) setArt(art, c, frost);
+                if (key.equals(artKey)) setArt(art, c, frost);
             });
         });
     }
